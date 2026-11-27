@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<!--
+  Seafari About window.
+  English: Opened by the browser chrome (seafari.cfg) as a small standalone
+  window. It only shows the Seafari/Firefox versions and the community links.
+  Español: La abre el chrome del navegador (seafari.cfg) como ventana pequeña.
+  Solo muestra las versiones de Seafari/Firefox y los enlaces de la comunidad.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About Seafari</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f5f6f8;
+      --card: #ffffff;
+      --text: #1d1d1f;
+      --muted: #6e6e73;
+      --line: rgba(0, 0, 0, 0.08);
+      --accent: #0a84ff;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1e;
+        --card: #2c2c2e;
+        --text: #f5f5f7;
+        --muted: #98989d;
+        --line: rgba(255, 255, 255, 0.1);
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: var(--bg);
+      color: var(--text);
+      font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 340px;
+      padding: 26px 24px 20px;
+      border-radius: 16px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.18);
+      text-align: center;
+    }
+
+    .logo {
+      width: 88px;
+      height: 88px;
+      border-radius: 20px;
+      object-fit: contain;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+
+    .version {
+      margin-top: 4px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .firefox {
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .links {
+      margin-top: 20px;
+      border-top: 1px solid var(--line);
+      padding-top: 6px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .links a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 4px;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .links a:last-child { border-bottom: none; }
+    .links a:hover { color: var(--accent); }
+    .links .hint { color: var(--muted); font-size: 11.5px; }
+
+    .close {
+      margin-top: 18px;
+      width: 100%;
+      padding: 8px 12px;
+      border: none;
+      border-radius: 9px;
+      background: var(--accent);
+      color: #fff;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .close:hover { filter: brightness(1.06); }
+    .close:active { filter: brightness(0.92); }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <img class="logo" src="seafari.png" alt="Seafari">
+    <h1>Seafari</h1>
+    <div class="version" id="version">Version —</div>
+    <div class="firefox" id="firefox">Firefox —</div>
+
+    <nav class="links">
+      <a href="https://link.inled.es/discord" target="_blank" rel="noopener">
+        <span>Discord</span><span class="hint">Join us &rarr;</span>
+      </a>
+      <a href="https://link.inled.es/telegram" target="_blank" rel="noopener">
+        <span>Telegram</span><span class="hint">Join us &rarr;</span>
+      </a>
+      <a href="https://github.com/InledGroup/seafari" target="_blank" rel="noopener">
+        <span>GitHub</span><span class="hint">Source code &rarr;</span>
+      </a>
+    </nav>
+
+    <button class="close" id="close" type="button">Close</button>
+  </main>
+
+  <script>
+    (function () {
+      var params = new URLSearchParams(location.search || "");
+      var seafariVersion = params.get("v") || "";
+      var firefoxVersion = params.get("ff") || "";
+
+      var versionEl = document.getElementById("version");
+      var firefoxEl = document.getElementById("firefox");
+
+      if (seafariVersion) {
+        versionEl.textContent = "Seafari " + seafariVersion;
+      }
+      if (firefoxVersion) {
+        firefoxEl.textContent = "Built on Firefox " + firefoxVersion;
+      }
+
+      function closeWindow() {
+        try { window.close(); } catch (e) {}
+      }
+
+      document.getElementById("close").addEventListener("click", closeWindow);
+      window.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" || event.key === "Enter") closeWindow();
+      });
+
+      // English: Chrome windows load with system privileges, so links must
+      // open in the main browser window instead of inside this popup.
+      // Español: Las ventanas chrome cargan con privilegios de sistema, así que
+      // los enlaces deben abrirse en la ventana principal y no aquí dentro.
+      function browserWindow() {
+        try {
+          if (window.arguments && window.arguments[0]) return window.arguments[0];
+        } catch (e) {}
+        try {
+          if (window.opener) return window.opener;
+        } catch (e) {}
+        try {
+          var wm = Components.classes["@mozilla.org/appshell/window-mediator;1"]
+                             .getService(Components.interfaces.nsIWindowMediator);
+          return wm.getMostRecentWindow("navigator:browser");
+        } catch (e) {
+          return null;
+        }
+      }
+
+      Array.prototype.forEach.call(document.querySelectorAll(".links a"), function (anchor) {
+        anchor.addEventListener("click", function (event) {
+          event.preventDefault();
+          var url = anchor.getAttribute("href");
+          var target = browserWindow();
+          try {
+            if (target && typeof target.openTrustedLinkIn === "function") {
+              target.openTrustedLinkIn(url, "tab");
+            } else {
+              window.open(url, "_blank");
+            }
+          } catch (e) {
+            try { window.open(url, "_blank"); } catch (e2) {}
+          }
+          closeWindow();
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -3,6 +3,8 @@
 *.deb
 *.rpm
 *.pkg.tar.zst
+Seafari-*-windows-*-setup.exe
+Seafari-*-windows-*.zip
 appimagetool
 build_workspace/
 tmp_ja*/

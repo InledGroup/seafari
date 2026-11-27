@@ -846,6 +846,74 @@
       background: var(--accent-hover);
     }
 
+    /* PulsarOS promo (shown only on Windows) */
+    .pulsar-promo {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 14px 18px;
+      border-radius: 20px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+
+    .pulsar-logo {
+      width: 36px;
+      height: 36px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .pulsar-tagline {
+      flex: 1;
+      min-width: 0;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      color: var(--text-color);
+      text-shadow: var(--text-shadow);
+    }
+
+    .pulsar-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(127, 127, 127, 0.2);
+      color: var(--text-color);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    .pulsar-link:hover {
+      background: rgba(127, 127, 127, 0.32);
+      transform: translateY(-1px);
+    }
+
+    .pulsar-close {
+      flex-shrink: 0;
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text-color);
+      opacity: 0.45;
+      font-size: 19px;
+      line-height: 1;
+      padding: 2px 4px;
+    }
+
+    .pulsar-close:hover {
+      opacity: 0.9;
+    }
+
     /* Hidden utility */
     .hidden {
       display: none !important;
@@ -861,6 +929,17 @@
     <div class="header-logo">
       <img src="seafari.png" alt="Seafari" class="logo-img">
       <div id="bridge-status" style="margin-top:8px;font-size:11px;opacity:0.5;font-weight:500;letter-spacing:0.3px;">Bridge: waiting...</div>
+    </div>
+
+    <!-- PulsarOS promo (Windows only) -->
+    <div id="section-pulsar" class="pulsar-promo hidden">
+      <img class="pulsar-logo" src="https://hosted.inled.es/cdn/pulsar-logo-simple-sf.png" alt="PulsarOS">
+      <span class="pulsar-tagline" id="pulsar-sub">The true macOS experience</span>
+      <a class="pulsar-link" id="pulsar-link" href="https://bittenfruit.inled.es/" target="_blank" rel="noopener">
+        <span id="pulsar-discover">Discover PulsarOS</span>
+        <span aria-hidden="true">&rarr;</span>
+      </a>
+      <button class="pulsar-close" id="pulsar-close" title="No volver a mostrar">&times;</button>
     </div>
 
     <!-- Favorites Section -->

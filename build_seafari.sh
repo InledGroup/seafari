@@ -4,6 +4,7 @@ set -e
 # Support for architecture selection and build options
 ARCH_TYPE="amd64"
 SKIP_RPM="false"
+TARGET_OS="linux"
 
 # Parse arguments
 SAFARI_UA="true"
@@ -11,6 +12,7 @@ while [[ "$#" -gt 0 ]]; do
     case $1 in
         --version) VERSION="$2"; shift ;;
         --arch) ARCH_TYPE="$2"; shift ;;
+        --os) TARGET_OS="$2"; shift ;;
         --skip-rpm) SKIP_RPM="true" ;;
         --safari-ua) SAFARI_UA="true" ;;
         --no-safari-ua) SAFARI_UA="false" ;;
@@ -18,6 +20,11 @@ while [[ "$#" -gt 0 ]]; do
     esac
     shift
 done
+
+if [ "$TARGET_OS" != "linux" ] && [ "$TARGET_OS" != "windows" ]; then
+    echo "ERROR: Unsupported OS: $TARGET_OS (use --os linux or --os windows)"
+    exit 1
+fi
 
 UA_LINE=""
 if [ "$SAFARI_UA" == "true" ]; then
@@ -44,12 +51,34 @@ EXT_DIR="$DIST_DIR/extensions"
 ROOT_DIR=$(pwd)
 
 # Determine download URLs based on architecture
-if [ "$ARCH_TYPE" == "amd64" ]; then
+# English: Windows builds are made from Mozilla's official 7-Zip SFX installer:
+# Mozilla no longer ships a .zip for Windows, but the .exe is a 7z archive whose
+# core/ directory is the same tree we patch on Linux.
+# Español: Los builds de Windows salen del instalador oficial de Mozilla, que es
+# un SFX de 7-Zip: Mozilla ya no publica .zip para Windows, pero el .exe contiene
+# un directorio core/ con la misma estructura que parcheamos en Linux.
+if [ "$TARGET_OS" == "windows" ]; then
+    case "$ARCH_TYPE" in
+        amd64) WIN_ARCH="win64"; WIN_PKG_ARCH="x64" ;;
+        arm64) WIN_ARCH="win64-aarch64"; WIN_PKG_ARCH="arm64" ;;
+        *) echo "Unsupported architecture for Windows: $ARCH_TYPE"; exit 1 ;;
+    esac
+    FF_WIN_VERSION=$(wget -qO- https://product-details.mozilla.org/1.0/firefox_versions.json \
+        | python3 -c 'import json,sys; print(json.load(sys.stdin)["LATEST_FIREFOX_VERSION"])')
+    if [ -z "$FF_WIN_VERSION" ]; then
+        echo "ERROR: Could not resolve the latest Firefox version"
+        exit 1
+    fi
+    echo "Using Firefox $FF_WIN_VERSION ($WIN_ARCH) as Seafari base"
+    FF_URL="https://ftp.mozilla.org/pub/firefox/releases/$FF_WIN_VERSION/$WIN_ARCH/en-US/Firefox%20Setup%20$FF_WIN_VERSION.exe"
+    BASE_ARCHIVE="firefox-setup.exe"
+elif [ "$ARCH_TYPE" == "amd64" ]; then
     FF_URL="https://download.mozilla.org/?product=firefox-latest-ssl&os=linux64&lang=en-US"
     DEB_ARCH="amd64"
     RPM_ARCH="x86_64"
     APPIMAGE_ARCH="x86_64"
     APPIMAGE_TOOL_URL="https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage"
+    BASE_ARCHIVE="firefox.tar.xz"
 elif [ "$ARCH_TYPE" == "arm64" ]; then
     # Note: Mozilla doesn't provide a direct "latest-ssl" redirect for Linux ARM64 in the same way.
     # We use the specific version or a known working URL structure.
@@ -59,6 +88,7 @@ elif [ "$ARCH_TYPE" == "arm64" ]; then
     RPM_ARCH="aarch64"
     APPIMAGE_ARCH="aarch64"
     APPIMAGE_TOOL_URL="https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-aarch64.AppImage"
+    BASE_ARCHIVE="firefox.tar.xz"
 else
     echo "Unsupported architecture: $ARCH_TYPE"
     exit 1
@@ -89,19 +119,48 @@ check_xpi() {
     return 1
 }
 
-if ! check_tarball "$CACHE_DIR/firefox.tar.xz"; then
+check_7z() {
+    local file="$1"
+    if [ -f "$file" ] && [ -s "$file" ]; then
+        if 7z l "$file" 2>/dev/null | grep -q 'core/firefox\.exe'; then
+            return 0
+        fi
+    fi
+    return 1
+}
+
+if [ "$TARGET_OS" == "windows" ]; then
+    if ! command -v 7z >/dev/null 2>&1; then
+        echo "ERROR: 7z is required to build the Windows package (install p7zip-full)"
+        exit 1
+    fi
+    if ! check_7z "$CACHE_DIR/$BASE_ARCHIVE"; then
+        echo "Downloading fresh Seafari base for Windows ($WIN_ARCH $FF_WIN_VERSION)..."
+        rm -f "$CACHE_DIR/$BASE_ARCHIVE" "$CACHE_DIR/$BASE_ARCHIVE.tmp"
+        wget -L -O "$CACHE_DIR/$BASE_ARCHIVE.tmp" "$FF_URL"
+        if check_7z "$CACHE_DIR/$BASE_ARCHIVE.tmp"; then
+            mv "$CACHE_DIR/$BASE_ARCHIVE.tmp" "$CACHE_DIR/$BASE_ARCHIVE"
+        else
+            echo "ERROR: Downloaded Windows Seafari base is corrupt or incomplete!"
+            rm -f "$CACHE_DIR/$BASE_ARCHIVE.tmp"
+            exit 1
+        fi
+    else
+        echo "Using cached Windows Seafari base from $CACHE_DIR/$BASE_ARCHIVE"
+    fi
+elif ! check_tarball "$CACHE_DIR/$BASE_ARCHIVE"; then
     echo "Downloading fresh Seafari base ($ARCH_TYPE)..."
-    rm -f "$CACHE_DIR/firefox.tar.xz" "$CACHE_DIR/firefox.tar.xz.tmp"
-    wget -L -O "$CACHE_DIR/firefox.tar.xz.tmp" "$FF_URL"
-    if check_tarball "$CACHE_DIR/firefox.tar.xz.tmp"; then
-        mv "$CACHE_DIR/firefox.tar.xz.tmp" "$CACHE_DIR/firefox.tar.xz"
+    rm -f "$CACHE_DIR/$BASE_ARCHIVE" "$CACHE_DIR/$BASE_ARCHIVE.tmp"
+    wget -L -O "$CACHE_DIR/$BASE_ARCHIVE.tmp" "$FF_URL"
+    if check_tarball "$CACHE_DIR/$BASE_ARCHIVE.tmp"; then
+        mv "$CACHE_DIR/$BASE_ARCHIVE.tmp" "$CACHE_DIR/$BASE_ARCHIVE"
     else
         echo "ERROR: Downloaded Seafari base tarball is corrupt or incomplete!"
-        rm -f "$CACHE_DIR/firefox.tar.xz.tmp"
+        rm -f "$CACHE_DIR/$BASE_ARCHIVE.tmp"
         exit 1
     fi
 else
-    echo "Using cached Seafari base tarball from $CACHE_DIR/firefox.tar.xz"
+    echo "Using cached Seafari base tarball from $CACHE_DIR/$BASE_ARCHIVE"
 fi
 
 if ! check_xpi "$CACHE_DIR/ublock_origin.xpi"; then
@@ -116,7 +175,7 @@ if ! check_xpi "$CACHE_DIR/adaptive_tab_bar_colour.xpi"; then
     wget -O "$CACHE_DIR/adaptive_tab_bar_colour.xpi" "https://addons.mozilla.org/firefox/downloads/file/4704834/adaptive_tab_bar_colour-3.3.2.xpi"
 fi
 
-cp "$CACHE_DIR/firefox.tar.xz" "$WORKSPACE/firefox.tar.xz"
+cp "$CACHE_DIR/$BASE_ARCHIVE" "$WORKSPACE/$BASE_ARCHIVE"
 cp "$CACHE_DIR/ublock_origin.xpi" "$WORKSPACE/ublock_origin.xpi"
 cp "$CACHE_DIR/adaptive_tab_bar_colour.xpi" "$WORKSPACE/adaptive_tab_bar_colour.xpi"
 
@@ -178,11 +237,22 @@ rm -f "$WORKSPACE/ublock_origin.xpi"
 (cd "$WORKSPACE/ublock_temp" && zip -q -r "$ROOT_DIR/$WORKSPACE/ublock_origin.xpi" .)
 rm -rf "$WORKSPACE/ublock_temp"
 
-echo "Extracting Seafari base..."
-tar xf "$WORKSPACE/firefox.tar.xz" -C "$WORKSPACE"
-
-# Rename extracted folder if it's not named 'firefox'
-mv $WORKSPACE/firefox* $WORKSPACE/firefox 2>/dev/null || true
+if [ "$TARGET_OS" == "windows" ]; then
+    echo "Extracting Windows Seafari base (7z SFX)..."
+    mkdir -p "$WORKSPACE/win_extract"
+    7z x -y -o"$WORKSPACE/win_extract" "$WORKSPACE/$BASE_ARCHIVE" >/dev/null
+    if [ ! -d "$WORKSPACE/win_extract/core" ]; then
+        echo "ERROR: Unexpected Windows installer layout (missing core/)"
+        exit 1
+    fi
+    mv "$WORKSPACE/win_extract/core" "$WORKSPACE/firefox"
+    rm -rf "$WORKSPACE/win_extract"
+else
+    echo "Extracting Seafari base..."
+    tar xf "$WORKSPACE/$BASE_ARCHIVE" -C "$WORKSPACE"
+    # Rename extracted folder if it's not named 'firefox'
+    mv $WORKSPACE/firefox* $WORKSPACE/firefox 2>/dev/null || true
+fi
 
 if [ ! -f "seafari.png" ]; then
     echo "ERROR: seafari.png not found in root directory!"
@@ -288,7 +358,11 @@ function log(msg) {
   } catch(e) {}
 }
 
-log("Seafari Autoconfig initialization started");
+// English: Version baked at build time; used by the About window and updater.
+// Español: Versión grabada en el build; la usan Acerca de y el actualizador.
+var SEAFARI_VERSION = "$VERSION";
+
+log("Seafari Autoconfig initialization started (version " + SEAFARI_VERSION + ")");
 
 try {
   // Set custom new tab page to chrome/newtab.html inside user profile
@@ -1588,12 +1662,334 @@ try {
     } catch(e) { try { fn(); } catch(e2) {} }
   }
 
-  function setupOverlayUI(win) {
+  // --- PulsarOS notice bar (Windows only) -------------------------------
+  // English: Windows users get a slim, dismissible banner pushing PulsarOS.
+  // Shows at most once every 7 days unless seafari.pulsar.preview is true
+  // (used by the local preview build).
+  function setupPulsarNotice(win) {
+    try {
+      var isWindows = false;
+      try { isWindows = Services.appinfo.OS === "WINNT"; } catch(e) {}
+      var isPreview = false;
+      try { isPreview = Services.prefs.getBoolPref("seafari.pulsar.preview", false); } catch(e) {}
+      if (!isWindows && !isPreview) return;
+
+      var doc = win.document;
+      if (!doc || doc.getElementById("seafari-pulsar-notice")) return;
+
+      var nowSec = Math.floor(Date.now() / 1000);
+      var lastShown = 0;
+      try { lastShown = Services.prefs.getIntPref("seafari.pulsar.notice.lastShown", 0); } catch(e) {}
+      if (!isPreview && lastShown > 0 && (nowSec - lastShown) < 7 * 24 * 60 * 60) return;
+
+      // English: Notification bars live inside #navigator-toolbox. #browser is a
+      // horizontal hbox, so never insert there or the content gets split in two.
+      var toolbox = doc.getElementById("navigator-toolbox");
+      if (!toolbox) return;
+
+      var spanish = false;
+      try { spanish = /^es/i.test(Services.locale.appLocaleAsBCP47 || ""); } catch(e) {}
+
+      var bar = doc.createXULElement ? doc.createXULElement("hbox") : doc.createElement("hbox");
+      bar.id = "seafari-pulsar-notice";
+      bar.setAttribute("align", "center");
+      bar.style.cssText = "display:-moz-box;-moz-box-align:center;padding:6px 12px;background:linear-gradient(90deg,#171325 0%,#2a1a3d 55%,#3a1f45 100%);color:#fff;";
+
+      var logo = doc.createXULElement ? doc.createXULElement("image") : doc.createElement("image");
+      logo.setAttribute("src", "https://hosted.inled.es/cdn/pulsar-logo-simple-sf.png");
+      logo.style.cssText = "width:20px;height:20px;margin-inline-end:10px;";
+      bar.appendChild(logo);
+
+      var label = doc.createXULElement ? doc.createXULElement("label") : doc.createElement("label");
+      label.setAttribute("value", spanish
+        ? "Este PC puede verse mucho mejor: PulsarOS es gratis, open source y con estilo macOS."
+        : "This PC can look a lot better: PulsarOS is free, open source and macOS-styled.");
+      label.style.cssText = "color:#fff;font-size:12.5px;-moz-box-flex:1;";
+      bar.appendChild(label);
+
+      var spacer = doc.createXULElement ? doc.createXULElement("spacer") : doc.createElement("spacer");
+      spacer.setAttribute("flex", "1");
+      bar.appendChild(spacer);
+
+      var link = doc.createXULElement ? doc.createXULElement("label") : doc.createElement("label");
+      link.className = "text-link";
+      link.setAttribute("value", spanish ? "Ver PulsarOS" : "See PulsarOS");
+      link.style.cssText = "color:#7fc4ff;cursor:pointer;margin-inline-end:8px;";
+      link.addEventListener("click", function() {
+        try {
+          var url = spanish ? "https://bittenfruit.inled.es/es/" : "https://bittenfruit.inled.es/";
+          if (typeof win.openTrustedLinkIn === "function") win.openTrustedLinkIn(url, "tab");
+          else win.openWebLinkIn(url, "tab");
+        } catch(e) {}
+      }, true);
+      bar.appendChild(link);
+
+      var close = doc.createXULElement ? doc.createXULElement("toolbarbutton") : doc.createElement("toolbarbutton");
+      close.setAttribute("label", "✕");
+      close.setAttribute("tooltiptext", spanish ? "Ocultar 7 días" : "Hide for 7 days");
+      close.style.cssText = "color:#fff;opacity:0.7;cursor:pointer;min-width:20px;";
+      close.addEventListener("click", function() {
+        try {
+          Services.prefs.setIntPref("seafari.pulsar.notice.lastShown", Math.floor(Date.now() / 1000));
+        } catch(e) {}
+        try { bar.remove(); } catch(e) {}
+      }, true);
+      bar.appendChild(close);
+
+      var anchor = doc.getElementById("notifications-toolbar");
+      if (anchor && anchor.parentNode === toolbox) {
+        toolbox.insertBefore(bar, anchor.nextSibling);
+      } else {
+        toolbox.appendChild(bar);
+      }
+      try { Services.prefs.setIntPref("seafari.pulsar.notice.lastShown", nowSec); } catch(e) {}
+      log("PulsarOS notice bar added");
+    } catch(e) {
+      log("setupPulsarNotice error: " + e);
+    }
+  }
+
+  // --- Seafari About popup ------------------------------------------------
+  // English: Replaces Firefox's stock About dialog with a small Seafari window
+  // showing the Seafari/Firefox versions and the community links.
+  // Español: Sustituye el diálogo Acerca de Firefox por una ventana pequeña de
+  // Seafari con las versiones de Seafari/Firefox y los enlaces de la comunidad.
+  function seafariAboutURI() {
+    var f = Services.dirsvc.get("ProfD", Components.interfaces.nsIFile);
+    f.append("chrome");
+    f.append("about-seafari.html");
+    var spec = Services.io.newFileURI(f).spec;
+    var ff = "";
+    try { ff = Services.appinfo.version || ""; } catch(e) {}
+    return spec + "?v=" + encodeURIComponent(SEAFARI_VERSION || "") + "&ff=" + encodeURIComponent(ff);
+  }
+
+  var seafariAboutOpenedAt = 0;
+
+  function openSeafariAbout(win) {
+    try {
+      var uri = seafariAboutURI();
+      seafariAboutOpenedAt = Date.now();
+      var features = "chrome,centerscreen,dialog=no,resizable=no,width=420,height=510";
+      if (win && typeof win.openDialog === "function") {
+        // English: The window is passed as an argument so the page can open
+        // links in the real browser window.
+        // Español: La ventana se pasa como argumento para que la página abra
+        // los enlaces en la ventana real del navegador.
+        win.openDialog(uri, "SeafariAbout", features, win);
+      } else {
+        Services.ww.openWindow(null, uri, "SeafariAbout", features, null);
+      }
+      log("About Seafari window opened");
+    } catch(e) {
+      log("openSeafariAbout error: " + e);
+      try { win.openTrustedLinkIn(seafariAboutURI(), "tab"); } catch(e2) {}
+    }
+  }
+
+  function patchSeafariAbout(win) {
+    // English: Both the menubar item and the Help:About command end up calling
+    // openAboutDialog(), so overriding it covers every entry point.
+    // Español: Tanto el menú como el comando Help:About acaban llamando a
+    // openAboutDialog(), así que sobrescribirlo cubre todas las entradas.
+    try {
+      win.openAboutDialog = function() { openSeafariAbout(win); };
+    } catch(e) {
+      log("patchSeafariAbout error: " + e);
+    }
+  }
+
+  // --- Seafari updater (Windows only) -------------------------------------
+  // English: One minute after the first browser window opens, ask GitHub for the
+  // latest release and offer a one-click update.
+  // Español: Un minuto después de abrir la primera ventana, pregunta a GitHub
+  // por la última release y ofrece actualizar con un solo clic.
+  var UPDATE_API = "https://api.github.com/repos/InledGroup/seafari/releases/latest";
+  var updateCheckScheduled = false;
+  var updateNoticeShown = false;
+
+  function versionParts(v) {
+    return String(v || "").replace(/^v/i, "").split(/[.+-]/).map(function(p) {
+      return parseInt(p, 10) || 0;
+    });
+  }
+
+  function isNewerVersion(candidate, current) {
+    var a = versionParts(candidate);
+    var b = versionParts(current);
+    var len = Math.max(a.length, b.length);
+    for (var i = 0; i < len; i++) {
+      var x = a[i] || 0;
+      var y = b[i] || 0;
+      if (x > y) return true;
+      if (x < y) return false;
+    }
+    return false;
+  }
+
+  function scheduleUpdateCheck(win) {
+    try {
+      if (Services.appinfo.OS !== "WINNT") return;
+      try { if (Services.prefs.getBoolPref("seafari.update.disabled", false)) return; } catch(e) {}
+      if (updateCheckScheduled) return;
+      updateCheckScheduled = true;
+      later(function() { checkSeafariUpdate(win); }, 60000);
+      log("Update check scheduled in 60s");
+    } catch(e) { log("scheduleUpdateCheck error: " + e); }
+  }
+
+  function checkSeafariUpdate(win) {
+    try {
+      if (!win || win.closed) { updateCheckScheduled = false; return; }
+      var xhr = new win.XMLHttpRequest();
+      xhr.open("GET", UPDATE_API, true);
+      xhr.setRequestHeader("Accept", "application/vnd.github+json");
+      xhr.timeout = 15000;
+      xhr.onload = function() {
+        try {
+          if (xhr.status !== 200) { log("Update check HTTP " + xhr.status); return; }
+          var release = JSON.parse(xhr.responseText);
+          var latest = String(release.tag_name || release.name || "").replace(/^v/i, "");
+          if (!latest || !isNewerVersion(latest, SEAFARI_VERSION)) {
+            log("Seafari is up to date (" + SEAFARI_VERSION + ")");
+            return;
+          }
+          var assetUrl = "";
+          var assets = release.assets || [];
+          for (var i = 0; i < assets.length; i++) {
+            var n = assets[i].name || "";
+            if (/windows.*setup\.exe$/i.test(n)) { assetUrl = assets[i].browser_download_url; break; }
+          }
+          if (!assetUrl) assetUrl = release.html_url || "https://github.com/InledGroup/seafari/releases/latest";
+          log("Seafari update available: " + latest);
+          showUpdateNotice(win, latest, assetUrl);
+        } catch(e) { log("checkSeafariUpdate parse error: " + e); }
+      };
+      xhr.onerror = function() { log("Update check network error"); };
+      xhr.send();
+    } catch(e) { log("checkSeafariUpdate error: " + e); }
+  }
+
+  function showUpdateNotice(win, version, assetUrl) {
     try {
       var doc = win.document;
       var toolbox = doc.getElementById("navigator-toolbox");
+      if (!toolbox || updateNoticeShown || doc.getElementById("seafari-update-notice")) return;
+      updateNoticeShown = true;
+
+      var bar = doc.createXULElement ? doc.createXULElement("hbox") : doc.createElement("hbox");
+      bar.id = "seafari-update-notice";
+      bar.setAttribute("align", "center");
+      bar.style.cssText = "display:-moz-box;-moz-box-align:center;padding:6px 12px;background:linear-gradient(90deg,#0a63d6 0%,#0a84ff 100%);color:#fff;";
+
+      var label = doc.createXULElement ? doc.createXULElement("label") : doc.createElement("label");
+      label.setAttribute("value", "Seafari " + version + " is available. You are on " + SEAFARI_VERSION + ".");
+      label.style.cssText = "color:#fff;font-size:12.5px;-moz-box-flex:1;";
+      bar.appendChild(label);
+
+      var spacer = doc.createXULElement ? doc.createXULElement("spacer") : doc.createElement("spacer");
+      spacer.setAttribute("flex", "1");
+      bar.appendChild(spacer);
+
+      var updateBtn = doc.createXULElement ? doc.createXULElement("label") : doc.createElement("label");
+      updateBtn.className = "text-link";
+      updateBtn.setAttribute("value", "Update now");
+      updateBtn.style.cssText = "color:#fff;font-weight:600;cursor:pointer;margin-inline-end:10px;";
+      updateBtn.addEventListener("click", function() {
+        // English: Only a real installer asset can be downloaded and run; if the
+        // release has none, open the release page instead.
+        // Español: Solo se puede descargar y ejecutar un instalador real; si la
+        // release no tiene ninguno, abre la página de la release.
+        if (!/\.exe(\?|$)/i.test(assetUrl)) {
+          openUpdatePage(win, assetUrl);
+          return;
+        }
+        updateBtn.setAttribute("value", "Downloading update...");
+        downloadSeafariUpdate(win, assetUrl, version).then(function() {
+          updateBtn.setAttribute("value", "Opening installer...");
+        }).catch(function(err) {
+          log("downloadSeafariUpdate error: " + err);
+          updateBtn.setAttribute("value", "Update now");
+          openUpdatePage(win, assetUrl);
+        });
+      }, true);
+      bar.appendChild(updateBtn);
+
+      var close = doc.createXULElement ? doc.createXULElement("toolbarbutton") : doc.createElement("toolbarbutton");
+      close.setAttribute("label", "\u2715");
+      close.setAttribute("tooltiptext", "Hide");
+      close.style.cssText = "color:#fff;opacity:0.8;cursor:pointer;min-width:20px;";
+      close.addEventListener("click", function() {
+        try { bar.remove(); } catch(e) {}
+      }, true);
+      bar.appendChild(close);
+
+      var anchor = doc.getElementById("notifications-toolbar");
+      if (anchor && anchor.parentNode === toolbox) {
+        toolbox.insertBefore(bar, anchor.nextSibling);
+      } else {
+        toolbox.appendChild(bar);
+      }
+    } catch(e) { log("showUpdateNotice error: " + e); }
+  }
+
+  function openUpdatePage(win, url) {
+    try {
+      if (typeof win.openTrustedLinkIn === "function") win.openTrustedLinkIn(url, "tab");
+      else win.openWebLinkIn(url, "tab");
+    } catch(e) { log("openUpdatePage error: " + e); }
+  }
+
+  function downloadSeafariUpdate(win, url, version) {
+    // English: Download the new installer to %TEMP%, run it and quit Seafari so
+    // the setup can replace the locked files.
+    // Español: Descarga el instalador nuevo en %TEMP%, lo ejecuta y cierra
+    // Seafari para que el setup pueda reemplazar los archivos bloqueados.
+    return new win.Promise(function(resolve, reject) {
+      try {
+        var IOUtils = ChromeUtils.importESModule("resource://gre/modules/IOUtils.sys.mjs").IOUtils;
+        var tmp = Services.dirsvc.get("TmpD", Components.interfaces.nsIFile);
+        var dest = tmp.clone();
+        dest.append("Seafari-" + version + "-windows-x64-setup.exe");
+        var destPath = dest.path;
+
+        win.fetch(url, { redirect: "follow" }).then(function(response) {
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          return response.arrayBuffer();
+        }).then(function(buffer) {
+          return IOUtils.write(destPath, new Uint8Array(buffer));
+        }).then(function() {
+          launchSeafariInstaller(dest);
+          resolve();
+        }).catch(reject);
+      } catch(e) { reject(e); }
+    });
+  }
+
+  function launchSeafariInstaller(file) {
+    try {
+      var proc = Components.classes["@mozilla.org/process/util;1"]
+                           .createInstance(Components.interfaces.nsIProcess);
+      proc.init(file);
+      proc.run(false, [], 0);
+      log("Update installer launched: " + file.path);
+      // English: Give the installer a moment, then quit so files unlock.
+      // Español: Dar un momento al instalador y cerrar para liberar archivos.
+      later(function() {
+        try { Services.startup.quit(Components.interfaces.nsIAppStartup.eAttemptQuit); } catch(e) {}
+      }, 2500);
+    } catch(e) { log("launchSeafariInstaller error: " + e); }
+  }
+
+  function setupOverlayUI(win) {
+    try {
+      var doc = win.document;
+      patchSeafariAbout(win);
+      scheduleUpdateCheck(win);
+      var toolbox = doc.getElementById("navigator-toolbox");
       if (!toolbox || win._seafariOverlayAdded) return;
       win._seafariOverlayAdded = true;
+      setupPulsarNotice(win);
 
       var hidden = false;
       function setHidden(h) {
@@ -1780,6 +2176,27 @@ try {
   };
   overlayObsSvc.addObserver(overlayObs, "domwindowopened", false);
 
+  // English: Safety net: if Firefox's native About dialog opens anyway (other
+  // build/locale), close it and show the Seafari window instead.
+  // Español: Red de seguridad: si el diálogo Acerca de nativo se abre de todas
+  // formas (otra build/idioma), ciérralo y muestra la ventana de Seafari.
+  overlayObsSvc.addObserver({
+    observe: function(aSubject) {
+      var w = aSubject;
+      w.addEventListener("load", function() {
+        try {
+          var href = (w.location && w.location.href) || "";
+          if (href.indexOf("aboutDialog.xhtml") === -1) return;
+          try { w.close(); } catch(e) {}
+          if (Date.now() - seafariAboutOpenedAt > 3000) {
+            var parent = w.opener;
+            openSeafariAbout(parent && parent.document ? parent : null);
+          }
+        } catch(e) {}
+      }, { once: true });
+    }
+  }, "domwindowopened", false);
+
   var overlayMediator = Components.classes["@mozilla.org/appshell/window-mediator;1"]
                                    .getService(Components.interfaces.nsIWindowMediator);
   var overlayWins = overlayMediator.getEnumerator("navigator:browser");
@@ -1797,8 +2214,20 @@ EOF
 echo "Preparing Theme Folder..."
 THEME_DIR="$FIREFOX_DIR/seafari-theme"
 mkdir -p "$THEME_DIR"
-cp -r MacTahoe userChrome.css userContent.css customChrome.css newtab.html "$THEME_DIR/"
+cp -r MacTahoe userChrome.css userContent.css customChrome.css newtab.html about-seafari.html "$THEME_DIR/"
 cp "seafari.png" "$THEME_DIR/seafari.png"
+
+# English: Bake the build target into the new tab pages. The Safari user-agent
+# override hides the real OS from JS, so the Windows PulsarOS promo cannot rely
+# on navigator.userAgent at runtime.
+# Español: Grabar el target del build en las páginas de nueva pestaña. El override
+# del user-agent de Safari oculta el SO real a JS, así que el aviso de PulsarOS no
+# puede depender de navigator.userAgent en runtime.
+PLATFORM_VALUE="linux"
+if [ "$TARGET_OS" == "windows" ]; then PLATFORM_VALUE="windows"; fi
+sed -i "s/__SEAFARI_PLATFORM__/$PLATFORM_VALUE/g" \
+    "$THEME_DIR/newtab.html" \
+    "$FIREFOX_DIR/tab-overview/newtab.js"
 
 cat <<EOF >> "$THEME_DIR/userContent.css"
 @-moz-document url-prefix("about:welcome") {
@@ -2634,6 +3063,389 @@ patch_application_ini() {
 }
 patch_application_ini "$FIREFOX_DIR/application.ini"
 patch_application_ini "$FIREFOX_DIR/browser/application.ini"
+
+# English: Windows packaging — portable tree prepared the same way as on Linux,
+# then wrapped in an NSIS installer (per-user, no admin rights needed).
+# Español: Empaquetado de Windows — el árbol se prepara igual que en Linux y se
+# envuelve en un instalador NSIS (por usuario, sin permisos de administrador).
+if [ "$TARGET_OS" == "windows" ]; then
+    echo "Preparing Windows tree..."
+
+    if [ ! -f "$FIREFOX_DIR/firefox.exe" ]; then
+        echo "ERROR: firefox.exe not found in the Windows tree"
+        exit 1
+    fi
+    # English: Rename the executable so the process/shortcut reads as Seafari.
+    # The embedded icon can only be changed by signing tools, so shortcuts use seafari.ico.
+    mv "$FIREFOX_DIR/firefox.exe" "$FIREFOX_DIR/seafari.exe"
+    rm -f "$FIREFOX_DIR/firefox.exe.sig"
+
+    # English: Let Firefox offer itself as the default browser on Windows (its
+    # button talks to Windows Settings the right way). Linux keeps it disabled.
+    sed -i 's/"browser.shell.checkDefaultBrowser": false/"browser.shell.checkDefaultBrowser": true/' "$DIST_DIR/policies.json"
+
+    # English: Same preference defaults the Linux wrapper writes. Firefox only
+    # reads user.js at startup, so it must contain everything: a partial file
+    # (or none) is what made later launches fall back to the stock Firefox UI.
+    # Español: Los mismos defaults que escribe el wrapper de Linux. Firefox solo
+    # lee user.js al arrancar, así que debe estar completo: un archivo parcial
+    # (o ausente) es lo que hacía que arranques posteriores perdieran estilos.
+    cat <<'WINPREFS' > "$FIREFOX_DIR/seafari-prefs.js"
+user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
+user_pref("keyword.enabled", true);
+user_pref("browser.search.suggest.enabled", true);
+user_pref("browser.urlbar.suggest.searches", true);
+user_pref("browser.urlbar.showSearchSuggestionsFirst", true);
+user_pref("browser.search.defaultEngine.US", "Google");
+user_pref("browser.search.order.1", "Google");
+user_pref("browser.fixup.alternate.enabled", false);
+user_pref("browser.urlbar.dnsResolveSingleWordsAfterSearch", 0);
+user_pref("browser.startup.page", 1);
+user_pref("browser.startup.homepage_override.mstone", "ignore");
+user_pref("browser.tabs.inTitlebar", 1);
+WINPREFS
+
+    # English: Firefox copies defaults/profile into every new profile, so a
+    # profile created without the launcher is still themed.
+    # Español: Firefox copia defaults/profile en cada perfil nuevo, así que un
+    # perfil creado sin el lanzador también queda con el tema.
+    mkdir -p "$FIREFOX_DIR/defaults/profile/chrome"
+    cp -r "$THEME_DIR/." "$FIREFOX_DIR/defaults/profile/chrome/"
+    cp "$FIREFOX_DIR/seafari-prefs.js" "$FIREFOX_DIR/defaults/profile/user.js"
+
+    # English: Windows titlebar: macOS traffic lights on the left, in reserved
+    # space so they never sit on top of the back/forward buttons.
+    # Español: Barra de título en Windows: semáforos de macOS a la izquierda, con
+    # espacio reservado para que no se monten sobre los botones de navegación.
+    cat <<'WINCSS' >> "$THEME_DIR/userChrome.css"
+
+/* Windows: macOS-style window controls, on the left */
+@media (-moz-platform: windows) {
+  :root[tabsintitlebar] #nav-bar,
+  :root[customtitlebar] #nav-bar {
+    padding-left: 92px !important;
+    padding-right: 8px !important;
+  }
+
+  #nav-bar > .titlebar-buttonbox-container {
+    position: absolute !important;
+    inset-inline-start: 12px !important;
+    inset-inline-end: auto !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  #nav-bar .titlebar-buttonbox {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+
+  #nav-bar .titlebar-button {
+    -moz-appearance: none !important;
+    width: 13px !important;
+    min-width: 13px !important;
+    height: 13px !important;
+    min-height: 13px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 50% !important;
+    background-color: #8e8e93 !important;
+  }
+
+  #nav-bar .titlebar-button .toolbarbutton-icon {
+    display: none !important;
+  }
+
+  /* macOS order: close, minimize, maximize */
+  #nav-bar .titlebar-button.titlebar-close { background-color: #ff5f57 !important; order: 1 !important; }
+  #nav-bar .titlebar-button.titlebar-min   { background-color: #febc2e !important; order: 2 !important; }
+  #nav-bar .titlebar-button.titlebar-max,
+  #nav-bar .titlebar-button.titlebar-restore { background-color: #28c840 !important; order: 3 !important; }
+
+  #nav-bar .titlebar-button:hover  { filter: brightness(0.92) !important; }
+  #nav-bar .titlebar-button:active { filter: brightness(0.8) !important; }
+
+  :root[inFullscreen] #nav-bar {
+    padding-left: 8px !important;
+  }
+}
+WINCSS
+
+    # English: Launcher: creates an isolated profile in %APPDATA%\Seafari,
+    # syncs the theme and prefs on every start, then launches Seafari.
+    cat <<'WINCMD' > "$FIREFOX_DIR/Seafari.cmd"
+@echo off
+setlocal
+set "ROOT=%~dp0"
+set "PROFILE=%APPDATA%\Seafari"
+set "THEME=%ROOT%seafari-theme"
+if not exist "%PROFILE%\chrome" mkdir "%PROFILE%\chrome" >nul 2>&1
+if exist "%THEME%" (
+    robocopy "%THEME%" "%PROFILE%\chrome" /E /NFL /NDL /NJH /NJS /NP /R:2 /W:1 >nul 2>&1
+    if errorlevel 8 xcopy "%THEME%\*" "%PROFILE%\chrome\" /E /I /Y /Q >nul 2>&1
+)
+if exist "%ROOT%seafari-prefs.js" copy /Y "%ROOT%seafari-prefs.js" "%PROFILE%\user.js" >nul 2>&1
+rem English: Show the welcome/beta notice only on the very first launch.
+rem Español: Mostrar la bienvenida/aviso de beta solo en el primer arranque.
+if not exist "%PROFILE%\seafari-first-run.done" (
+    wscript //nologo "%ROOT%SeafariWelcome.vbs"
+    echo done> "%PROFILE%\seafari-first-run.done"
+)
+rem No -no-remote: links opened from Windows must hand off to the running instance.
+start "" "%ROOT%seafari.exe" --name seafari --profile "%PROFILE%" %*
+endlocal
+WINCMD
+
+    # English: Silent launcher for shortcuts (no console window flash).
+    cat <<'WINVBS' > "$FIREFOX_DIR/Seafari.vbs"
+Set fso = CreateObject("Scripting.FileSystemObject")
+root = fso.GetParentFolderName(WScript.ScriptFullName)
+args = ""
+For Each a In WScript.Arguments
+  args = args & " """" & a & """""
+Next
+CreateObject("WScript.Shell").Run """" & root & "\Seafari.cmd""" & args, 0, False
+WINVBS
+
+    # English: First-run welcome dialog with the beta warning.
+    # Español: Diálogo de bienvenida del primer arranque con el aviso de beta.
+    cat <<'WINWELCOME' > "$FIREFOX_DIR/SeafariWelcome.vbs"
+' Seafari first-run welcome (Windows)
+Dim message
+message = "Welcome to Seafari!" & vbCrLf & vbCrLf & _
+  "Seafari is currently in beta: some features may still change or break." & vbCrLf & _
+  "Thanks for trying it out. Report issues and follow the project on Discord, Telegram or GitHub." & vbCrLf & vbCrLf & _
+  "Enjoy the browser!"
+MsgBox message, vbInformation, "Welcome to Seafari (Beta)"
+WINWELCOME
+
+    # English: Profile reset helper for clean testing (Start Menu shortcut).
+    # Español: Ayuda para borrar el perfil y probar desde cero (acceso en Inicio).
+    cat <<'WINRESET' > "$FIREFOX_DIR/SeafariReset.vbs"
+' Seafari profile reset (Windows)
+Dim sh, fso, profile, answer
+Set sh = CreateObject("WScript.Shell")
+Set fso = CreateObject("Scripting.FileSystemObject")
+profile = sh.ExpandEnvironmentStrings("%APPDATA%") & "\Seafari"
+answer = MsgBox("This closes Seafari and deletes your whole Seafari profile " & _
+  "(settings, history, cached theme files):" & vbCrLf & profile & vbCrLf & vbCrLf & _
+  "Continue?", vbQuestion + vbYesNo + vbDefaultButton2, "Reset Seafari")
+If answer = vbYes Then
+  sh.Run "taskkill /IM seafari.exe /F", 0, True
+  On Error Resume Next
+  If fso.FolderExists(profile) Then fso.DeleteFolder profile, True
+  If Err.Number <> 0 Then
+    MsgBox "Could not delete the profile. Close Seafari completely and try again.", vbExclamation, "Seafari"
+  Else
+    MsgBox "Profile deleted. Seafari will start fresh next time.", vbInformation, "Seafari"
+  End If
+End If
+WINRESET
+
+    cat <<'WINTXT' > "$FIREFOX_DIR/LEEME.txt"
+Seafari para Windows
+=====================
+
+Seafari.cmd     Arranca Seafari con su propio perfil en %APPDATA%\Seafari.
+Seafari.vbs     Lo mismo, sin abrir una ventana de consola (accesos directos).
+
+Themes/updates: this is a portable tree generated from Mozilla Firefox.
+Uninstall: delete this folder and %APPDATA%\Seafari.
+WINTXT
+
+    # English: Generate a proper .ico for shortcuts/installer when ImageMagick is available.
+    ICON_DEFINES=""
+    WIN_ICON_PATH='$INSTDIR\seafari.exe'
+    if command -v convert >/dev/null 2>&1; then
+        convert "$ROOT_DIR/seafari.png" -define icon:auto-resize=256,128,64,48,32,16 "$WORKSPACE/seafari.ico"
+        cp "$WORKSPACE/seafari.ico" "$FIREFOX_DIR/seafari.ico"
+        WIN_ICON_PATH='$INSTDIR\seafari.ico'
+        ICON_DEFINES="!define MUI_ICON \"$WORKSPACE/seafari.ico\"
+!define MUI_UNICON \"$WORKSPACE/seafari.ico\""
+    fi
+
+    # English: rcedit rewrites the icon and metadata of the renamed binary at
+    # install time, so the taskbar, Alt-Tab and Task Manager show Seafari instead
+    # of Firefox. It runs on the target Windows machine, so no Wine is needed.
+    # Español: rcedit reescribe el icono y los metadatos del binario renombrado
+    # durante la instalación, para que la barra de tareas, Alt-Tab y el
+    # Administrador de tareas muestren Seafari y no Firefox. Se ejecuta en el
+    # Windows de destino, así que no hace falta Wine.
+    WIN_RCEDIT="$WORKSPACE/rcedit-x64.exe"
+    RCEDIT_URL="https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe"
+    RCEDIT_SHA256="3e7801db1a5edbec91b49a24a094aad776cb4515488ea5a4ca2289c400eade2a"
+    if [ ! -f "$WIN_RCEDIT" ]; then
+        echo "Fetching rcedit (icon/metadata patcher)..."
+        if curl -fsSL -o "$WIN_RCEDIT.tmp" "$RCEDIT_URL"; then
+            mv "$WIN_RCEDIT.tmp" "$WIN_RCEDIT"
+        else
+            rm -f "$WIN_RCEDIT.tmp"
+            echo "WARNING: could not download rcedit; the exe keeps the Firefox icon"
+        fi
+    fi
+    if [ -f "$WIN_RCEDIT" ] && ! echo "$RCEDIT_SHA256  $WIN_RCEDIT" | sha256sum -c --status -; then
+        echo "WARNING: rcedit checksum mismatch; discarding it"
+        rm -f "$WIN_RCEDIT"
+    fi
+
+    # English: Optional installer artwork: replaces the stock NSIS photos.
+    INSTALLER_ART_DEFINES=""
+    if [ -f "$ROOT_DIR/installer/welcome.bmp" ] && [ -f "$ROOT_DIR/installer/header.bmp" ]; then
+        INSTALLER_ART_DEFINES="!define MUI_WELCOMEFINISHPAGE_BITMAP \"$ROOT_DIR/installer/welcome.bmp\"
+!define MUI_HEADERIMAGE
+!define MUI_HEADERIMAGE_BITMAP \"$ROOT_DIR/installer/header.bmp\"
+!define MUI_HEADERIMAGE_RIGHT"
+    fi
+
+    # English: Install-time exe patch (icon + product metadata).
+    RCEDIT_NSIS=""
+    if [ -f "$WIN_RCEDIT" ] && [ -f "$FIREFOX_DIR/seafari.ico" ]; then
+        RCEDIT_NSIS="  InitPluginsDir
+  SetOutPath \"\$PLUGINSDIR\"
+  File \"$WIN_RCEDIT\"
+  ExecWait '\"\$PLUGINSDIR\\rcedit-x64.exe\" \"\$INSTDIR\\seafari.exe\" --set-icon \"\$INSTDIR\\seafari.ico\" --set-version-string ProductName Seafari --set-version-string FileDescription \"Seafari browser\" --set-version-string CompanyName \"Inled Group\" --set-version-string LegalCopyright \"Inled Group\" --set-version-string OriginalFilename seafari.exe --set-file-version $VERSION --set-product-version $VERSION'
+  Delete \"\$PLUGINSDIR\\rcedit-x64.exe\"
+  SetOutPath \"\$INSTDIR\""
+    fi
+
+    if command -v makensis >/dev/null 2>&1; then
+        echo "Building NSIS installer..."
+        WIN_INSTALLER="$ROOT_DIR/Seafari-${VERSION}-windows-${WIN_PKG_ARCH}-setup.exe"
+        cat <<EOF > "$WORKSPACE/seafari.nsi"
+Unicode true
+!include "MUI2.nsh"
+Name "Seafari"
+OutFile "$WIN_INSTALLER"
+InstallDir "\$LOCALAPPDATA\\Programs\\Seafari"
+InstallDirRegKey HKCU "Software\\Seafari" "InstallDir"
+RequestExecutionLevel user
+SetCompressor /SOLID lzma
+SetCompressorDictSize 64
+BrandingText "Seafari - Inled Group"
+${ICON_DEFINES}
+${INSTALLER_ART_DEFINES}
+!define MUI_WELCOMEPAGE_TITLE "Welcome to Seafari"
+!define MUI_WELCOMEPAGE_TEXT "Seafari is a macOS-style browser built on Firefox.$\r$\n$\r$\nIt installs for your user only, so no administrator rights are needed.$\r$\n$\r$\nSeafari will be installed in:$\r$\n%LOCALAPPDATA%\\Programs\\Seafari"
+!insertmacro MUI_PAGE_WELCOME
+!define MUI_DIRECTORYPAGE_TEXT_TOP "Setup will install Seafari in the following folder. Click Next to continue."
+!insertmacro MUI_PAGE_DIRECTORY
+!insertmacro MUI_PAGE_INSTFILES
+; English: Exec cannot start a .vbs directly, so the finish page calls a
+; function that launches it through wscript.exe.
+; Español: Exec no puede iniciar un .vbs directamente, así que la página final
+; llama a una función que lo lanza con wscript.exe.
+!define MUI_FINISHPAGE_RUN
+!define MUI_FINISHPAGE_RUN_TEXT "Launch Seafari"
+!define MUI_FINISHPAGE_RUN_FUNCTION "LaunchSeafari"
+; English: Windows 10+ blocks programmatic default-browser changes (UserChoice
+; hash). Correct flow: register the app, then open Settings so the user picks it.
+; Español: Windows 10+ bloquea cambiar el navegador predeterminado por código
+; (hash de UserChoice). Lo correcto: registrar la app y abrir Ajustes para que
+; la persona la elija.
+!define MUI_FINISHPAGE_SHOWREADME "ms-settings:defaultapps"
+!define MUI_FINISHPAGE_SHOWREADME_TEXT "Set Seafari as my default browser"
+!define MUI_FINISHPAGE_SHOWREADME_NOTCHECKED
+!insertmacro MUI_PAGE_FINISH
+!insertmacro MUI_LANGUAGE "English"
+
+Function LaunchSeafari
+  Exec '"\$SYSDIR\\wscript.exe" "\$INSTDIR\\Seafari.vbs"'
+FunctionEnd
+
+Section "Install"
+  SectionIn RO
+  SetShellVarContext current
+  SetOutPath "\$INSTDIR"
+  File /r "$ROOT_DIR/$FIREFOX_DIR/*"
+${RCEDIT_NSIS}
+  WriteUninstaller "\$INSTDIR\\Uninstall.exe"
+  CreateDirectory "\$SMPROGRAMS\\Seafari"
+  CreateShortcut "\$SMPROGRAMS\\Seafari\\Seafari.lnk" "\$INSTDIR\\Seafari.vbs" "" "${WIN_ICON_PATH}" 0
+  CreateShortcut "\$SMPROGRAMS\\Seafari\\Reset Seafari.lnk" "\$INSTDIR\\SeafariReset.vbs" "" "${WIN_ICON_PATH}" 0
+  CreateShortcut "\$DESKTOP\\Seafari.lnk" "\$INSTDIR\\Seafari.vbs" "" "${WIN_ICON_PATH}" 0
+  WriteRegStr HKCU "Software\\Seafari" "InstallDir" "\$INSTDIR"
+  WriteRegStr HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Seafari" "DisplayName" "Seafari"
+  WriteRegStr HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Seafari" "DisplayVersion" "$VERSION"
+  WriteRegStr HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Seafari" "Publisher" "Inled Group"
+  WriteRegStr HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Seafari" "DisplayIcon" "${WIN_ICON_PATH}"
+  WriteRegStr HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Seafari" "UninstallString" '"\$INSTDIR\\Uninstall.exe"'
+  WriteRegDWORD HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Seafari" "NoModify" 1
+  WriteRegDWORD HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Seafari" "NoRepair" 1
+
+  ; ---- Default browser registration (per user, no admin needed) ----------
+  ; ProgID for local HTML documents
+  WriteRegStr HKCU "Software\\Classes\\SeafariHTML" "" "Seafari HTML Document"
+  WriteRegStr HKCU "Software\\Classes\\SeafariHTML" "FriendlyTypeName" "Seafari HTML Document"
+  WriteRegStr HKCU "Software\\Classes\\SeafariHTML\\DefaultIcon" "" '"\$INSTDIR\\seafari.ico",0'
+  WriteRegStr HKCU "Software\\Classes\\SeafariHTML\\shell\\open\\command" "" '"wscript.exe" "\$INSTDIR\\Seafari.vbs" "%1"'
+  ; ProgID for URL protocols (http/https)
+  WriteRegStr HKCU "Software\\Classes\\SeafariURL" "" "Seafari URL"
+  WriteRegStr HKCU "Software\\Classes\\SeafariURL" "FriendlyTypeName" "Seafari URL"
+  WriteRegStr HKCU "Software\\Classes\\SeafariURL\\DefaultIcon" "" '"\$INSTDIR\\seafari.ico",0'
+  WriteRegStr HKCU "Software\\Classes\\SeafariURL\\shell\\open\\command" "" '"wscript.exe" "\$INSTDIR\\Seafari.vbs" "%1"'
+  ; "Open with" entries
+  WriteRegStr HKCU "Software\\Classes\\.html\\OpenWithProgids" "SeafariHTML" ""
+  WriteRegStr HKCU "Software\\Classes\\.htm\\OpenWithProgids" "SeafariHTML" ""
+  WriteRegStr HKCU "Software\\Classes\\.xhtml\\OpenWithProgids" "SeafariHTML" ""
+  WriteRegStr HKCU "Software\\Classes\\.shtml\\OpenWithProgids" "SeafariHTML" ""
+  ; Capabilities: this is what Settings > Default apps reads
+  WriteRegStr HKCU "Software\\Seafari\\Capabilities" "ApplicationName" "Seafari"
+  WriteRegStr HKCU "Software\\Seafari\\Capabilities" "ApplicationDescription" "A macOS-style browser built on Firefox"
+  WriteRegStr HKCU "Software\\Seafari\\Capabilities" "ApplicationIcon" "\$INSTDIR\\seafari.ico"
+  WriteRegStr HKCU "Software\\Seafari\\Capabilities\\URLAssociations" "http" "SeafariURL"
+  WriteRegStr HKCU "Software\\Seafari\\Capabilities\\URLAssociations" "https" "SeafariURL"
+  WriteRegStr HKCU "Software\\Seafari\\Capabilities\\FileAssociations" ".html" "SeafariHTML"
+  WriteRegStr HKCU "Software\\Seafari\\Capabilities\\FileAssociations" ".htm" "SeafariHTML"
+  WriteRegStr HKCU "Software\\Seafari\\Capabilities\\FileAssociations" ".xhtml" "SeafariHTML"
+  WriteRegStr HKCU "Software\\Seafari\\Capabilities\\FileAssociations" ".shtml" "SeafariHTML"
+  WriteRegStr HKCU "Software\\RegisteredApplications" "Seafari" "Software\\Seafari\\Capabilities"
+  ; Classic registration, used by older dialogs and some installers
+  WriteRegStr HKCU "Software\\Clients\\StartMenuInternet\\Seafari" "" "Seafari"
+  WriteRegStr HKCU "Software\\Clients\\StartMenuInternet\\Seafari\\Capabilities" "ApplicationName" "Seafari"
+  WriteRegStr HKCU "Software\\Clients\\StartMenuInternet\\Seafari\\Capabilities" "ApplicationDescription" "A macOS-style browser built on Firefox"
+  WriteRegStr HKCU "Software\\Clients\\StartMenuInternet\\Seafari\\Capabilities" "ApplicationIcon" "\$INSTDIR\\seafari.ico"
+  WriteRegStr HKCU "Software\\Clients\\StartMenuInternet\\Seafari\\Capabilities\\URLAssociations" "http" "SeafariURL"
+  WriteRegStr HKCU "Software\\Clients\\StartMenuInternet\\Seafari\\Capabilities\\URLAssociations" "https" "SeafariURL"
+  WriteRegStr HKCU "Software\\Clients\\StartMenuInternet\\Seafari\\DefaultIcon" "" '"\$INSTDIR\\seafari.ico",0'
+  WriteRegStr HKCU "Software\\Clients\\StartMenuInternet\\Seafari\\shell\\open\\command" "" '"wscript.exe" "\$INSTDIR\\Seafari.vbs"'
+SectionEnd
+
+Section "Uninstall"
+  SetShellVarContext current
+  Delete "\$DESKTOP\\Seafari.lnk"
+  RMDir /r "\$SMPROGRAMS\\Seafari"
+  RMDir /r "\$INSTDIR"
+  DeleteRegKey HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Seafari"
+  DeleteRegValue HKCU "Software\\RegisteredApplications" "Seafari"
+  DeleteRegValue HKCU "Software\\Classes\\.html\\OpenWithProgids" "SeafariHTML"
+  DeleteRegValue HKCU "Software\\Classes\\.htm\\OpenWithProgids" "SeafariHTML"
+  DeleteRegValue HKCU "Software\\Classes\\.xhtml\\OpenWithProgids" "SeafariHTML"
+  DeleteRegValue HKCU "Software\\Classes\\.shtml\\OpenWithProgids" "SeafariHTML"
+  DeleteRegKey HKCU "Software\\Classes\\SeafariHTML"
+  DeleteRegKey HKCU "Software\\Classes\\SeafariURL"
+  DeleteRegKey HKCU "Software\\Clients\\StartMenuInternet\\Seafari"
+  DeleteRegKey HKCU "Software\\Seafari"
+  ; English: User profile (%APPDATA%\\Seafari) is kept on purpose.
+SectionEnd
+EOF
+        makensis -NOCD "$WORKSPACE/seafari.nsi"
+        echo "Windows installer ready: $WIN_INSTALLER"
+    else
+        echo "WARNING: makensis not found; packaging a portable ZIP instead (install nsis for the installer)"
+        WIN_ZIP="$ROOT_DIR/Seafari-${VERSION}-windows-${WIN_PKG_ARCH}.zip"
+        rm -f "$WIN_ZIP"
+        (cd "$WORKSPACE" && zip -q -r -9 "$WIN_ZIP" firefox)
+        echo "Windows portable package ready: $WIN_ZIP"
+    fi
+
+    exit 0
+fi
 
 echo "Creating Wrapper Script..."
 cat <<'EOF' > "$WORKSPACE/seafari.sh"

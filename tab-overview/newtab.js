@@ -649,3 +649,46 @@ document.addEventListener("error", function(e) {
 
 // Initial UI setup — load from extension storage / localStorage immediately (favorites, bg, toggles)
 loadState();
+
+// ─── PulsarOS promo (Windows only) ─────────────────────────────────────────
+// English: navigator.userAgent is overridden with a Safari/macOS UA, so the
+// Windows detection is baked in at build time (__SEAFARI_PLATFORM__).
+// Español: El UA está sobrescrito con Safari/macOS, así que la detección de
+// Windows llega grabada desde el build.
+(function setupPulsarPromo() {
+  var SEAFARI_PLATFORM = "__SEAFARI_PLATFORM__";
+  var section = document.getElementById("section-pulsar");
+  if (!section) return;
+
+  var isWindows = SEAFARI_PLATFORM === "windows";
+  var isPreview = location.hash === "#pulsar-preview";
+  if (!isWindows && !isPreview) return;
+
+  var dismissed = false;
+  try { dismissed = localStorage.getItem("seafari.pulsar.promo") === "dismissed"; } catch (e) {}
+  if (dismissed && !isPreview) return;
+
+  var spanish = /^es\b/i.test(navigator.language || "");
+  var tagline = spanish ? "La verdadera experiencia macOS" : "The true macOS experience";
+  var discover = spanish ? "Descubre PulsarOS" : "Discover PulsarOS";
+  var link = document.getElementById("pulsar-link");
+  var subEl = document.getElementById("pulsar-sub");
+  var discoverEl = document.getElementById("pulsar-discover");
+  var closeBtn = document.getElementById("pulsar-close");
+
+  if (subEl) subEl.textContent = tagline;
+  if (discoverEl) discoverEl.textContent = discover;
+  if (link) {
+    link.href = spanish ? "https://bittenfruit.inled.es/es/" : "https://bittenfruit.inled.es/";
+    link.setAttribute("title", discover);
+  }
+
+  if (closeBtn) {
+    closeBtn.addEventListener("click", function() {
+      section.classList.add("hidden");
+      try { localStorage.setItem("seafari.pulsar.promo", "dismissed"); } catch (e) {}
+    });
+  }
+
+  section.classList.remove("hidden");
+})();

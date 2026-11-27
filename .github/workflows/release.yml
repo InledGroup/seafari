@@ -101,12 +101,23 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y zip unzip wget tar sed dpkg-dev binutils libfuse2 rpm libarchive-tools zstd
+          sudo apt-get install -y zip unzip wget tar sed dpkg-dev binutils libfuse2 rpm libarchive-tools zstd p7zip-full nsis imagemagick
 
       - name: Build Seafari
         run: |
           chmod +x build_seafari.sh
           ./build_seafari.sh --version "$VERSION" ${{ matrix.arch }}
+
+      # English: Windows build is only produced once (amd64 runner). It reuses the
+      # same patched tree, extracted from Mozilla's 7-Zip SFX installer, and is
+      # wrapped in an NSIS per-user installer.
+      # Español: El build de Windows se produce una sola vez (runner amd64). Reusa
+      # el mismo árbol parcheado, extraído del instalador SFX de 7-Zip de Mozilla,
+      # y se envuelve en un instalador NSIS por usuario.
+      - name: Build Seafari for Windows
+        if: matrix.arch == 'amd64'
+        run: |
+          ./build_seafari.sh --version "$VERSION" --os windows amd64
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
@@ -116,6 +127,8 @@ jobs:
             Seafari-*.AppImage
             seafari-*.rpm
             seafari-*.pkg.tar.zst
+            Seafari-*-windows-*-setup.exe
+            Seafari-*-windows-*.zip
           tag_name: v${{ env.VERSION }}
           name: Seafari v${{ env.VERSION }}
           draft: false

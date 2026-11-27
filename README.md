@@ -54,6 +54,12 @@ This way, Seafari is updated at the same time as Firefox. And you can audit how 
 
 Seafari is distributed with versions compatible with Debian, Fedora, Arch and their respective AMD and ARM architectures. A generic Appimage is also distributed.
 
+On Windows, Seafari ships as a per-user NSIS installer (`Seafari-<version>-windows-x64-setup.exe`). It installs into `%LOCALAPPDATA%\Programs\Seafari`, keeps its own profile in `%APPDATA%\Seafari` and does not require administrator rights. The Windows build is a migration funnel towards [PulsarOS](https://bittenfruit.inled.es): running on Windows, Seafari shows a small, dismissible PulsarOS notice on the new tab page and under the toolbar.
+
+The installer also patches the copied Firefox binary with rcedit (downloaded at build time, run on the target machine) so the taskbar, Alt-Tab and Task Manager show Seafari's icon and name instead of Firefox's, and the theme draws macOS-style window buttons on the left of the toolbar.
+
+The installer registers Seafari as a browser candidate (`SeafariHTML`/`SeafariURL` ProgIDs plus `RegisteredApplications` capabilities), adds it to "Open with", and offers to open Windows Settings so it can be chosen as the default browser. Windows 10/11 forbid changing the default silently, so Seafari also leaves Firefox's own "set as default" prompt enabled on Windows. Uninstalling removes those registry entries but keeps the user profile.
+
 ## Changelog    
 
 
@@ -126,6 +132,15 @@ The build script creates native packages (`.deb`, `.pkg.tar.zst`, `.rpm`) and a 
    * *Optional flags:*
      * `--skip-rpm`: Skip RPM packaging to build faster.
      * `--safari-ua`: Enable Safari user-agent override.
+     * `--os windows`: Build the Windows installer instead of the Linux packages.
+
+   For Windows (requires `p7zip` and, for the installer, `nsis` plus `imagemagick`):
+   ```bash
+   ./build_seafari.sh --version 2.8.0 --os windows amd64
+   ```
+   Mozilla no longer publishes a Windows ZIP, so the build extracts the official
+   `Firefox Setup <version>.exe` (a 7-Zip SFX) and patches its `core/` tree with the
+   same theme, extensions and `seafari.cfg` used on Linux.
 
 3. Clean your system of unwanted old configs (**IMPORTANT** when testing UI changes):
    ```bash

@@ -844,6 +844,74 @@
       background: var(--accent-hover);
     }
 
+    /* PulsarOS promo (shown only on Windows) */
+    .pulsar-promo {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 14px 18px;
+      border-radius: 20px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+
+    .pulsar-logo {
+      width: 36px;
+      height: 36px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .pulsar-tagline {
+      flex: 1;
+      min-width: 0;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      color: var(--text-color);
+      text-shadow: var(--text-shadow);
+    }
+
+    .pulsar-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(127, 127, 127, 0.2);
+      color: var(--text-color);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    .pulsar-link:hover {
+      background: rgba(127, 127, 127, 0.32);
+      transform: translateY(-1px);
+    }
+
+    .pulsar-close {
+      flex-shrink: 0;
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text-color);
+      opacity: 0.45;
+      font-size: 19px;
+      line-height: 1;
+      padding: 2px 4px;
+    }
+
+    .pulsar-close:hover {
+      opacity: 0.9;
+    }
+
     /* Hidden utility */
     .hidden {
       display: none !important;
@@ -859,6 +927,17 @@
     <div class="header-logo">
       <img src="seafari.png" alt="Seafari" class="logo-img">
       <div id="bridge-status" style="margin-top:8px;font-size:11px;opacity:0.5;font-weight:500;letter-spacing:0.3px;">Bridge: waiting...</div>
+    </div>
+
+    <!-- PulsarOS promo (Windows only) -->
+    <div id="section-pulsar" class="pulsar-promo hidden">
+      <img class="pulsar-logo" src="https://hosted.inled.es/cdn/pulsar-logo-simple-sf.png" alt="PulsarOS">
+      <span class="pulsar-tagline" id="pulsar-sub">The true macOS experience</span>
+      <a class="pulsar-link" id="pulsar-link" href="https://bittenfruit.inled.es/" target="_blank" rel="noopener">
+        <span id="pulsar-discover">Discover PulsarOS</span>
+        <span aria-hidden="true">&rarr;</span>
+      </a>
+      <button class="pulsar-close" id="pulsar-close" title="No volver a mostrar">&times;</button>
     </div>
 
     <!-- Favorites Section -->
@@ -1664,6 +1743,53 @@
     // Load data immediately and refresh every 30s
     fetchNTPData();
     setInterval(fetchNTPData, 30000);
+
+    // ─── PulsarOS promo (Windows only) ─────────────────────────────────────
+    var SEAFARI_PLATFORM = "__SEAFARI_PLATFORM__";
+    // English: Seafari ships on Windows only as a migration funnel towards PulsarOS.
+    // Shown when the browser runs on Windows, or when the new tab page is opened
+    // with #pulsar-preview (used by the local preview build).
+    // Español: Seafari en Windows se distribuye como embudo hacia PulsarOS. Se
+    // muestra si el navegador corre en Windows o si la NTP se abre con
+    // #pulsar-preview (modo de previsualización local).
+    (function setupPulsarPromo() {
+      const section = document.getElementById("section-pulsar");
+      if (!section) return;
+
+      // English: navigator.userAgent is overridden with a Safari/macOS UA, so the
+      // Windows detection is baked in at build time (__SEAFARI_PLATFORM__).
+      const isWindows = SEAFARI_PLATFORM === "windows";
+      const isPreview = location.hash === "#pulsar-preview";
+      if (!isWindows && !isPreview) return;
+
+      let dismissed = false;
+      try { dismissed = localStorage.getItem("seafari.pulsar.promo") === "dismissed"; } catch (e) {}
+      if (dismissed && !isPreview) return;
+
+      const spanish = /^es\b/i.test(navigator.language || "");
+      const tagline = spanish ? "La verdadera experiencia macOS" : "The true macOS experience";
+      const discover = spanish ? "Descubre PulsarOS" : "Discover PulsarOS";
+      const link = document.getElementById("pulsar-link");
+      const subEl = document.getElementById("pulsar-sub");
+      const discoverEl = document.getElementById("pulsar-discover");
+      const closeBtn = document.getElementById("pulsar-close");
+
+      if (subEl) subEl.textContent = tagline;
+      if (discoverEl) discoverEl.textContent = discover;
+      if (link) {
+        link.href = spanish ? "https://bittenfruit.inled.es/es/" : "https://bittenfruit.inled.es/";
+        link.title = discover;
+      }
+
+      if (closeBtn) {
+        closeBtn.addEventListener("click", () => {
+          section.classList.add("hidden");
+          try { localStorage.setItem("seafari.pulsar.promo", "dismissed"); } catch (e) {}
+        });
+      }
+
+      section.classList.remove("hidden");
+    })();
 
     // Initial UI setup — load from localStorage immediately (favorites, bg, toggles)
     loadStateFromLocalStorage();
