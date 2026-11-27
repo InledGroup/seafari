@@ -4,7 +4,8 @@
 </div>
 
 Seafari is a browser made on top of Mozilla Firefox. Gets daily updates from Mozilla source and is fully open-source.  
-Seafari replicates the UI and look of Safari and can be recognized as Safari.
+Seafari replicates the UI and look of Safari and can be recognized as Safari. Can be installed on Linux distros and soon on Windows.  
+
 
 
 **Seafari is the default browser of our distro PulsarOS and Alex's PearOS!**
@@ -23,6 +24,10 @@ Seafari replicates the UI and look of Safari and can be recognized as Safari.
 - No Firefox fox :)  
 - Tab Overview + Contextual Menu + NTP improvements  
 - Firefox Addons as Seafari App Store  
+
+## WINDOWS edition coming soon!  
+
+## Change between being Safari or Firefox :)
 
 **Go now and change your user agent with one click on the button near to extensions button**  
 
@@ -54,7 +59,7 @@ This way, Seafari is updated at the same time as Firefox. And you can audit how 
 
 Seafari is distributed with versions compatible with Debian, Fedora, Arch and their respective AMD and ARM architectures. A generic Appimage is also distributed.
 
-On Windows, Seafari ships as a per-user NSIS installer (`Seafari-<version>-windows-x64-setup.exe`). It installs into `%LOCALAPPDATA%\Programs\Seafari`, keeps its own profile in `%APPDATA%\Seafari` and does not require administrator rights. The Windows build is a migration funnel towards [PulsarOS](https://bittenfruit.inled.es): running on Windows, Seafari shows a small, dismissible PulsarOS notice on the new tab page and under the toolbar.
+On Windows, Seafari ships as a per-user NSIS installer (`Seafari-<version>-windows-x64-setup.exe`). It installs into `%LOCALAPPDATA%\Programs\Seafari`, keeps its own profile in `%APPDATA%\Seafari` and does not require administrator rights. 
 
 The installer also patches the copied Firefox binary with rcedit (downloaded at build time, run on the target machine) so the taskbar, Alt-Tab and Task Manager show Seafari's icon and name instead of Firefox's, and the theme draws macOS-style window buttons on the left of the toolbar.
 
