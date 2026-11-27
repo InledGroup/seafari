@@ -1750,40 +1750,203 @@ try {
   }
 
   // --- Seafari About popup ------------------------------------------------
-  // English: Replaces Firefox's stock About dialog with a small Seafari window
-  // showing the Seafari/Firefox versions and the community links.
-  // Español: Sustituye el diálogo Acerca de Firefox por una ventana pequeña de
-  // Seafari con las versiones de Seafari/Firefox y los enlaces de la comunidad.
-  function seafariAboutURI() {
+  // English: Replaces Firefox's stock About dialog with a small in-window panel
+  // showing the Seafari/Firefox versions and the community links. A standalone
+  // chrome window cannot render a file:// HTML page (it shows up blank), so the
+  // popup is built with XUL elements inside the browser chrome.
+  // Español: Sustituye el diálogo Acerca de Firefox por un panel dentro de la
+  // ventana con las versiones de Seafari/Firefox y los enlaces. Una ventana
+  // chrome suelta no puede pintar un HTML file:// (sale en blanco), así que el
+  // popup se construye con elementos XUL dentro del chrome del navegador.
+  function seafariAboutLogoURI() {
     var f = Services.dirsvc.get("ProfD", Components.interfaces.nsIFile);
     f.append("chrome");
-    f.append("about-seafari.html");
-    var spec = Services.io.newFileURI(f).spec;
-    var ff = "";
-    try { ff = Services.appinfo.version || ""; } catch(e) {}
-    return spec + "?v=" + encodeURIComponent(SEAFARI_VERSION || "") + "&ff=" + encodeURIComponent(ff);
+    f.append("seafari.png");
+    return Services.io.newFileURI(f).spec;
   }
 
   var seafariAboutOpenedAt = 0;
 
   function openSeafariAbout(win) {
     try {
-      var uri = seafariAboutURI();
-      seafariAboutOpenedAt = Date.now();
-      var features = "chrome,centerscreen,dialog=no,resizable=no,width=420,height=510";
-      if (win && typeof win.openDialog === "function") {
-        // English: The window is passed as an argument so the page can open
-        // links in the real browser window.
-        // Español: La ventana se pasa como argumento para que la página abra
-        // los enlaces en la ventana real del navegador.
-        win.openDialog(uri, "SeafariAbout", features, win);
-      } else {
-        Services.ww.openWindow(null, uri, "SeafariAbout", features, null);
+      if (!win || !win.document) {
+        var wm = Components.classes["@mozilla.org/appshell/window-mediator;1"]
+                           .getService(Components.interfaces.nsIWindowMediator);
+        win = wm.getMostRecentWindow("navigator:browser");
       }
-      log("About Seafari window opened");
+      if (!win || !win.document) return;
+      var doc = win.document;
+      var panel = doc.getElementById("seafari-about-panel");
+      if (panel) {
+        panel.openPopupAtScreen(
+          Math.round((win.screenX || 0) + ((win.outerWidth || 800) - 320) / 2),
+          Math.round((win.screenY || 0) + ((win.outerHeight || 600) - 300) / 2),
+          false
+        );
+        return;
+      }
+
+      function xul(tag) {
+        return doc.createXULElement ? doc.createXULElement(tag) : doc.createElement(tag);
+      }
+
+      panel = xul("panel");
+      panel.id = "seafari-about-panel";
+      panel.setAttribute("type", "arrow");
+      panel.style.cssText = "width:330px;";
+
+      var root = xul("vbox");
+      root.setAttribute("align", "center");
+      root.style.cssText = "padding:24px 24px 18px;gap:2px;";
+
+      var logo = xul("image");
+      logo.setAttribute("src", seafariAboutLogoURI());
+      logo.style.cssText = "width:76px;height:76px;margin-bottom:10px;";
+      root.appendChild(logo);
+
+      var name = xul("label");
+      name.setAttribute("value", "Seafari");
+      name.style.cssText = "font-size:21px;font-weight:700;";
+      root.appendChild(name);
+
+      var ver = xul("label");
+      ver.setAttribute("value", "Version " + (SEAFARI_VERSION || ""));
+      ver.style.cssText = "font-size:12px;opacity:0.65;margin-top:3px;";
+      root.appendChild(ver);
+
+      var ffv = "";
+      try { ffv = Services.appinfo.version || ""; } catch(e) {}
+      var ff = xul("label");
+      ff.setAttribute("value", "Firefox " + ffv);
+      ff.style.cssText = "font-size:12px;opacity:0.65;";
+      root.appendChild(ff);
+
+      var sep = xul("separator");
+      sep.style.cssText = "width:100%;margin:14px 0 10px;opacity:0.25;";
+      root.appendChild(sep);
+
+      var links = xul("hbox");
+      links.setAttribute("align", "center");
+      links.style.cssText = "gap:10px;";
+      var linkDefs = [
+        ["Discord", "https://link.inled.es/discord"],
+        ["Telegram", "https://link.inled.es/telegram"],
+        ["GitHub", "https://github.com/InledGroup/seafari"]
+      ];
+      linkDefs.forEach(function(def) {
+        if (links.children.length > 0) {
+          var dot = xul("label");
+          dot.setAttribute("value", "\u00b7");
+          dot.style.cssText = "opacity:0.4;";
+          links.appendChild(dot);
+        }
+        var link = xul("label");
+        link.className = "text-link";
+        link.setAttribute("value", def[0]);
+        link.style.cssText = "color:#0a84ff;cursor:pointer;";
+        link.addEventListener("click", function() {
+          try { panel.hidePopup(); } catch(e) {}
+          try {
+            if (typeof win.openTrustedLinkIn === "function") win.openTrustedLinkIn(def[1], "tab");
+            else win.openWebLinkIn(def[1], "tab");
+          } catch(e) { log("openSeafariAbout link error: " + e); }
+        }, true);
+        links.appendChild(link);
+      });
+      root.appendChild(links);
+
+      // English: Windows gets a manual update check inside About. It shares the
+      // same GitHub lookup as the startup notice; seafari.update.preview shows
+      // it on other platforms for testing.
+      // Español: Windows incluye un chequeo manual de updates en Acerca de.
+      // Usa la misma consulta a GitHub que el aviso del arranque;
+      // seafari.update.preview lo muestra en otras plataformas para probarlo.
+      var showUpdater = false;
+      try { showUpdater = Services.appinfo.OS === "WINNT"; } catch(e) {}
+      try { if (Services.prefs.getBoolPref("seafari.update.preview", false)) showUpdater = true; } catch(e) {}
+
+      if (showUpdater) {
+        var upSep = xul("separator");
+        upSep.style.cssText = "width:100%;margin:14px 0 10px;opacity:0.25;";
+        root.appendChild(upSep);
+
+        var upBtn = xul("button");
+        upBtn.setAttribute("label", "Check for updates");
+        upBtn.style.cssText = "min-width:180px;";
+        upBtn.addEventListener("click", function() {
+          if (upBtn._seafariOpenOnly) {
+            openUpdatePage(win, upBtn._seafariUpdateUrl);
+            return;
+          }
+          if (upBtn._seafariUpdateUrl) {
+            upBtn.disabled = true;
+            upBtn.setAttribute("label", "Downloading update...");
+            downloadSeafariUpdate(win, upBtn._seafariUpdateUrl, upBtn._seafariUpdateVersion).then(function() {
+              upBtn.setAttribute("label", "Opening installer...");
+            }).catch(function(err) {
+              log("About update download error: " + err);
+              upBtn.disabled = false;
+              upBtn.setAttribute("label", "Download failed - retry");
+            });
+            return;
+          }
+          upBtn.disabled = true;
+          upBtn.setAttribute("label", "Checking for updates...");
+          fetchUpdateInfo(win, function(info) {
+            if (!info) {
+              upBtn.disabled = false;
+              upBtn.setAttribute("label", "Could not check for updates");
+              return;
+            }
+            if (!isNewerVersion(info.version, SEAFARI_VERSION)) {
+              upBtn.setAttribute("label", "Seafari is up to date (" + SEAFARI_VERSION + ")");
+              return;
+            }
+            if (!/\.exe(\?|$)/i.test(info.assetUrl || "")) {
+              upBtn.disabled = false;
+              upBtn._seafariOpenOnly = true;
+              upBtn._seafariUpdateUrl = info.assetUrl;
+              upBtn.setAttribute("label", "Open download page for " + info.version);
+              return;
+            }
+            upBtn.disabled = false;
+            upBtn._seafariUpdateUrl = info.assetUrl;
+            upBtn._seafariUpdateVersion = info.version;
+            upBtn.setAttribute("label", "Update to " + info.version);
+          });
+        }, true);
+        root.appendChild(upBtn);
+      }
+
+      var close = xul("label");
+      close.className = "text-link";
+      close.setAttribute("value", "Close");
+      close.style.cssText = "color:#0a84ff;cursor:pointer;margin-top:18px;";
+      close.addEventListener("click", function() {
+        try { panel.hidePopup(); } catch(e) {}
+      }, true);
+      root.appendChild(close);
+
+      panel.appendChild(root);
+      doc.documentElement.appendChild(panel);
+      panel.addEventListener("popuphidden", function() {
+        try { panel.remove(); } catch(e) {}
+      });
+
+      seafariAboutOpenedAt = Date.now();
+      var anchor = doc.getElementById("PanelUI-menu-button") || doc.getElementById("nav-bar");
+      if (anchor) {
+        panel.openPopup(anchor, "bottomcenter topright", 0, 6, false, false);
+      } else {
+        panel.openPopupAtScreen(
+          Math.round((win.screenX || 0) + ((win.outerWidth || 800) - 320) / 2),
+          Math.round((win.screenY || 0) + ((win.outerHeight || 600) - 300) / 2),
+          false
+        );
+      }
+      log("About Seafari panel opened");
     } catch(e) {
       log("openSeafariAbout error: " + e);
-      try { win.openTrustedLinkIn(seafariAboutURI(), "tab"); } catch(e2) {}
     }
   }
 
@@ -1838,22 +2001,24 @@ try {
     } catch(e) { log("scheduleUpdateCheck error: " + e); }
   }
 
-  function checkSeafariUpdate(win) {
+  // English: One GitHub lookup shared by the startup notice and About.
+  // Español: Una sola consulta a GitHub compartida por el aviso y Acerca de.
+  function fetchUpdateInfo(win, callback) {
     try {
-      if (!win || win.closed) { updateCheckScheduled = false; return; }
       var xhr = new win.XMLHttpRequest();
       xhr.open("GET", UPDATE_API, true);
       xhr.setRequestHeader("Accept", "application/vnd.github+json");
       xhr.timeout = 15000;
       xhr.onload = function() {
         try {
-          if (xhr.status !== 200) { log("Update check HTTP " + xhr.status); return; }
-          var release = JSON.parse(xhr.responseText);
-          var latest = String(release.tag_name || release.name || "").replace(/^v/i, "");
-          if (!latest || !isNewerVersion(latest, SEAFARI_VERSION)) {
-            log("Seafari is up to date (" + SEAFARI_VERSION + ")");
+          if (xhr.status !== 200) {
+            log("Update check HTTP " + xhr.status);
+            callback(null);
             return;
           }
+          var release = JSON.parse(xhr.responseText);
+          var latest = String(release.tag_name || release.name || "").replace(/^v/i, "");
+          if (!latest) { callback(null); return; }
           var assetUrl = "";
           var assets = release.assets || [];
           for (var i = 0; i < assets.length; i++) {
@@ -1861,12 +2026,34 @@ try {
             if (/windows.*setup\.exe$/i.test(n)) { assetUrl = assets[i].browser_download_url; break; }
           }
           if (!assetUrl) assetUrl = release.html_url || "https://github.com/InledGroup/seafari/releases/latest";
-          log("Seafari update available: " + latest);
-          showUpdateNotice(win, latest, assetUrl);
-        } catch(e) { log("checkSeafariUpdate parse error: " + e); }
+          callback({ version: latest, assetUrl: assetUrl });
+        } catch(e) {
+          log("fetchUpdateInfo parse error: " + e);
+          callback(null);
+        }
       };
-      xhr.onerror = function() { log("Update check network error"); };
+      xhr.onerror = function() { log("Update check network error"); callback(null); };
       xhr.send();
+    } catch(e) {
+      log("fetchUpdateInfo error: " + e);
+      callback(null);
+    }
+  }
+
+  function checkSeafariUpdate(win) {
+    try {
+      if (!win || win.closed) { updateCheckScheduled = false; return; }
+      fetchUpdateInfo(win, function(info) {
+        try {
+          if (!info) return;
+          if (!isNewerVersion(info.version, SEAFARI_VERSION)) {
+            log("Seafari is up to date (" + SEAFARI_VERSION + ")");
+            return;
+          }
+          log("Seafari update available: " + info.version);
+          showUpdateNotice(win, info.version, info.assetUrl);
+        } catch(e) { log("checkSeafariUpdate error: " + e); }
+      });
     } catch(e) { log("checkSeafariUpdate error: " + e); }
   }
 
@@ -2214,7 +2401,7 @@ EOF
 echo "Preparing Theme Folder..."
 THEME_DIR="$FIREFOX_DIR/seafari-theme"
 mkdir -p "$THEME_DIR"
-cp -r MacTahoe userChrome.css userContent.css customChrome.css newtab.html about-seafari.html "$THEME_DIR/"
+cp -r MacTahoe userChrome.css userContent.css customChrome.css newtab.html "$THEME_DIR/"
 cp "seafari.png" "$THEME_DIR/seafari.png"
 
 # English: Bake the build target into the new tab pages. The Safari user-agent

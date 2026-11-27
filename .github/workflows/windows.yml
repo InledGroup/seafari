@@ -79,7 +79,7 @@ jobs:
           # Español: La página final debe lanzar el .vbs mediante wscript.exe.
           grep -q "MUI_FINISHPAGE_RUN_FUNCTION" build_workspace/seafari.nsi
           grep -q "Function LaunchSeafari" build_workspace/seafari.nsi
-          test -f build_workspace/firefox/seafari-theme/about-seafari.html
+          grep -q "seafari-about-panel" build_workspace/firefox/seafari.cfg
           test -f build_workspace/firefox/SeafariWelcome.vbs
           test -f build_workspace/firefox/seafari.cfg
           grep -q "SEAFARI_VERSION = \"${VERSION}\"" build_workspace/firefox/seafari.cfg
