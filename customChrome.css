@@ -469,12 +469,32 @@ toolbarspring,
     list-style-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='16' height='16' fill='currentColor'%3E%3Cpath d='M12 2C9.79 2 8 3.79 8 6v1.2C6.83 7.85 6 9.3 6 11c0 .88.23 1.7.63 2.42L5.2 16.5c-.13.3-.2.63-.2 1 0 1.93 1.57 3.5 3.5 3.5.7 0 1.36-.21 1.91-.56.51.35 1.13.56 1.8.56s1.29-.21 1.8-.56c.55.35 1.21.56 1.91.56 1.93 0 3.5-1.57 3.5-3.5 0-.37-.07-.7-.2-1l-1.43-3.08c.4-.72.63-1.54.63-2.42 0-1.7-.83-3.15-2-3.8V6c0-2.21-1.79-4-4-4zm0 2c1.1 0 2 .9 2 2v1h-4V6c0-1.1.9-2 2-2zm-2 5a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm4 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm-3.5 3.5h3c.83 0 1.5.67 1.5 1.5v1h-6v-1c0-.83.67-1.5 1.5-1.5z'/%3E%3C/svg%3E") !important;
 }
 
+/* Seafari Tor mode button */
+#seafari-tor-button,
+#seafari-tor-button .toolbarbutton-icon,
+#seafari-tor-button image {
+    list-style-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='16' height='16' fill='currentColor'%3E%3Cpath d='M12 2c-3.1 0-5.6 2.5-5.6 5.6 0 2 .9 3.7 2.4 4.8-.6 1.3-1 2.7-1 4.2 0 2.2.7 4.2 1.9 5.8.3.4.8.6 1.3.6h2c.5 0 1-.2 1.3-.6 1.2-1.6 1.9-3.6 1.9-5.8 0-1.5-.4-2.9-1-4.2 1.5-1.1 2.4-2.8 2.4-4.8C17.6 4.5 15.1 2 12 2zm0 2.5c1.7 0 3.1 1.4 3.1 3.1S13.7 10.7 12 10.7 8.9 9.3 8.9 7.6 10.3 4.5 12 4.5zm-2.5 8.7c.6.4 1.5.7 2.5.7s1.9-.3 2.5-.7c.3.8.5 1.7.5 2.6 0 1.4-.4 2.7-1.1 3.8h-3.8c-.7-1.1-1.1-2.4-1.1-3.8 0-.9.2-1.8.5-2.6z'/%3E%3C/svg%3E") !important;
+    opacity: 0.85 !important;
+}
+
+#seafari-tor-button[seafari-tor-state="connecting"] image {
+    opacity: 0.5 !important;
+}
+
+#seafari-tor-button[checked="true"] image {
+    opacity: 1 !important;
+}
+
+#seafari-tor-button .toolbarbutton-text {
+    display: none !important;
+}
+
 #seafari-ua-switch-button .toolbarbutton-text {
     display: none !important;
 }
 
-/* Ensure New Tab, Overview, and UA Switch buttons are visible and adapt properly */
-#new-tab-button, #tab-overview-button, #seafari-ua-switch-button {
+/* Ensure New Tab, Overview, Tor and UA Switch buttons are visible and adapt properly */
+#new-tab-button, #tab-overview-button, #seafari-ua-switch-button, #seafari-tor-button {
     visibility: visible !important;
     opacity: 1 !important;
 }

@@ -99,6 +99,42 @@ fi
 CACHE_DIR="$ROOT_DIR/build_cache_$ARCH_TYPE"
 mkdir -p "$CACHE_DIR"
 
+# English: Bundle the Tor Expert Bundle so the Tor button works out of the box.
+# Windows arm64 has no official Tor Expert Bundle, so the button stays hidden
+# there instead of shipping a broken proxy.
+# Español: Empaquetar el Tor Expert Bundle para que el botón Tor funcione sin
+# instalar nada. Windows arm64 no tiene bundle oficial, así que allí el botón se
+# oculta en vez de ofrecer un proxy roto.
+TOR_VERSION="16.0.3"
+if [ "$TARGET_OS" == "windows" ]; then
+    case "$ARCH_TYPE" in
+        amd64) TOR_PLATFORM="windows-x86_64" ;;
+        *) TOR_PLATFORM="" ;;
+    esac
+else
+    case "$ARCH_TYPE" in
+        amd64) TOR_PLATFORM="linux-x86_64" ;;
+        arm64) TOR_PLATFORM="linux-aarch64" ;;
+        *) TOR_PLATFORM="" ;;
+    esac
+fi
+TOR_BUNDLE=""
+if [ -n "$TOR_PLATFORM" ]; then
+    TOR_BUNDLE="$CACHE_DIR/tor-expert-bundle-$TOR_PLATFORM-$TOR_VERSION.tar.gz"
+    if [ -s "$TOR_BUNDLE" ] && ! tar -tzf "$TOR_BUNDLE" >/dev/null 2>&1; then
+        rm -f "$TOR_BUNDLE"
+    fi
+    if [ ! -s "$TOR_BUNDLE" ]; then
+        TOR_URL="https://dist.torproject.org/torbrowser/$TOR_VERSION/tor-expert-bundle-$TOR_PLATFORM-$TOR_VERSION.tar.gz"
+        echo "Fetching Tor Expert Bundle ($TOR_PLATFORM)..."
+        wget -q "$TOR_URL" -O "$TOR_BUNDLE.tmp" && mv "$TOR_BUNDLE.tmp" "$TOR_BUNDLE" || {
+            rm -f "$TOR_BUNDLE.tmp"
+            echo "WARNING: could not download Tor; the Tor button will be hidden"
+            TOR_BUNDLE=""
+        }
+    fi
+fi
+
 check_tarball() {
     local file="$1"
     if [ -f "$file" ] && [ -s "$file" ]; then
@@ -536,7 +572,7 @@ try {
   try {
     var amoUri = Services.io.newURI("https://addons.mozilla.org");
     var amoPrincipal = Services.scriptSecurityManager.createContentPrincipal(amoUri, {});
-    Services.perms.addFromPrincipal(amoPrincipal, "install", Ci.nsIPermissionManager.ALLOW_ACTION);
+    Services.perms.addFromPrincipal(amoPrincipal, "install", Components.interfaces.nsIPermissionManager.ALLOW_ACTION);
   } catch(e) {}
   if (Services.prefs.prefHasUserValue("seafari.useragent.mode") && Services.prefs.getStringPref("seafari.useragent.mode") === "linux") {
     // Current user mode is native Linux: do not apply macOS UA
@@ -880,6 +916,324 @@ try {
     } catch(e) {}
   }
 
+  // English: Tor mode. The Tor Expert Bundle ships next to the browser; the
+  // button starts/stops tor and points Firefox's SOCKS proxy at it. WebRTC,
+  // DoH, QUIC and direct failover are disabled while it is on so traffic does
+  // not silently bypass the Tor circuit. This is Tor routing, not Tor Browser:
+  // fingerprinting protection is still the user's responsibility.
+  // Español: Modo Tor. El Tor Expert Bundle va junto al navegador; el botón
+  // arranca/para tor y apunta el proxy SOCKS de Firefox a él. Mientras está
+  // activo se desactivan WebRTC, DoH, QUIC y el fallback directo para que el
+  // tráfico no se escape de Tor. Es enrutado por Tor, no Tor Browser: la
+  // protección contra fingerprinting sigue dependiendo del usuario.
+  var seafariTor = {
+    proc: null,
+    timer: null,
+    starting: false,
+    connected: false,
+    percent: 0,
+    startedAt: 0,
+    autoTried: false,
+    snapshot: null
+  };
+
+  function torPaths() {
+    var dir = Services.dirsvc.get("XREExeF", Components.interfaces.nsIFile).parent;
+    var torDir = dir.clone();
+    torDir.append("tor");
+    var bin = torDir.clone();
+    bin.append(Services.appinfo.OS === "WINNT" ? "tor.exe" : "tor");
+    var launcher = torDir.clone();
+    launcher.append("start-tor.sh");
+    var geoip = torDir.clone();
+    geoip.append("geoip");
+    var geoip6 = torDir.clone();
+    geoip6.append("geoip6");
+    var data = Services.dirsvc.get("ProfD", Components.interfaces.nsIFile).clone();
+    data.append("tor-data");
+    var logFile = data.clone();
+    logFile.append("tor.log");
+    return { dir: torDir, bin: bin, launcher: launcher, geoip: geoip, geoip6: geoip6, data: data, log: logFile };
+  }
+
+  function torArgPath(path) {
+    // English: Tor accepts forward slashes on Windows and they avoid escaping
+    // issues with backslashes in the log directive.
+    // Español: Tor acepta barras normales en Windows y evitan problemas de
+    // escape con las barras invertidas en la directiva de log.
+    if (Services.appinfo.OS !== "WINNT") return path;
+    return path.split(String.fromCharCode(92)).join("/");
+  }
+
+  function torAvailable() {
+    try {
+      var p = torPaths();
+      return p.bin.exists() || (Services.appinfo.OS !== "WINNT" && p.launcher.exists());
+    } catch(e) { return false; }
+  }
+
+  function torPrefsSnapshot(p) {
+    var had = Services.prefs.prefHasUserValue(p);
+    var type = Services.prefs.getPrefType(p);
+    var value = null;
+    if (had) {
+      if (type === Components.interfaces.nsIPrefBranch.PREF_INT) value = Services.prefs.getIntPref(p);
+      else if (type === Components.interfaces.nsIPrefBranch.PREF_BOOL) value = Services.prefs.getBoolPref(p);
+      else value = Services.prefs.getStringPref(p);
+    }
+    return { had: had, type: type, value: value };
+  }
+
+  function torLoadSnapshot() {
+    try {
+      var raw = Services.prefs.getStringPref("seafari.tor.snapshot", "");
+      if (raw) return JSON.parse(raw);
+    } catch(e) {}
+    return null;
+  }
+
+  function torApplyProxy(on) {
+    var names = ["network.proxy.type", "network.proxy.socks", "network.proxy.socks_port",
+      "network.proxy.socks_version", "network.proxy.socks_remote_dns",
+      "network.proxy.failover_direct", "network.proxy.no_proxies_on",
+      "network.http.http3.enable", "network.trr.mode", "media.peerconnection.enabled",
+      "network.dns.disablePrefetch", "network.prefetch-next",
+      "network.http.speculative-parallel-limit", "network.captive-portal-service.enabled"];
+    try {
+      if (on) {
+        if (!seafariTor.snapshot) seafariTor.snapshot = torLoadSnapshot();
+        if (!seafariTor.snapshot) {
+          // English: Remember the real values in a pref so a crash with Tor on
+          // still restores the user's original proxy settings next time.
+          // Español: Guardar los valores reales en una pref para que un cierre
+          // con Tor activo restaure el proxy original en el siguiente arranque.
+          seafariTor.snapshot = {};
+          names.forEach(function(n) { seafariTor.snapshot[n] = torPrefsSnapshot(n); });
+          try { Services.prefs.setStringPref("seafari.tor.snapshot", JSON.stringify(seafariTor.snapshot)); } catch(e) {}
+        }
+        Services.prefs.setIntPref("network.proxy.type", 1);
+        Services.prefs.setStringPref("network.proxy.socks", "127.0.0.1");
+        Services.prefs.setIntPref("network.proxy.socks_port", 9250);
+        Services.prefs.setIntPref("network.proxy.socks_version", 5);
+        Services.prefs.setBoolPref("network.proxy.socks_remote_dns", true);
+        Services.prefs.setBoolPref("network.proxy.failover_direct", false);
+        Services.prefs.setStringPref("network.proxy.no_proxies_on", "");
+        Services.prefs.setBoolPref("network.http.http3.enable", false);
+        Services.prefs.setIntPref("network.trr.mode", 5);
+        Services.prefs.setBoolPref("media.peerconnection.enabled", false);
+        Services.prefs.setBoolPref("network.dns.disablePrefetch", true);
+        Services.prefs.setBoolPref("network.prefetch-next", false);
+        Services.prefs.setIntPref("network.http.speculative-parallel-limit", 0);
+        Services.prefs.setBoolPref("network.captive-portal-service.enabled", false);
+      } else if (seafariTor.snapshot) {
+        Object.keys(seafariTor.snapshot).forEach(function(n) {
+          var s = seafariTor.snapshot[n];
+          if (!s.had) {
+            try { Services.prefs.clearUserPref(n); } catch(e) {}
+          } else if (s.type === Components.interfaces.nsIPrefBranch.PREF_INT) {
+            Services.prefs.setIntPref(n, s.value);
+          } else if (s.type === Components.interfaces.nsIPrefBranch.PREF_BOOL) {
+            Services.prefs.setBoolPref(n, s.value);
+          } else {
+            Services.prefs.setStringPref(n, s.value);
+          }
+        });
+        seafariTor.snapshot = null;
+        try { Services.prefs.clearUserPref("seafari.tor.snapshot"); } catch(e) {}
+      }
+    } catch(e) {
+      log("Tor: could not apply proxy preferences: " + e);
+    }
+  }
+
+  function torState() {
+    if (seafariTor.starting) return "connecting";
+    return seafariTor.connected ? "on" : "off";
+  }
+
+  function torRefreshButtons() {
+    var state = torState();
+    var available = torAvailable();
+    var title = "Tor mode: off. Click to route traffic through Tor.";
+    if (!available) title = "Tor is not included in this build.";
+    else if (state === "connecting") title = "Tor: connecting… " + seafariTor.percent + "%";
+    else if (state === "on") title = "Tor mode: on (SOCKS 127.0.0.1:9250). Click to turn it off.";
+    try {
+      var wm = Components.classes["@mozilla.org/appshell/window-mediator;1"]
+        .getService(Components.interfaces.nsIWindowMediator);
+      var wins = wm.getEnumerator("navigator:browser");
+      while (wins.hasMoreElements()) {
+        var w = wins.getNext();
+        var btn = w.document.getElementById("seafari-tor-button");
+        if (btn) {
+          btn.hidden = !available;
+          btn.setAttribute("seafari-tor-state", state);
+          btn.setAttribute("checked", state === "on" ? "true" : "false");
+          btn.setAttribute("title", title);
+          btn.setAttribute("tooltiptext", title);
+        }
+        if (state === "on") w.document.documentElement.setAttribute("seafari-tor-on", "");
+        else w.document.documentElement.removeAttribute("seafari-tor-on");
+      }
+    } catch(e) {}
+  }
+
+  function torAlert(win, message) {
+    try { Services.prompt.alert(win || null, "Tor mode", message); } catch(e) {}
+  }
+
+  function torClearTimer() {
+    if (seafariTor.timer) {
+      try { seafariTor.timer.cancel(); } catch(e) {}
+      seafariTor.timer = null;
+    }
+  }
+
+  function torConnected() {
+    torClearTimer();
+    seafariTor.starting = false;
+    seafariTor.connected = true;
+    seafariTor.percent = 100;
+    try { Services.prefs.setBoolPref("seafari.tor.enabled", true); } catch(e) {}
+    log("Tor: connected");
+    torRefreshButtons();
+  }
+
+  function torFailed(win, reason, quiet) {
+    torClearTimer();
+    try { if (seafariTor.proc) seafariTor.proc.kill(); } catch(e) {}
+    seafariTor.proc = null;
+    seafariTor.starting = false;
+    seafariTor.connected = false;
+    torApplyProxy(false);
+    try { Services.prefs.setBoolPref("seafari.tor.enabled", false); } catch(e) {}
+    log("Tor: failed: " + reason);
+    torRefreshButtons();
+    if (!quiet) torAlert(win, "Seafari could not connect to the Tor network.\n\n" + reason);
+  }
+
+  function torStart(win, quiet) {
+    if (seafariTor.starting || seafariTor.connected) return;
+    if (!torAvailable()) {
+      if (!quiet) torAlert(win, "This build does not include the Tor daemon.");
+      return;
+    }
+    var p = torPaths();
+    seafariTor.starting = true;
+    seafariTor.percent = 0;
+    seafariTor.startedAt = Date.now();
+    try {
+      IOUtils.makeDirectory(p.data.path, { createAncestors: true, ignoreExisting: true });
+      IOUtils.remove(p.log.path, { ignoreAbsent: true });
+    } catch(e) {}
+    torApplyProxy(true);
+    try { Services.prefs.setBoolPref("seafari.tor.enabled", true); } catch(e) {}
+    torRefreshButtons();
+
+    var args = [
+      "--SocksPort", "127.0.0.1:9250",
+      "--DataDirectory", torArgPath(p.data.path),
+      "--GeoIPFile", torArgPath(p.geoip.path),
+      "--GeoIPv6File", torArgPath(p.geoip6.path),
+      "--Log", "notice file " + torArgPath(p.log.path),
+      "--AvoidDiskWrites", "1"
+    ];
+    try {
+      var proc = Components.classes["@mozilla.org/process/util;1"]
+        .createInstance(Components.interfaces.nsIProcess);
+      var executable = (Services.appinfo.OS !== "WINNT" && p.launcher.exists()) ? p.launcher : p.bin;
+      proc.init(executable);
+      if (Services.appinfo.OS === "WINNT" && "startHidden" in proc) proc.startHidden = true;
+      proc.run(false, args, args.length);
+      seafariTor.proc = proc;
+    } catch(e) {
+      torFailed(win, "Could not start the Tor daemon: " + e, quiet);
+      return;
+    }
+
+    seafariTor.timer = Components.classes["@mozilla.org/timer;1"]
+      .createInstance(Components.interfaces.nsITimer);
+    seafariTor.timer.initWithCallback({ notify: function() { torPoll(win, quiet); } },
+      600, Components.interfaces.nsITimer.TYPE_REPEATING_SLACK);
+  }
+
+  function torPoll(win, quiet) {
+    if (!seafariTor.starting) { torClearTimer(); return; }
+    var p = torPaths();
+    IOUtils.readUTF8(p.log.path).then(function(text) {
+      if (!seafariTor.starting) return;
+      var found = text.match(/Bootstrapped (\d+)%/g);
+      if (found && found.length) {
+        var last = found[found.length - 1].match(/(\d+)/);
+        if (last) seafariTor.percent = parseInt(last[1], 10);
+      }
+      if (/Bootstrapped 100%/.test(text)) { torConnected(); return; }
+      if (/Address already in use|Could not bind/.test(text)) {
+        // English: A previous Seafari left tor running; reuse that proxy.
+        // Español: Un Seafari anterior dejó tor en marcha; reutilizar el proxy.
+        torConnected();
+        return;
+      }
+      if (Date.now() - seafariTor.startedAt > 180000) {
+        torFailed(win, "Timed out while bootstrapping Tor.", quiet);
+        return;
+      }
+      torRefreshButtons();
+    }).catch(function() {
+      if (Date.now() - seafariTor.startedAt > 180000) {
+        torFailed(win, "Tor did not produce a log; the daemon may not have started.", quiet);
+      }
+    });
+  }
+
+  function torStop() {
+    torClearTimer();
+    try { if (seafariTor.proc) seafariTor.proc.kill(); } catch(e) {}
+    seafariTor.proc = null;
+    seafariTor.starting = false;
+    seafariTor.connected = false;
+    torApplyProxy(false);
+    try { Services.prefs.setBoolPref("seafari.tor.enabled", false); } catch(e) {}
+    log("Tor: disconnected");
+    torRefreshButtons();
+  }
+
+  function torToggle(win) {
+    if (seafariTor.starting) { torStop(); return; }
+    if (seafariTor.connected) { torStop(); return; }
+    if (!torAvailable()) {
+      torAlert(win, "This build does not include the Tor daemon.");
+      return;
+    }
+    var warned = false;
+    try { warned = Services.prefs.getBoolPref("seafari.tor.warned", false); } catch(e) {}
+    if (!warned) {
+      var flags = Services.prompt.BUTTON_POS_0 * Services.prompt.BUTTON_TITLE_IS_STRING +
+        Services.prompt.BUTTON_POS_1 * Services.prompt.BUTTON_TITLE_CANCEL +
+        Services.prompt.BUTTON_POS_1_DEFAULT;
+      var choice = Services.prompt.confirmEx(win, "Enable Tor mode",
+        "Seafari will route all traffic through the Tor network.\n\n" +
+        "This is Tor routing, not Tor Browser: WebRTC, DoH and QUIC are disabled while it is on, " +
+        "but your logins, window size and browsing habits can still identify you.\n\n" +
+        "Tor may be blocked on some networks. Continue?",
+        flags, "Enable Tor", null, null, null, {});
+      if (choice !== 0) return;
+      try { Services.prefs.setBoolPref("seafari.tor.warned", true); } catch(e) {}
+    }
+    torStart(win, false);
+  }
+
+  try {
+    Services.obs.addObserver({
+      observe: function() {
+        try { if (seafariTor.proc) seafariTor.proc.kill(); } catch(e) {}
+        // English: Never leave the proxy pointing at a dead tor on next launch.
+        // Español: No dejar el proxy apuntando a un tor muerto en el próximo arranque.
+        torApplyProxy(false);
+      }
+    }, "quit-application", false);
+  } catch(e) {}
+
   function setupUI(window) {
     log("setupUI called for window: " + (window.location ? window.location.href : "no-location"));
     var document = window.document;
@@ -1150,6 +1504,38 @@ try {
       navBar.appendChild(uaBtn);
     }
 
+    // Tor mode button: starts/stops the bundled Tor daemon and the SOCKS proxy
+    var onionSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='16' height='16' fill='currentColor'%3E%3Cpath d='M12 2c-3.1 0-5.6 2.5-5.6 5.6 0 2 .9 3.7 2.4 4.8-.6 1.3-1 2.7-1 4.2 0 2.2.7 4.2 1.9 5.8.3.4.8.6 1.3.6h2c.5 0 1-.2 1.3-.6 1.2-1.6 1.9-3.6 1.9-5.8 0-1.5-.4-2.9-1-4.2 1.5-1.1 2.4-2.8 2.4-4.8C17.6 4.5 15.1 2 12 2zm0 2.5c1.7 0 3.1 1.4 3.1 3.1S13.7 10.7 12 10.7 8.9 9.3 8.9 7.6 10.3 4.5 12 4.5zm-2.5 8.7c.6.4 1.5.7 2.5.7s1.9-.3 2.5-.7c.3.8.5 1.7.5 2.6 0 1.4-.4 2.7-1.1 3.8h-3.8c-.7-1.1-1.1-2.4-1.1-3.8 0-.9.2-1.8.5-2.6z'/%3E%3C/svg%3E";
+    var torBtn = document.getElementById("seafari-tor-button");
+    if (!torBtn) {
+      if (typeof document.createXULElement === "function") {
+        torBtn = document.createXULElement("toolbarbutton");
+      } else {
+        torBtn = document.createElementNS("http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul", "toolbarbutton");
+      }
+      torBtn.setAttribute("id", "seafari-tor-button");
+      torBtn.setAttribute("class", "toolbarbutton-1 chromeclass-toolbar-additional");
+      torBtn.setAttribute("image", onionSvg);
+      torBtn.setAttribute("title", "Tor mode: off");
+      torBtn.setAttribute("tooltiptext", "Tor mode: off");
+      navBar.appendChild(torBtn);
+    }
+    if (!torBtn._listenerAdded) {
+      torBtn.addEventListener("click", function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        torToggle(window);
+      }, true);
+      torBtn._listenerAdded = true;
+    }
+    if (!seafariTor.autoTried) {
+      seafariTor.autoTried = true;
+      try {
+        if (Services.prefs.getBoolPref("seafari.tor.enabled", false)) torStart(window, true);
+      } catch(e) {}
+    }
+    torRefreshButtons();
+
     // --- KDE Global Menu / DBus AppMenu integration ---
     // Populate #toolbar-menubar with XUL menu items so KDE's global menu panel
     // picks them up via DBus. The menubar stays hidden in Firefox (CSS),
@@ -1299,6 +1685,7 @@ try {
                          "sidebar-button", "developer-button",
                          "fxa-toolbar-button", "fxa-toolbar-menu-button", "fxa-avatar-image",
                          "unified-extensions-button", "seafari-ua-switch-button",
+                         "seafari-tor-button",
                          "customizableui-special-spring1", "customizableui-special-spring2",
                          "vertical-spacer"];
 
@@ -1332,8 +1719,10 @@ try {
 
     // Extensions pill: seafari-ua-switch-button, then unified-extensions, then any unknown dynamic buttons
     var uaBtnNode = findNode("seafari-ua-switch-button");
+    var torBtnNode = findNode("seafari-tor-button");
     var unifiedExtNode = findNode("unified-extensions-button");
     if (uaBtnNode) extensionNodes.push(uaBtnNode);
+    if (torBtnNode) extensionNodes.push(torBtnNode);
     if (unifiedExtNode) extensionNodes.push(unifiedExtNode);
 
     Array.from(navBar.children).forEach(function(node) {
@@ -3902,6 +4291,41 @@ patch_application_ini() {
 }
 patch_application_ini "$FIREFOX_DIR/application.ini"
 patch_application_ini "$FIREFOX_DIR/browser/application.ini"
+
+# English: Drop the Tor daemon next to the browser. Only the binary, its shared
+# libraries and the GeoIP databases are needed; pluggable transports are left
+# out to keep the installer small.
+# Español: Copiar el demonio Tor junto al navegador. Solo hacen falta el binario,
+# sus bibliotecas y las bases GeoIP; los transportes conectables se omiten para
+# no engordar el instalador.
+if [ -n "$TOR_BUNDLE" ] && [ -s "$TOR_BUNDLE" ]; then
+    TOR_TMP=$(mktemp -d)
+    if tar -xzf "$TOR_BUNDLE" -C "$TOR_TMP" tor data/geoip data/geoip6 2>/dev/null; then
+        mkdir -p "$FIREFOX_DIR/tor"
+        find "$TOR_TMP/tor" -maxdepth 1 -type f -exec cp -f {} "$FIREFOX_DIR/tor/" \;
+        cp -f "$TOR_TMP/data/geoip" "$TOR_TMP/data/geoip6" "$FIREFOX_DIR/tor/" 2>/dev/null || true
+        chmod +x "$FIREFOX_DIR/tor/tor" "$FIREFOX_DIR/tor/tor.exe" 2>/dev/null || true
+        if [ "$TARGET_OS" != "windows" ]; then
+            cat > "$FIREFOX_DIR/tor/start-tor.sh" <<'TORSH'
+#!/bin/sh
+# English: Tor needs its bundled OpenSSL/Libevent libraries from this folder.
+# Español: Tor necesita las bibliotecas OpenSSL/Libevent incluidas en esta carpeta.
+DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+LD_LIBRARY_PATH="$DIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" exec "$DIR/tor" "$@"
+TORSH
+            chmod +x "$FIREFOX_DIR/tor/start-tor.sh"
+        fi
+        cat > "$FIREFOX_DIR/tor/README.txt" <<'TORTXT'
+Tor Expert Bundle, (c) The Tor Project, Inc.
+Licensed under the BSD 3-Clause license: https://www.torproject.org/
+Bundled unmodified to let Seafari route traffic through the Tor network.
+TORTXT
+        echo "Tor bundled: $(du -sh "$FIREFOX_DIR/tor" | cut -f1)"
+    else
+        echo "WARNING: could not extract Tor; the Tor button will be hidden"
+    fi
+    rm -rf "$TOR_TMP"
+fi
 
 # English: Windows packaging — portable tree prepared the same way as on Linux,
 # then wrapped in an NSIS installer (per-user, no admin rights needed).
