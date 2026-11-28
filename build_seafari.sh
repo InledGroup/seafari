@@ -1873,6 +1873,35 @@ try {
         var upBtn = xul("button");
         upBtn.setAttribute("label", "Check for updates");
         upBtn.style.cssText = "min-width:180px;";
+
+        var upReason = xul("label");
+        upReason.setAttribute("value", "");
+        upReason.style.cssText = "font-size:11px;opacity:0.7;max-width:290px;margin-top:6px;display:none;";
+        root.appendChild(upReason);
+
+        // English: Lets the user read or copy the updater log from About, which
+        // is what we need to diagnose a failed check or download on Windows.
+        // Español: Permite leer o copiar el log del updater desde Acerca de, que
+        // es lo necesario para diagnosticar un chequeo o descarga fallidos.
+        var upLogLinks = xul("hbox");
+        upLogLinks.setAttribute("align", "center");
+        upLogLinks.style.cssText = "gap:10px;margin-top:6px;";
+        var upOpenLog = xul("label");
+        upOpenLog.className = "text-link";
+        upOpenLog.setAttribute("value", "Open update log");
+        upOpenLog.style.cssText = "color:#0a84ff;cursor:pointer;font-size:11px;";
+        upOpenLog.addEventListener("click", function() { openSeafariUpdateLog(win); }, true);
+        upLogLinks.appendChild(upOpenLog);
+        var upCopyLog = xul("label");
+        upCopyLog.className = "text-link";
+        upCopyLog.setAttribute("value", "Copy log");
+        upCopyLog.style.cssText = "color:#0a84ff;cursor:pointer;font-size:11px;";
+        upCopyLog.addEventListener("click", function() {
+          copySeafariUpdateLog(win);
+          upCopyLog.setAttribute("value", "Copied");
+        }, true);
+        upLogLinks.appendChild(upCopyLog);
+        root.appendChild(upLogLinks);
         upBtn.addEventListener("click", function() {
           if (upBtn._seafariOpenOnly) {
             openUpdatePage(win, upBtn._seafariUpdateUrl);
@@ -1884,9 +1913,11 @@ try {
             downloadSeafariUpdate(win, upBtn._seafariUpdateUrl, upBtn._seafariUpdateVersion).then(function() {
               upBtn.setAttribute("label", "Opening installer...");
             }).catch(function(err) {
-              log("About update download error: " + err);
+              updateLog("About download failed: " + err);
               upBtn.disabled = false;
               upBtn.setAttribute("label", "Download failed - retry");
+              upReason.setAttribute("value", String(err && err.message ? err.message : err));
+              upReason.style.display = "";
             });
             return;
           }
@@ -1896,6 +1927,8 @@ try {
             if (!info) {
               upBtn.disabled = false;
               upBtn.setAttribute("label", "Could not check for updates");
+              upReason.setAttribute("value", "No response from GitHub");
+              upReason.style.display = "";
               return;
             }
             if (!isNewerVersion(info.version, SEAFARI_VERSION)) {
@@ -1971,6 +2004,94 @@ try {
   var updateCheckScheduled = false;
   var updateNoticeShown = false;
 
+  // English: Updater diagnostics go to a plain text file so a failed check or
+  // download can be inspected without the browser console. About has links to
+  // open and copy it.
+  // Español: El diagnóstico del updater va a un fichero de texto para poder
+  // revisar un chequeo o una descarga fallida sin la consola del navegador.
+  // Acerca de tiene enlaces para abrirlo y copiarlo.
+  function seafariUpdateLogFile() {
+    try {
+      var dir = Services.dirsvc.get("LocalAppData", Components.interfaces.nsIFile);
+      dir.append("Seafari");
+      if (!dir.exists()) dir.create(Components.interfaces.nsIFile.DIRECTORY_TYPE, 0o755);
+      dir.append("seafari-update.log");
+      return dir;
+    } catch(e) {
+      try {
+        var tmp = Services.dirsvc.get("TmpD", Components.interfaces.nsIFile);
+        tmp.append("seafari-update.log");
+        return tmp;
+      } catch(e2) { return null; }
+    }
+  }
+
+  function updateLog(msg) {
+    try { log("UPD " + msg); } catch(e) {}
+    try {
+      var file = seafariUpdateLogFile();
+      if (!file) return;
+      // English: Keep the log small; start over once it passes 256 KB.
+      if (file.exists() && file.fileSize > 256 * 1024) file.remove(false);
+      var stream = Components.classes["@mozilla.org/network/file-output-stream;1"]
+                             .createInstance(Components.interfaces.nsIFileOutputStream);
+      // WRONLY | CREATE_FILE | APPEND
+      stream.init(file, 0x02 | 0x08 | 0x10, 0o644, 0);
+      var line = new Date().toISOString() + "  " + msg + "\n";
+      stream.write(line, line.length);
+      stream.close();
+    } catch(e) {
+      try { log("updateLog write error: " + e); } catch(e2) {}
+    }
+  }
+
+  function openSeafariUpdateLog(win) {
+    try {
+      var file = seafariUpdateLogFile();
+      if (!file || !file.exists()) return;
+      var proc = Components.classes["@mozilla.org/process/util;1"]
+                           .createInstance(Components.interfaces.nsIProcess);
+      // English: The log has no handler of its own, so open it in Notepad on
+      // Windows; elsewhere xdg-open is enough.
+      // Español: El log no tiene aplicación asociada, así que en Windows se abre
+      // con Notepad; en el resto xdg-open es suficiente.
+      var args = [file.path];
+      if (Services.appinfo.OS === "WINNT") {
+        var notepad = Services.dirsvc.get("SysD", Components.interfaces.nsIFile);
+        notepad.append("notepad.exe");
+        proc.init(notepad);
+      } else {
+        var opener = Components.classes["@mozilla.org/file/local;1"]
+                               .createInstance(Components.interfaces.nsIFile);
+        opener.initWithPath("/usr/bin/xdg-open");
+        proc.init(opener);
+      }
+      proc.run(false, args, args.length);
+    } catch(e) { log("openSeafariUpdateLog error: " + e); }
+  }
+
+  function copySeafariUpdateLog(win) {
+    try {
+      var file = seafariUpdateLogFile();
+      if (!file || !file.exists()) return;
+      var fstream = Components.classes["@mozilla.org/network/file-input-stream;1"]
+                              .createInstance(Components.interfaces.nsIFileInputStream);
+      fstream.init(file, -1, 0, 0);
+      var text = NetUtilText(fstream);
+      try { fstream.close(); } catch(e) {}
+      Components.classes["@mozilla.org/widget/clipboardhelper;1"]
+                .getService(Components.interfaces.nsIClipboardHelper)
+                .copyString(text);
+    } catch(e) { log("copySeafariUpdateLog error: " + e); }
+  }
+
+  function NetUtilText(stream) {
+    try {
+      return ChromeUtils.importESModule("resource://gre/modules/NetUtil.sys.mjs").NetUtil
+                       .readInputStreamToString(stream, stream.available(), { charset: "UTF-8" });
+    } catch(e) { return ""; }
+  }
+
   function versionParts(v) {
     return String(v || "").replace(/^v/i, "").split(/[.+-]/).map(function(p) {
       return parseInt(p, 10) || 0;
@@ -2034,9 +2155,9 @@ try {
         onStopRequest: function() {
           try {
             var m = seenUrl.match(/\/releases\/tag\/v?([0-9][^\/?#]*)/);
-            if (!m) { log("Update fallback: no tag in " + seenUrl); callback(null); return; }
+            if (!m) { updateLog("Fallback: no tag in " + seenUrl); callback(null); return; }
             var version = decodeURIComponent(m[1]);
-            log("Update fallback found " + version);
+            updateLog("Fallback found " + version + " via " + seenUrl);
             callback({
               version: version,
               assetUrl: "https://github.com/InledGroup/seafari/releases/download/v" + version +
@@ -2059,6 +2180,7 @@ try {
       try { callback(info); } catch(e) { log("fetchUpdateInfo callback error: " + e); }
     }
     function fallback() { fetchUpdateInfoFromReleasePage(done); }
+    updateLog("Check started (current " + SEAFARI_VERSION + ")");
     try {
       var NetUtil = seafariNetUtil();
       NetUtil.asyncFetch({
@@ -2067,14 +2189,14 @@ try {
       }, function(stream, status) {
         try {
           if (!Components.isSuccessCode(status)) {
-            log("Update API fetch failed: 0x" + status.toString(16));
+            updateLog("API fetch failed: 0x" + status.toString(16));
             fallback();
             return;
           }
           var text = NetUtil.readInputStreamToString(stream, stream.available(), { charset: "UTF-8" });
           var release = JSON.parse(text);
           var latest = String(release.tag_name || release.name || "").replace(/^v/i, "");
-          if (!latest) { log("Update API: no tag"); fallback(); return; }
+          if (!latest) { updateLog("API response had no tag"); fallback(); return; }
           var assetUrl = "";
           var assets = release.assets || [];
           for (var i = 0; i < assets.length; i++) {
@@ -2085,9 +2207,10 @@ try {
             assetUrl = "https://github.com/InledGroup/seafari/releases/download/v" + latest +
                        "/Seafari-" + latest + "-windows-x64-setup.exe";
           }
+          updateLog("API ok: latest=" + latest + " asset=" + assetUrl);
           done({ version: latest, assetUrl: assetUrl });
         } catch(e) {
-          log("fetchUpdateInfo parse error: " + e);
+          updateLog("API parse error: " + e);
           fallback();
         }
       });
@@ -2104,10 +2227,10 @@ try {
         try {
           if (!info) return;
           if (!isNewerVersion(info.version, SEAFARI_VERSION)) {
-            log("Seafari is up to date (" + SEAFARI_VERSION + ")");
+            updateLog("Up to date (" + SEAFARI_VERSION + ")");
             return;
           }
-          log("Seafari update available: " + info.version);
+          updateLog("Update available: " + info.version);
           showUpdateNotice(win, info.version, info.assetUrl);
         } catch(e) { log("checkSeafariUpdate error: " + e); }
       });
@@ -2191,44 +2314,102 @@ try {
     // Español: Descarga el instalador a %TEMP% en streaming con la pila
     // privilegiada, lo ejecuta y cierra para que el setup reemplace los archivos
     // bloqueados. El fetch+arrayBuffer anterior cargaba ~120 MB y fallaba en Windows.
-    return new win.Promise(function(resolve, reject) {
+    var PromiseCtor = (win && win.Promise) || Promise;
+    return new PromiseCtor(function(resolve, reject) {
       try {
         var NetUtil = seafariNetUtil();
         var tmp = Services.dirsvc.get("TmpD", Components.interfaces.nsIFile);
         var dest = tmp.clone();
         dest.append("Seafari-" + version + "-windows-x64-setup.exe");
+        updateLog("Download start v" + version + " -> " + dest.path);
+        updateLog("Download url " + url);
 
         var out = Components.classes["@mozilla.org/network/file-output-stream;1"]
                             .createInstance(Components.interfaces.nsIFileOutputStream);
         // WRONLY | CREATE_FILE | TRUNCATE
         out.init(dest, 0x02 | 0x08 | 0x20, 0o644, 0);
 
-        var writeFailed = false;
+        var written = 0;
+        var writeFailed = null;
+        var bis = null;
         var channel = NetUtil.newChannel({ uri: Services.io.newURI(url), loadUsingSystemPrincipal: true });
         channel.asyncOpen({
-          onStartRequest: function() {},
+          onStartRequest: function(req) {
+            try {
+              var http = req.QueryInterface(Components.interfaces.nsIHttpChannel);
+              var clen = -1;
+              try { clen = http.getResponseHeader("content-length"); } catch(e) {}
+              updateLog("Response " + http.responseStatus + " " + http.URI.spec + " len=" + clen);
+              if (http.responseStatus >= 400) {
+                updateLog("HTTP error " + http.responseStatus + " for " + url);
+                try { req.cancel(Components.results.NS_BINDING_ABORTED); } catch(e) {}
+              }
+            } catch(e) { updateLog("onStartRequest error: " + e); }
+          },
           onDataAvailable: function(req, stream, offset, count) {
-            try { out.writeFrom(stream, count); }
-            catch(e) { writeFailed = true; log("Update download write error: " + e); }
+            // English: writeFrom() is not implemented on the file output stream
+            // (NS_ERROR_NOT_IMPLEMENTED), so read fixed-size chunks and write
+            // them. readBytes() gives a binary string that write() stores as-is.
+            // Español: writeFrom() no está implementado en el stream de fichero
+            // (NS_ERROR_NOT_IMPLEMENTED), así que se leen bloques y se escriben.
+            // readBytes() devuelve una cadena binaria que write() guarda tal cual.
+            try {
+              if (!bis) {
+                bis = Components.classes["@mozilla.org/binaryinputstream;1"]
+                                .createInstance(Components.interfaces.nsIBinaryInputStream);
+                bis.setInputStream(stream);
+              }
+              var remaining = count;
+              while (remaining > 0) {
+                var chunk = bis.readBytes(Math.min(remaining, 262144));
+                if (!chunk || !chunk.length) break;
+                out.write(chunk, chunk.length);
+                remaining -= chunk.length;
+                written += chunk.length;
+              }
+            } catch(e) {
+              writeFailed = String(e);
+              updateLog("Write error after " + written + " bytes: " + e);
+              try { req.cancel(Components.results.NS_BINDING_ABORTED); } catch(e2) {}
+            }
           },
           onStopRequest: function(req, status) {
             try { out.close(); } catch(e) {}
             try {
-              if (writeFailed || !Components.isSuccessCode(status)) {
-                reject(new Error("download status 0x" + status.toString(16)));
+              var size = dest.exists() ? dest.fileSize : 0;
+              var httpStatus = 0;
+              try { httpStatus = req.QueryInterface(Components.interfaces.nsIHttpChannel).responseStatus; } catch(e) {}
+              updateLog("Download stop: status=0x" + status.toString(16) + " http=" + httpStatus +
+                        " received=" + written + " file=" + size);
+              if (httpStatus >= 400) {
+                reject(new Error("HTTP " + httpStatus));
                 return;
               }
-              if (!dest.exists() || dest.fileSize < 20 * 1024 * 1024) {
-                reject(new Error("incomplete installer (" + (dest.exists() ? dest.fileSize : 0) + " bytes)"));
+              if (writeFailed) {
+                reject(new Error("write: " + writeFailed));
                 return;
               }
-              log("Update downloaded: " + dest.path + " (" + dest.fileSize + " bytes)");
+              if (!Components.isSuccessCode(status)) {
+                reject(new Error("0x" + status.toString(16)));
+                return;
+              }
+              if (size < 20 * 1024 * 1024) {
+                reject(new Error("incomplete " + size + " bytes"));
+                return;
+              }
+              updateLog("Download ok: " + dest.path + " (" + size + " bytes)");
               launchSeafariInstaller(dest);
               resolve();
-            } catch(e) { reject(e); }
+            } catch(e) {
+              updateLog("Download finish error: " + e);
+              reject(e);
+            }
           }
         }, null);
-      } catch(e) { reject(e); }
+      } catch(e) {
+        updateLog("Download setup error: " + e);
+        reject(e);
+      }
     });
   }
 
