@@ -837,18 +837,46 @@ try {
     });
   }
 
+  // English: Windows identifies taskbar buttons and pins by the window's
+  // AppUserModelID. Firefox derives it from the install path under its own
+  // "Firefox" registration, which makes Windows offer to pin Firefox instead.
+  // Force Seafari's own id so the running window is offered as Seafari.
+  // Español: Windows identifica los botones y anclajes de la taskbar por el
+  // AppUserModelID de la ventana. Firefox lo deriva de la ruta de instalación
+  // bajo su registro "Firefox", por lo que Windows ofrece anclar Firefox.
+  // Forzar un id propio de Seafari para que la ventana aparezca como Seafari.
+  function applySeafariTaskbarIdentity(win) {
+    if (win._seafariTaskbarIdentity) return;
+    try {
+      if (Services.appinfo.OS !== "WINNT") return;
+      // English: Never merge private windows into the normal taskbar group.
+      // Español: No mezclar nunca las ventanas privadas con el grupo normal.
+      var { PrivateBrowsingUtils } = ChromeUtils.importESModule("resource://gre/modules/PrivateBrowsingUtils.sys.mjs");
+      if (PrivateBrowsingUtils.isWindowPrivate(win)) return;
+      var taskbar = Components.classes["@mozilla.org/windows-taskbar;1"]
+        .getService(Components.interfaces.nsIWinTaskbar);
+      taskbar.setGroupIdForWindow(win, "InledGroup.Seafari");
+      win._seafariTaskbarIdentity = true;
+    } catch(e) {
+      log("Taskbar identity could not be set: " + e);
+    }
+  }
+
   function watchWindowControls(win) {
     if (win._seafariWindowControlsWatched) return;
     win._seafariWindowControlsWatched = true;
-    // English: The extension background page is the only channel available to
-    // a privileged content page, so poll it briefly; the attribute write only
-    // happens when the value actually changes.
-    // Español: La página de fondo de la extensión es el único canal disponible
-    // para una página de contenido privilegiada, así que se sondea; el atributo
-    // solo se escribe cuando el valor cambia de verdad.
+    // English: Poll briefly; the attribute write only happens when the value
+    // actually changes, and this also retries the taskbar identity until the
+    // window has a native handle.
+    // Español: Sondear brevemente; el atributo solo se escribe cuando el valor
+    // cambia de verdad, y así también se reintenta la identidad de la taskbar
+    // hasta que la ventana tenga handle nativo.
     try { syncWindowControlsFromExtension(win); } catch(e) {}
     try {
-      win.setInterval(function() { syncWindowControlsFromExtension(win); }, 700);
+      win.setInterval(function() {
+        applySeafariTaskbarIdentity(win);
+        syncWindowControlsFromExtension(win);
+      }, 700);
     } catch(e) {}
   }
 
@@ -858,6 +886,7 @@ try {
     var navBar = document.getElementById("nav-bar-customization-target");
     if (!navBar) return;
 
+    applySeafariTaskbarIdentity(window);
     watchWindowControls(window);
 
     function relocateUblockBtn(node) {
@@ -3890,6 +3919,17 @@ if [ "$TARGET_OS" == "windows" ]; then
     mv "$FIREFOX_DIR/firefox.exe" "$FIREFOX_DIR/seafari.exe"
     rm -f "$FIREFOX_DIR/firefox.exe.sig"
 
+    # English: The renamed binary still carries Firefox's VERSIONINFO (used by
+    # the taskbar and the pin dialog) until rcedit runs at install time. If that
+    # download fails, Windows keeps offering "Firefox"; rewrite the same-length
+    # UTF-16 strings now so the shipped binary already identifies as Seafari.
+    # Español: El binario renombrado aún lleva el VERSIONINFO de Firefox (lo usan
+    # la taskbar y el diálogo de anclaje) hasta que rcedit se ejecuta al instalar.
+    # Si esa descarga falla, Windows sigue ofreciendo "Firefox"; se reescriben ya
+    # esas cadenas UTF-16 (misma longitud) para que el binario sea Seafari.
+    perl -0777 -pi -e 's/F\x00i\x00r\x00e\x00f\x00o\x00x\x00/S\x00e\x00a\x00f\x00a\x00r\x00i\x00/g' "$FIREFOX_DIR/seafari.exe"
+    perl -0777 -pi -e 's/f\x00i\x00r\x00e\x00f\x00o\x00x\x00\.\x00e\x00x\x00e\x00/s\x00e\x00a\x00f\x00a\x00r\x00i\x00\.\x00e\x00x\x00e\x00/g' "$FIREFOX_DIR/seafari.exe"
+
     # English: Remove the two Firefox leftovers that keep nagging after install:
     # the Start-menu tile manifest (keyed to firefox.exe, already renamed) and the
     # default-browser agent, which prompts to pin/restore "Firefox" and points at
@@ -4308,9 +4348,15 @@ Section "Install"
 ${RCEDIT_NSIS}
   WriteUninstaller "\$INSTDIR\\Uninstall.exe"
   CreateDirectory "\$SMPROGRAMS\\Seafari"
-  CreateShortcut "\$SMPROGRAMS\\Seafari\\Seafari.lnk" "\$INSTDIR\\Seafari.vbs" "" "${WIN_ICON_PATH}" 0
+  ; English: Point the Start Menu/Desktop shortcuts at the exe (not the VBS
+  ; helper): Windows can only pin a real application, and a wscript target was
+  ; what made the pin dialog look like Firefox.
+  ; Español: Apuntar los accesos de Inicio/Escritorio al exe (no al VBS):
+  ; Windows solo puede anclar una aplicación real, y un destino wscript era lo
+  ; que hacía que el diálogo de anclaje pareciera Firefox.
+  CreateShortcut "\$SMPROGRAMS\\Seafari\\Seafari.lnk" "\$INSTDIR\\seafari.exe" '--name seafari --profile $\"\$APPDATA\\Seafari$\"' "${WIN_ICON_PATH}" 0
   CreateShortcut "\$SMPROGRAMS\\Seafari\\Reset Seafari.lnk" "\$INSTDIR\\SeafariReset.vbs" "" "${WIN_ICON_PATH}" 0
-  CreateShortcut "\$DESKTOP\\Seafari.lnk" "\$INSTDIR\\Seafari.vbs" "" "${WIN_ICON_PATH}" 0
+  CreateShortcut "\$DESKTOP\\Seafari.lnk" "\$INSTDIR\\seafari.exe" '--name seafari --profile $\"\$APPDATA\\Seafari$\"' "${WIN_ICON_PATH}" 0
 
   ; English: Windows blocks the shell "pin to taskbar" verb for installers, so a
   ; fresh install drops a shortcut in the pinned-taskbar folder instead. It
