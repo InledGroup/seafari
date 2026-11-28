@@ -995,10 +995,8 @@ try {
   function torApplyProxy(on) {
     var names = ["network.proxy.type", "network.proxy.socks", "network.proxy.socks_port",
       "network.proxy.socks_version", "network.proxy.socks_remote_dns",
-      "network.proxy.failover_direct", "network.proxy.no_proxies_on",
-      "network.http.http3.enable", "network.trr.mode", "media.peerconnection.enabled",
-      "network.dns.disablePrefetch", "network.prefetch-next",
-      "network.http.speculative-parallel-limit", "network.captive-portal-service.enabled"];
+      "network.proxy.failover_direct", "network.http.http3.enable",
+      "network.trr.mode", "media.peerconnection.enabled"];
     try {
       if (on) {
         if (!seafariTor.snapshot) seafariTor.snapshot = torLoadSnapshot();
@@ -1017,14 +1015,9 @@ try {
         Services.prefs.setIntPref("network.proxy.socks_version", 5);
         Services.prefs.setBoolPref("network.proxy.socks_remote_dns", true);
         Services.prefs.setBoolPref("network.proxy.failover_direct", false);
-        Services.prefs.setStringPref("network.proxy.no_proxies_on", "");
         Services.prefs.setBoolPref("network.http.http3.enable", false);
         Services.prefs.setIntPref("network.trr.mode", 5);
         Services.prefs.setBoolPref("media.peerconnection.enabled", false);
-        Services.prefs.setBoolPref("network.dns.disablePrefetch", true);
-        Services.prefs.setBoolPref("network.prefetch-next", false);
-        Services.prefs.setIntPref("network.http.speculative-parallel-limit", 0);
-        Services.prefs.setBoolPref("network.captive-portal-service.enabled", false);
       } else if (seafariTor.snapshot) {
         Object.keys(seafariTor.snapshot).forEach(function(n) {
           var s = seafariTor.snapshot[n];
@@ -1054,6 +1047,10 @@ try {
   function torRefreshButtons() {
     var state = torState();
     var available = torAvailable();
+    if (seafariTor.lastLoggedState !== state) {
+      seafariTor.lastLoggedState = state;
+      log("Tor: UI state " + state + " (available=" + available + ")");
+    }
     var title = "Tor mode: off. Click to route traffic through Tor.";
     if (!available) title = "Tor is not included in this build.";
     else if (state === "connecting") title = "Tor: connecting… " + seafariTor.percent + "%";
@@ -1066,7 +1063,7 @@ try {
         var w = wins.getNext();
         var btn = w.document.getElementById("seafari-tor-button");
         if (btn) {
-          btn.hidden = !available;
+          btn.hidden = false;
           btn.setAttribute("seafari-tor-state", state);
           btn.setAttribute("checked", state === "on" ? "true" : "false");
           btn.setAttribute("title", title);
@@ -1082,6 +1079,36 @@ try {
     try { Services.prompt.alert(win || null, "Tor mode", message); } catch(e) {}
   }
 
+  // English: A notification bar is the only visible feedback while Tor
+  // bootstraps, since the toolbar button is icon-only.
+  // Español: La barra de notificaciones es la única señal visible mientras Tor
+  // arranca, porque el botón de la barra es solo un icono.
+  function torNotifyAll(label, priorityName) {
+    try {
+      var wm = Components.classes["@mozilla.org/appshell/window-mediator;1"]
+        .getService(Components.interfaces.nsIWindowMediator);
+      var wins = wm.getEnumerator("navigator:browser");
+      while (wins.hasMoreElements()) {
+        var w = wins.getNext();
+        var box = w.gNotificationBox;
+        if (!box) continue;
+        var existing = null;
+        try { existing = box.getNotificationWithValue("seafari-tor"); } catch(e) {}
+        if (!label) {
+          if (existing) { try { box.removeNotification(existing); } catch(e) {} }
+          continue;
+        }
+        if (existing) {
+          existing.label = label;
+        } else {
+          var priority = box[priorityName] || box.PRIORITY_INFO_LOW;
+          var pending = box.appendNotification("seafari-tor", { label: label, priority: priority }, []);
+          if (pending && pending.catch) pending.catch(function() {});
+        }
+      }
+    } catch(e) {}
+  }
+
   function torClearTimer() {
     if (seafariTor.timer) {
       try { seafariTor.timer.cancel(); } catch(e) {}
@@ -1094,9 +1121,11 @@ try {
     seafariTor.starting = false;
     seafariTor.connected = true;
     seafariTor.percent = 100;
+    torApplyProxy(true);
     try { Services.prefs.setBoolPref("seafari.tor.enabled", true); } catch(e) {}
     log("Tor: connected");
     torRefreshButtons();
+    torNotifyAll("Tor: connected. Traffic is now routed through the Tor network.", "PRIORITY_INFO_LOW");
   }
 
   function torFailed(win, reason, quiet) {
@@ -1109,6 +1138,7 @@ try {
     try { Services.prefs.setBoolPref("seafari.tor.enabled", false); } catch(e) {}
     log("Tor: failed: " + reason);
     torRefreshButtons();
+    torNotifyAll("Tor: " + reason, "PRIORITY_CRITICAL_MEDIUM");
     if (!quiet) torAlert(win, "Seafari could not connect to the Tor network.\n\n" + reason);
   }
 
@@ -1121,14 +1151,25 @@ try {
     var p = torPaths();
     seafariTor.starting = true;
     seafariTor.percent = 0;
+    seafariTor.lastNotified = -1;
     seafariTor.startedAt = Date.now();
+    // English: Create the data directory synchronously: Tor reads it as soon
+    // as the process starts, and an asynchronous create can lose the race.
+    // Español: Crear el directorio de datos de forma síncrona: Tor lo lee nada
+    // más arrancar y una creación asíncrona puede llegar tarde.
     try {
-      IOUtils.makeDirectory(p.data.path, { createAncestors: true, ignoreExisting: true });
-      IOUtils.remove(p.log.path, { ignoreAbsent: true });
-    } catch(e) {}
-    torApplyProxy(true);
+      if (!p.data.exists()) p.data.create(Components.interfaces.nsIFile.DIRECTORY_TYPE, 448);
+    } catch(e) {
+      log("Tor: could not create data directory: " + e);
+    }
+    try { if (p.log.exists()) p.log.remove(false); } catch(e) {}
+    // English: Do not touch the proxy until Tor is bootstrapped; otherwise every
+    // request hits a closed SOCKS port while the circuit is being built.
+    // Español: No tocar el proxy hasta que Tor esté listo; si no, cada petición
+    // va a un puerto SOCKS cerrado mientras se construye el circuito.
     try { Services.prefs.setBoolPref("seafari.tor.enabled", true); } catch(e) {}
     torRefreshButtons();
+    torNotifyAll("Tor: connecting…", "PRIORITY_INFO_LOW");
 
     var args = [
       "--SocksPort", "127.0.0.1:9250",
@@ -1144,8 +1185,10 @@ try {
       var executable = (Services.appinfo.OS !== "WINNT" && p.launcher.exists()) ? p.launcher : p.bin;
       proc.init(executable);
       if (Services.appinfo.OS === "WINNT" && "startHidden" in proc) proc.startHidden = true;
+      log("Tor: starting " + executable.path + " (data " + p.data.path + ")");
       proc.run(false, args, args.length);
       seafariTor.proc = proc;
+      log("Tor: pid " + (proc.pid || "?"));
     } catch(e) {
       torFailed(win, "Could not start the Tor daemon: " + e, quiet);
       return;
@@ -1157,33 +1200,61 @@ try {
       600, Components.interfaces.nsITimer.TYPE_REPEATING_SLACK);
   }
 
+  // English: IOUtils is not available in the autoconfig sandbox, so read the
+  // Tor log through the classic nsIFile streams.
+  // Español: IOUtils no existe en el sandbox de autoconfig, así que se lee el
+  // log de Tor con los streams clásicos de nsIFile.
+  function torReadLog(pathStr) {
+    try {
+      var file = Components.classes["@mozilla.org/file/local;1"]
+        .createInstance(Components.interfaces.nsIFile);
+      file.initWithPath(pathStr);
+      if (!file.exists()) return null;
+      var fis = Components.classes["@mozilla.org/network/file-input-stream;1"]
+        .createInstance(Components.interfaces.nsIFileInputStream);
+      fis.init(file, -1, 0, 0);
+      var sis = Components.classes["@mozilla.org/scriptableinputstream;1"]
+        .createInstance(Components.interfaces.nsIScriptableInputStream);
+      sis.init(fis);
+      var data = sis.read(sis.available());
+      sis.close();
+      return data;
+    } catch(e) {
+      return null;
+    }
+  }
+
   function torPoll(win, quiet) {
     if (!seafariTor.starting) { torClearTimer(); return; }
     var p = torPaths();
-    IOUtils.readUTF8(p.log.path).then(function(text) {
-      if (!seafariTor.starting) return;
-      var found = text.match(/Bootstrapped (\d+)%/g);
-      if (found && found.length) {
-        var last = found[found.length - 1].match(/(\d+)/);
-        if (last) seafariTor.percent = parseInt(last[1], 10);
-      }
-      if (/Bootstrapped 100%/.test(text)) { torConnected(); return; }
-      if (/Address already in use|Could not bind/.test(text)) {
-        // English: A previous Seafari left tor running; reuse that proxy.
-        // Español: Un Seafari anterior dejó tor en marcha; reutilizar el proxy.
-        torConnected();
-        return;
-      }
-      if (Date.now() - seafariTor.startedAt > 180000) {
-        torFailed(win, "Timed out while bootstrapping Tor.", quiet);
-        return;
-      }
-      torRefreshButtons();
-    }).catch(function() {
+    var text = torReadLog(p.log.path);
+    if (text === null) {
       if (Date.now() - seafariTor.startedAt > 180000) {
         torFailed(win, "Tor did not produce a log; the daemon may not have started.", quiet);
       }
-    });
+      return;
+    }
+    var found = text.match(/Bootstrapped (\d+)%/g);
+    if (found && found.length) {
+      var last = found[found.length - 1].match(/(\d+)/);
+      if (last) seafariTor.percent = parseInt(last[1], 10);
+      if (seafariTor.percent !== seafariTor.lastNotified) {
+        seafariTor.lastNotified = seafariTor.percent;
+        torNotifyAll("Tor: connecting… " + seafariTor.percent + "%", "PRIORITY_INFO_LOW");
+      }
+    }
+    if (/Bootstrapped 100%/.test(text)) { torConnected(); return; }
+    if (/Address already in use|Could not bind/.test(text)) {
+      // English: A previous Seafari left tor running; reuse that proxy.
+      // Español: Un Seafari anterior dejó tor en marcha; reutilizar el proxy.
+      torConnected();
+      return;
+    }
+    if (Date.now() - seafariTor.startedAt > 180000) {
+      torFailed(win, "Timed out while bootstrapping Tor.", quiet);
+      return;
+    }
+    torRefreshButtons();
   }
 
   function torStop() {
@@ -1195,6 +1266,7 @@ try {
     torApplyProxy(false);
     try { Services.prefs.setBoolPref("seafari.tor.enabled", false); } catch(e) {}
     log("Tor: disconnected");
+    torNotifyAll("", "PRIORITY_INFO_LOW");
     torRefreshButtons();
   }
 
@@ -1487,8 +1559,8 @@ try {
     }
 
     // Programmatically create the seafari-ua-switch-button if it doesn't exist
-    var appleSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 170' width='16' height='16' fill='currentColor'%3E%3Cpath d='M150.37 130.25c-2.45 5.66-5.35 10.87-8.71 15.66-4.58 6.53-8.33 11.05-11.22 13.56-4.48 4.12-9.28 6.23-14.42 6.35-3.69 0-8.14-1.05-13.32-3.18-5.19-2.12-9.97-3.17-14.34-3.17-4.58 0-9.49 1.05-14.75 3.17-5.26 2.13-9.5 3.24-12.74 3.35-4.35.13-9.16-1.9-14.42-6.08-3.7-3.04-7.58-7.7-11.64-13.98-5.44-8.49-9.75-17.96-12.93-28.41-3.18-10.45-4.77-20.57-4.77-30.37 0-14.15 3.37-25.79 10.12-34.93 6.74-9.14 15.45-13.78 26.13-13.91 4.79 0 10.33 1.25 16.63 3.75 6.3 2.5 10.17 3.81 11.61 3.93 2.07-.33 6.35-1.8 12.83-4.41 6.48-2.61 12.19-3.86 17.13-3.75 12.85.65 22.86 5.54 30.04 14.67-11.53 7.08-17.18 16.89-16.96 29.43.22 9.79 3.97 17.84 11.25 24.15 4.58 3.92 9.8 6.75 15.66 8.5-2.29 6.86-5.06 13.93-8.32 21.21zm-28.61-105.15c0 7.3-2.67 14.16-8.01 20.58-6.19 7.29-13.8 11.42-22.83 12.39-.22-.98-.33-1.96-.33-2.94 0-7.08 2.89-14.26 8.67-21.54 2.83-3.59 6.47-6.53 10.93-8.81 4.46-2.29 8.32-3.59 11.57-3.92.11 1.42.11 2.84 0 4.24z'/%3E%3C/svg%3E";
-    var tuxSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='16' height='16' fill='currentColor'%3E%3Cpath d='M12 2C9.79 2 8 3.79 8 6v1.2C6.83 7.85 6 9.3 6 11c0 .88.23 1.7.63 2.42L5.2 16.5c-.13.3-.2.63-.2 1 0 1.93 1.57 3.5 3.5 3.5.7 0 1.36-.21 1.91-.56.51.35 1.13.56 1.8.56s1.29-.21 1.8-.56c.55.35 1.21.56 1.91.56 1.93 0 3.5-1.57 3.5-3.5 0-.37-.07-.7-.2-1l-1.43-3.08c.4-.72.63-1.54.63-2.42 0-1.7-.83-3.15-2-3.8V6c0-2.21-1.79-4-4-4zm0 2c1.1 0 2 .9 2 2v1h-4V6c0-1.1.9-2 2-2zm-2 5a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm4 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm-3.5 3.5h3c.83 0 1.5.67 1.5 1.5v1h-6v-1c0-.83.67-1.5 1.5-1.5z'/%3E%3C/svg%3E";
+    var appleSvg = "";
+    var tuxSvg = "";
     var uaBtn = document.getElementById("seafari-ua-switch-button");
     if (!uaBtn) {
       if (typeof document.createXULElement === "function") {
@@ -1500,12 +1572,12 @@ try {
       uaBtn.setAttribute("class", "toolbarbutton-1 chromeclass-toolbar-additional");
       uaBtn.setAttribute("title", "Plataforma");
       uaBtn.setAttribute("label", "macOS");
-      uaBtn.setAttribute("image", appleSvg);
+      if (appleSvg) uaBtn.setAttribute("image", appleSvg);
       navBar.appendChild(uaBtn);
     }
 
     // Tor mode button: starts/stops the bundled Tor daemon and the SOCKS proxy
-    var onionSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='16' height='16' fill='currentColor'%3E%3Cpath d='M12 2c-3.1 0-5.6 2.5-5.6 5.6 0 2 .9 3.7 2.4 4.8-.6 1.3-1 2.7-1 4.2 0 2.2.7 4.2 1.9 5.8.3.4.8.6 1.3.6h2c.5 0 1-.2 1.3-.6 1.2-1.6 1.9-3.6 1.9-5.8 0-1.5-.4-2.9-1-4.2 1.5-1.1 2.4-2.8 2.4-4.8C17.6 4.5 15.1 2 12 2zm0 2.5c1.7 0 3.1 1.4 3.1 3.1S13.7 10.7 12 10.7 8.9 9.3 8.9 7.6 10.3 4.5 12 4.5zm-2.5 8.7c.6.4 1.5.7 2.5.7s1.9-.3 2.5-.7c.3.8.5 1.7.5 2.6 0 1.4-.4 2.7-1.1 3.8h-3.8c-.7-1.1-1.1-2.4-1.1-3.8 0-.9.2-1.8.5-2.6z'/%3E%3C/svg%3E";
+    var onionSvg = "";
     var torBtn = document.getElementById("seafari-tor-button");
     if (!torBtn) {
       if (typeof document.createXULElement === "function") {
@@ -1515,7 +1587,7 @@ try {
       }
       torBtn.setAttribute("id", "seafari-tor-button");
       torBtn.setAttribute("class", "toolbarbutton-1 chromeclass-toolbar-additional");
-      torBtn.setAttribute("image", onionSvg);
+      if (onionSvg) torBtn.setAttribute("image", onionSvg);
       torBtn.setAttribute("title", "Tor mode: off");
       torBtn.setAttribute("tooltiptext", "Tor mode: off");
       navBar.appendChild(torBtn);
@@ -1535,6 +1607,11 @@ try {
       } catch(e) {}
     }
     torRefreshButtons();
+    if (!seafariTor.loggedAvailability) {
+      seafariTor.loggedAvailability = true;
+      var torReady = torAvailable();
+      log("Tor: available=" + torReady + (torReady ? " bin=" + torPaths().bin.path : " (no tor bundle found)"));
+    }
 
     // --- KDE Global Menu / DBus AppMenu integration ---
     // Populate #toolbar-menubar with XUL menu items so KDE's global menu panel
@@ -1978,13 +2055,13 @@ try {
       if (!btn) return;
       if (mode === "linux") {
         btn.setAttribute("seafari-ua-mode", "linux");
-        btn.setAttribute("image", tuxSvg);
+        if (tuxSvg) btn.setAttribute("image", tuxSvg);
         btn.setAttribute("title", "Plataforma actual: Linux Nativo (Clic para cambiar a macOS Safari)");
         btn.setAttribute("tooltiptext", "Plataforma actual: Linux Nativo (Clic para cambiar a macOS Safari)");
         btn.setAttribute("label", "Linux");
       } else {
         btn.setAttribute("seafari-ua-mode", "macos");
-        btn.setAttribute("image", appleSvg);
+        if (appleSvg) btn.setAttribute("image", appleSvg);
         btn.setAttribute("title", "Plataforma actual: macOS Safari (Clic para cambiar a Linux Nativo)");
         btn.setAttribute("tooltiptext", "Plataforma actual: macOS Safari (Clic para cambiar a Linux Nativo)");
         btn.setAttribute("label", "macOS");
@@ -3442,7 +3519,7 @@ EOF
 echo "Preparing Theme Folder..."
 THEME_DIR="$FIREFOX_DIR/seafari-theme"
 mkdir -p "$THEME_DIR"
-cp -r MacTahoe userChrome.css userContent.css customChrome.css newtab.html welcome.html "$THEME_DIR/"
+cp -r MacTahoe icons userChrome.css userContent.css customChrome.css newtab.html welcome.html "$THEME_DIR/"
 cp "seafari.png" "$THEME_DIR/seafari.png"
 
 # English: Bake the build target into the new tab pages. The Safari user-agent
@@ -4807,18 +4884,27 @@ ${RCEDIT_NSIS}
   ; para que abra su Seafari en vez de crear uno nuevo tipo Firefox.
   CreateDirectory "\$APPDATA\\Inled Group\\Seafari"
   FileOpen \$0 "\$APPDATA\\Inled Group\\Seafari\\profiles.ini" w
-  FileWrite \$0 "[Profile0]$\r$\nName=Seafari$\r$\nIsRelative=0$\r$\nPath=\$APPDATA\\Seafari$\r$\nDefault=1$\r$\n$\r$\n[General]$\r$\nStartWithLastProfile=1$\r$\nVersion=2$\r$\n"
+  FileWrite \$0 "[Profile0]$\r$\nName=Seafari$\r$\nIsRelative=0$\r$\nPath=\$APPDATA\\Seafari$\r$\nDefault=1$\r$\n$\r$\n[General]$\r\nStartWithLastProfile=1$\r$\nVersion=2$\r$\n"
+  FileClose \$0
+  ; English: Cover builds whose vendor metadata resolves to Mozilla instead of
+  ; Inled Group; an unused profiles.ini is harmless.
+  ; Español: Cubrir builds cuyo vendor resuelve a Mozilla en vez de Inled
+  ; Group; un profiles.ini sin usar no molesta.
+  CreateDirectory "\$APPDATA\\Mozilla\\Seafari"
+  FileOpen \$0 "\$APPDATA\\Mozilla\\Seafari\\profiles.ini" w
+  FileWrite \$0 "[Profile0]$\r$\nName=Seafari$\r$\nIsRelative=0$\r\nPath=\$APPDATA\\Seafari$\r$\nDefault=1$\r$\n$\r$\n[General]$\r$\nStartWithLastProfile=1$\r$\nVersion=2$\r$\n"
   FileClose \$0
 
-  ; English: Refresh the theme in a profile that already exists, so the pinned
-  ; shortcut (which runs seafari.exe directly) behaves like Seafari.cmd.
-  ; Español: Refrescar el tema en un perfil que ya existe, para que el acceso
-  ; anclado (que ejecuta seafari.exe directamente) se comporte como Seafari.cmd.
-  \${If} \${FileExists} "\$APPDATA\\Seafari\\chrome\\*.*"
-    nsExec::ExecToLog '"\$SYSDIR\robocopy.exe" "\$INSTDIR\seafari-theme" "\$APPDATA\\Seafari\\chrome" /E /NFL /NDL /NJH /NJS /NP /R:1 /W:1'
-    Pop \$0
-    CopyFiles /SILENT "\$INSTDIR\\seafari-prefs.js" "\$APPDATA\\Seafari\\user.js"
-  \${EndIf}
+  ; English: Always lay down the theme in the real profile. A taskbar pin runs
+  ; seafari.exe directly (no Seafari.cmd), so relying on a previous launcher run
+  ; left the profile without chrome/ and the browser looked unthemed.
+  ; Español: Copiar siempre el tema al perfil real. Un anclaje ejecuta
+  ; seafari.exe directamente (sin Seafari.cmd), así que depender de un arranque
+  ; previo dejaba el perfil sin chrome/ y el navegador se veía sin tema.
+  CreateDirectory "\$APPDATA\\Seafari\\chrome"
+  nsExec::ExecToLog '"\$SYSDIR\robocopy.exe" "\$INSTDIR\seafari-theme" "\$APPDATA\\Seafari\\chrome" /E /NFL /NDL /NJH /NJS /NP /R:1 /W:1'
+  Pop \$0
+  CopyFiles /SILENT "\$INSTDIR\\seafari-prefs.js" "\$APPDATA\\Seafari\\user.js"
   WriteRegStr HKCU "Software\\Seafari" "InstallDir" "\$INSTDIR"
   WriteRegStr HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Seafari" "DisplayName" "Seafari"
   WriteRegStr HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Seafari" "DisplayVersion" "$VERSION"
@@ -4905,7 +4991,30 @@ HERE=$(dirname $(readlink -f $0))
 if [ -d "$HERE/firefox" ]; then LIB_DIR="$HERE/firefox"; elif [ -d "$HERE/usr/lib/seafari" ]; then LIB_DIR="$HERE/usr/lib/seafari"; elif [ -d "/usr/lib/seafari" ]; then LIB_DIR="/usr/lib/seafari"; else LIB_DIR="$HERE/firefox"; fi
 PROFILE_DIR="${SEAFARI_PROFILE:-$HOME/.mozilla/seafari-profile}"
 mkdir -p "$PROFILE_DIR/chrome"
-cp -r "$LIB_DIR/seafari-theme/"* "$PROFILE_DIR/chrome/"
+# English: After a crash Firefox leaves a stale lock; the next launch then says
+# the profile is in use and offers to create a new one, which loses the theme.
+# Remove it only when the PID that owns it is no longer alive.
+# Español: Tras un cierre forzado Firefox deja un lock huérfano; el siguiente
+# arranque dice que el perfil está en uso y ofrece crear uno nuevo, perdiendo el
+# tema. Borrarlo solo cuando el PID dueño ya no existe.
+if [ -L "$PROFILE_DIR/lock" ]; then
+  LOCK_TARGET=$(readlink "$PROFILE_DIR/lock")
+  LOCK_PID=${LOCK_TARGET##*:+}
+  LOCK_PID=${LOCK_PID##*:}
+  if kill -0 "$LOCK_PID" 2>/dev/null; then
+    # English: Seafari is already running. Starting a second process on the
+    # same profile makes Firefox offer to create a new profile and lose the
+    # theme/extensions, so just leave the running window in charge.
+    # Español: Seafari ya está abierto. Arrancar un segundo proceso sobre el
+    # mismo perfil hace que Firefox ofrezca crear un perfil nuevo y perder el
+    # tema/extensiones, así que dejar la ventana abierta al mando.
+    exit 0
+  fi
+  rm -f "$PROFILE_DIR/lock" "$PROFILE_DIR/.parentlock"
+elif [ -f "$PROFILE_DIR/.parentlock" ]; then
+  rm -f "$PROFILE_DIR/.parentlock"
+fi
+cp -rf "$LIB_DIR/seafari-theme/." "$PROFILE_DIR/chrome/"
 USER_JS="$PROFILE_DIR/user.js"
 if [ ! -f "$USER_JS" ]; then touch "$USER_JS"; fi
 # Clean and add stylesheet and search preference defaults to prevent system overriding
@@ -4965,7 +5074,11 @@ echo "=== Seafari Session Start: $(date) ===" > "$CRASH_LOG"
 
 # Run Firefox capturing logs
 export MOZ_CRASHREPORTER_DISABLE=1
-"$LIB_DIR/firefox" --name "seafari" --class "seafari" --profile "$PROFILE_DIR" -no-remote "$@" 2>&1 | tee -a "$CRASH_LOG"
+# English: No -no-remote: a second launch must hand off to the running
+# instance instead of fighting over the profile.
+# Español: Sin -no-remote: un segundo arranque debe entregar la URL a la
+# instancia abierta en vez de pelearse por el perfil.
+"$LIB_DIR/firefox" --name "seafari" --class "seafari" --profile "$PROFILE_DIR" "$@" 2>&1 | tee -a "$CRASH_LOG"
 EXIT_CODE=${PIPESTATUS[0]}
 
 echo "=== Seafari Session End with exit code $EXIT_CODE ===" >> "$CRASH_LOG"
