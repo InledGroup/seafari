@@ -5,187 +5,218 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Welcome to Seafari</title>
 <!--
-  English: Shown once per installed Seafari version (see seafari.cfg).
-  Español: Se muestra una vez por cada versión instalada de Seafari (ver seafari.cfg).
+  English: Shown once per installed Seafari version (opened from seafari.cfg).
+  Español: Se muestra una vez por cada versión instalada de Seafari (se abre desde seafari.cfg).
 -->
 <style>
+  /* English: Apple-like light/dark surfaces, tuned for translucency. */
+  /* Español: Superficies claras/oscuras estilo Apple, pensadas para translucidez. */
   :root {
-    color-scheme: dark;
-    --bg-a: #1b1026;
-    --bg-b: #2a1a3d;
-    --bg-c: #3a1f45;
-    --panel: rgba(255, 255, 255, 0.07);
-    --panel-strong: rgba(255, 255, 255, 0.11);
-    --border: rgba(255, 255, 255, 0.12);
-    --text: #f5f5f7;
-    --text-dim: rgba(245, 245, 247, 0.66);
-    --accent: #0a84ff;
-    --accent-soft: rgba(10, 132, 255, 0.16);
-    --radius: 18px;
+    color-scheme: light dark;
+    --bg: #f2f2f7;
+    --bg-tint-a: rgba(0, 122, 255, 0.10);
+    --bg-tint-b: rgba(191, 90, 242, 0.09);
+    --surface: rgba(255, 255, 255, 0.74);
+    --surface-strong: rgba(255, 255, 255, 0.92);
+    --hairline: rgba(0, 0, 0, 0.07);
+    --hairline-strong: rgba(0, 0, 0, 0.12);
+    --text: #1d1d1f;
+    --text-dim: #6e6e73;
+    --text-faint: rgba(110, 110, 115, 0.62);
+    --accent: #0071e3;
+    --accent-soft: rgba(0, 113, 227, 0.11);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 30px rgba(0, 0, 0, 0.06);
+    --shadow-hero: 0 2px 6px rgba(0, 0, 0, 0.08), 0 22px 44px rgba(0, 0, 0, 0.14);
+    --radius: 22px;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #000000;
+      --bg-tint-a: rgba(10, 132, 255, 0.16);
+      --bg-tint-b: rgba(191, 90, 242, 0.13);
+      --surface: rgba(28, 28, 30, 0.72);
+      --surface-strong: rgba(44, 44, 46, 0.86);
+      --hairline: rgba(255, 255, 255, 0.09);
+      --hairline-strong: rgba(255, 255, 255, 0.16);
+      --text: #f5f5f7;
+      --text-dim: rgba(235, 235, 245, 0.62);
+      --text-faint: rgba(235, 235, 245, 0.38);
+      --accent: #0a84ff;
+      --accent-soft: rgba(10, 132, 255, 0.16);
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 14px 34px rgba(0, 0, 0, 0.42);
+      --shadow-hero: 0 2px 8px rgba(0, 0, 0, 0.5), 0 26px 54px rgba(0, 0, 0, 0.6);
+    }
   }
 
   * { box-sizing: border-box; }
 
-  html, body {
-    margin: 0;
-    padding: 0;
-    min-height: 100%;
-  }
+  html, body { margin: 0; padding: 0; min-height: 100%; }
 
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+                 "Helvetica Neue", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    font-size: 17px;
+    line-height: 1.5;
+    letter-spacing: -0.011em;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     color: var(--text);
     background:
-      radial-gradient(circle at 12% 0%, rgba(120, 80, 255, 0.35), transparent 45%),
-      radial-gradient(circle at 88% 15%, rgba(255, 90, 150, 0.22), transparent 42%),
-      linear-gradient(150deg, var(--bg-a) 0%, var(--bg-b) 55%, var(--bg-c) 100%);
+      radial-gradient(120% 80% at 15% -10%, var(--bg-tint-a), transparent 60%),
+      radial-gradient(90% 70% at 100% 0%, var(--bg-tint-b), transparent 55%),
+      var(--bg);
     background-attachment: fixed;
-    line-height: 1.55;
   }
 
   .wrap {
-    max-width: 880px;
+    max-width: 780px;
     margin: 0 auto;
-    padding: 64px 28px 72px;
+    padding: 88px 24px 96px;
   }
+
+  /* ---------- Hero ---------- */
 
   .hero {
-    display: flex;
-    align-items: center;
-    gap: 22px;
-    margin-bottom: 14px;
+    text-align: center;
+    margin-bottom: 52px;
   }
 
-  .hero img {
-    width: 74px;
-    height: 74px;
+  .app-icon {
+    width: 92px;
+    height: 92px;
+    margin: 0 auto 26px;
+    display: block;
+    border-radius: 22px;
     object-fit: contain;
-    filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.45));
-  }
-
-  .eyebrow {
-    font-size: 13px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--text-dim);
-    margin: 0 0 6px;
+    filter: drop-shadow(var(--shadow-hero));
+    animation: rise 620ms var(--ease-out) both;
   }
 
   h1 {
-    font-size: 40px;
-    line-height: 1.1;
-    letter-spacing: -0.02em;
+    font-size: clamp(2.2rem, 5.2vw, 3.2rem);
+    line-height: 1.06;
+    letter-spacing: -0.032em;
+    font-weight: 700;
+    font-optical-sizing: auto;
     margin: 0;
+    animation: rise 620ms var(--ease-out) 90ms both;
+  }
+
+  h1 .version {
+    color: var(--text-dim);
+    font-weight: 600;
   }
 
   .lede {
-    font-size: 18px;
+    font-size: 19px;
+    line-height: 1.47;
+    letter-spacing: -0.012em;
     color: var(--text-dim);
-    max-width: 640px;
-    margin: 18px 0 40px;
+    max-width: 560px;
+    margin: 18px auto 0;
+    animation: rise 620ms var(--ease-out) 150ms both;
   }
 
-  .version-chip {
-    display: inline-block;
-    font-size: 12px;
-    font-weight: 600;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: var(--accent-soft);
-    border: 1px solid rgba(10, 132, 255, 0.35);
-    color: #7cc2ff;
-    vertical-align: middle;
-    margin-left: 10px;
-  }
+  /* ---------- Cards ---------- */
 
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 18px;
+    gap: 16px;
+  }
+
+  @media (min-width: 760px) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+    .card.wide { grid-column: 1 / -1; }
   }
 
   .card {
-    background: var(--panel);
-    border: 1px solid var(--border);
+    position: relative;
     border-radius: var(--radius);
-    padding: 24px 24px 20px;
-    backdrop-filter: blur(24px);
-    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.22);
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    box-shadow: var(--shadow);
+    padding: 26px 30px 24px;
+    backdrop-filter: blur(30px) saturate(180%);
+    -webkit-backdrop-filter: blur(30px) saturate(180%);
+    animation: rise 700ms var(--ease-out) both;
   }
 
-  .card.wide { grid-column: 1 / -1; }
-
-  .card-head {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 12px;
+  .card::before {
+    /* English: bright top edge, light catching the material. */
+    /* Español: borde superior claro, como si la luz rozara el material. */
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 1px;
+    border-radius: var(--radius) var(--radius) 0 0;
+    background: linear-gradient(90deg, transparent, var(--hairline-strong), transparent);
   }
 
-  .icon {
-    width: 38px;
-    height: 38px;
-    border-radius: 11px;
-    display: grid;
-    place-items: center;
-    background: var(--panel-strong);
-    border: 1px solid var(--border);
-    flex: 0 0 auto;
-  }
-
-  .icon svg { width: 20px; height: 20px; }
+  .card:nth-child(1) { animation-delay: 210ms; }
+  .card:nth-child(2) { animation-delay: 270ms; }
+  .card:nth-child(3) { animation-delay: 330ms; }
+  .card:nth-child(4) { animation-delay: 390ms; }
 
   h2 {
-    font-size: 19px;
-    letter-spacing: -0.01em;
-    margin: 0;
+    font-size: 20px;
+    line-height: 1.25;
+    letter-spacing: -0.021em;
+    font-weight: 600;
+    margin: 0 0 14px;
   }
 
   .card p {
-    margin: 0 0 12px;
+    margin: 0 0 14px;
     color: var(--text-dim);
-    font-size: 15px;
+    font-size: 16px;
+    letter-spacing: -0.008em;
   }
 
-  ol.steps {
-    margin: 0;
-    padding-left: 20px;
-    color: var(--text-dim);
-    font-size: 15px;
-  }
-
-  ol.steps li { margin-bottom: 7px; }
-  ol.steps li::marker { color: #7cc2ff; font-weight: 700; }
+  .card p:last-child { margin-bottom: 0; }
 
   strong { color: var(--text); font-weight: 600; }
 
-  kbd {
-    font-family: inherit;
-    font-size: 13px;
-    background: rgba(255, 255, 255, 0.12);
-    border: 1px solid var(--border);
-    border-bottom-width: 2px;
-    border-radius: 6px;
-    padding: 1px 6px;
-    color: var(--text);
+  /* ---------- Steps ---------- */
+
+  ol.steps {
+    counter-reset: step;
+    list-style: none;
+    margin: 4px 0 0;
+    padding: 0;
   }
 
-  .pill-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 14px;
-  }
-
-  .pill {
-    font-size: 13px;
-    padding: 5px 11px;
-    border-radius: 999px;
-    background: var(--panel-strong);
-    border: 1px solid var(--border);
+  ol.steps li {
+    counter-increment: step;
+    position: relative;
+    padding: 0 0 0 36px;
+    margin-bottom: 12px;
     color: var(--text-dim);
+    font-size: 16px;
+    letter-spacing: -0.008em;
   }
+
+  ol.steps li:last-child { margin-bottom: 0; }
+
+  ol.steps li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 1px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  /* ---------- What's new ---------- */
 
   .news {
     list-style: none;
@@ -194,180 +225,145 @@
   }
 
   .news li {
-    display: flex;
-    gap: 14px;
-    padding: 12px 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 13px 0;
+    border-top: 1px solid var(--hairline);
     color: var(--text-dim);
-    font-size: 15px;
+    font-size: 16px;
+    letter-spacing: -0.008em;
   }
 
-  .news li:first-child { border-top: 0; padding-top: 0; }
+  .news li:first-child { border-top: 0; padding-top: 2px; }
+  .news li:last-child { padding-bottom: 0; }
 
-  .news .tag {
-    flex: 0 0 auto;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: #7cc2ff;
-    background: var(--accent-soft);
-    border-radius: 6px;
-    padding: 3px 7px;
-    height: fit-content;
-    margin-top: 2px;
-  }
+  /* ---------- Footer ---------- */
 
   .footer {
-    margin-top: 38px;
+    margin-top: 44px;
     text-align: center;
     font-size: 13px;
-    color: rgba(245, 245, 247, 0.45);
+    line-height: 1.6;
+    color: var(--text-faint);
+    animation: rise 700ms var(--ease-out) 450ms both;
   }
 
-  .footer a { color: #7cc2ff; text-decoration: none; }
-  .footer a:hover { text-decoration: underline; }
+  a {
+    color: var(--accent);
+    text-decoration: none;
+    transition: opacity 120ms ease-out;
+  }
 
-  a.inline { color: #7cc2ff; text-decoration: none; }
-  a.inline:hover { text-decoration: underline; }
+  a:hover { text-decoration: underline; }
+  a:active { opacity: 0.55; }
 
-  @media (max-width: 560px) {
-    .wrap { padding: 44px 18px 56px; }
-    h1 { font-size: 31px; }
-    .lede { font-size: 16px; margin-bottom: 30px; }
-    .hero img { width: 56px; height: 56px; }
+  /* ---------- Motion ---------- */
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .app-icon, h1, .lede, .card, .footer {
+      animation: fade 240ms ease-out both;
+      animation-delay: 0ms !important;
+      transform: none !important;
+    }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .card { background: var(--surface-strong); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  }
+
+  @media (prefers-contrast: more) {
+    .card { background: var(--surface-strong); border-color: var(--hairline-strong); backdrop-filter: none; }
+    .card p, .news li, ol.steps li { color: var(--text); }
+  }
+
+  @media (max-width: 600px) {
+    .wrap { padding: 56px 18px 64px; }
+    .hero { margin-bottom: 38px; }
+    .app-icon { width: 76px; height: 76px; border-radius: 19px; }
+    .lede { font-size: 17px; }
+    .card { padding: 22px 20px 20px; border-radius: 20px; }
+    h2 { font-size: 18.5px; }
+    .card p, .news li, ol.steps li { font-size: 15.5px; }
   }
 </style>
 </head>
 <body>
   <main class="wrap">
     <header class="hero">
-      <img src="seafari.png" alt="Seafari">
-      <div>
-        <p class="eyebrow">Welcome</p>
-        <h1>Welcome to Seafari<span class="version-chip" id="version-chip">v4</span></h1>
-      </div>
+      <img class="app-icon" src="seafari.png" alt="Seafari">
+      <h1>Welcome to Seafari <span class="version" id="version">v4</span></h1>
+      <p class="lede">
+        Safari’s look and feel, on your desktop. This page appears once after install
+        or update — here is what changed and where everything lives.
+      </p>
     </header>
-
-    <p class="lede">
-      Seafari brings the macOS Safari look and feel to your browser. This page is shown
-      once after a fresh install or an update, so you can see what changed and where the
-      good stuff lives.
-    </p>
 
     <div class="grid">
       <section class="card wide">
-        <div class="card-head">
-          <div class="icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="#7cc2ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 2l2.4 6.2L21 10l-5 4.1L17.4 21 12 17.5 6.6 21 8 14.1 3 10l6.6-1.8z"/>
-            </svg>
-          </div>
-          <h2>What's new</h2>
-        </div>
+        <h2>What’s new</h2>
         <ul class="news">
-          <li>
-            <span class="tag">New</span>
-            <span>This welcome page: Seafari now greets you once per version with what changed.</span>
-          </li>
-          <li>
-            <span class="tag">New</span>
-            <span>A real <strong>download progress bar</strong> for updates, with percentage, size and speed. Closing the update popup no longer cancels the download, and reopening it shows the actual progress.</span>
-          </li>
-          <li>
-            <span class="tag">New</span>
-            <span><strong>In-place updates</strong> on Windows: when Seafari is already installed, the installer says "Update Seafari" and closes the running browser before touching any files.</span>
-          </li>
-          <li>
-            <span class="tag">Fixed</span>
-            <span>Windows installs now pin <strong>Seafari</strong> to the taskbar instead of a stray Firefox, and Firefox leftovers no longer nag you to set it as default.</span>
-          </li>
+          <li>This welcome page: Seafari now greets you once per version with what changed.</li>
+          <li>A real <strong>download progress bar</strong> for updates — percentage, size and speed. Closing the update popup no longer cancels the download, and reopening it shows the real progress.</li>
+          <li><strong>In-place updates</strong> on Windows: when Seafari is already installed, the installer says “Update Seafari” and quits the running browser before touching any file.</li>
+          <li>Windows installs now pin <strong>Seafari</strong> to the taskbar instead of a stray Firefox, and leftover Firefox entries no longer ask to be the default browser.</li>
+          <li>The welcome page now opens reliably after the browser has finished restoring your session.</li>
         </ul>
       </section>
 
       <section class="card">
-        <div class="card-head">
-          <div class="icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="#7cc2ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="4" width="18" height="16" rx="2"/>
-              <circle cx="8.5" cy="9.5" r="1.5"/>
-              <path d="M21 15l-5-5L5 20"/>
-            </svg>
-          </div>
-          <h2>Change the new tab background</h2>
-        </div>
-        <p>The start page is fully customizable.</p>
+        <h2>New tab background</h2>
+        <p>The start page is yours to style.</p>
         <ol class="steps">
           <li>Open a new tab and click the <strong>round customize button</strong> in the bottom-right corner.</li>
-          <li>Under <strong>Background Style</strong>, pick one of the built-in gradients (Aurora, Sunset, Ocean, Space…).</li>
+          <li>Under <strong>Background Style</strong>, pick a built-in gradient — Aurora, Sunset, Ocean, Space…</li>
           <li>Or choose <strong>Upload Custom Image…</strong> / <strong>Upload Background Video…</strong> to use your own file.</li>
         </ol>
-        <div class="pill-row">
-          <span class="pill">Also in the drawer: Favorites, History, Privacy Report and Reading List toggles</span>
-        </div>
       </section>
 
       <section class="card">
-        <div class="card-head">
-          <div class="icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="#7cc2ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 2l8 3.5v6c0 5-3.5 8.5-8 10.5-4.5-2-8-5.5-8-10.5v-6z"/>
-              <path d="M8.5 12.2l2.4 2.4 4.6-5"/>
-            </svg>
-          </div>
-          <h2>uBlock Origin is built in</h2>
-        </div>
-        <p>Ad and tracker blocking is already installed and enabled — no setup needed.</p>
+        <h2>uBlock Origin, built in</h2>
+        <p>Ad and tracker blocking is installed and on — nothing to set up.</p>
         <ol class="steps">
-          <li>Look at the <strong>left side of the address bar</strong>: the uBlock shield sits where the old tracking-protection icon used to be.</li>
-          <li>Click it to block or allow elements on the current site, or to open the dashboard.</li>
+          <li>Look at the <strong>left side of the address bar</strong>: the uBlock shield sits where the tracking-protection icon used to be.</li>
+          <li>Click it to block or allow elements on this site, or to open the dashboard.</li>
           <li>From the dashboard you can add filter lists, whitelist a site, or see what was blocked.</li>
         </ol>
       </section>
 
       <section class="card wide">
-        <div class="card-head">
-          <div class="icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="#7cc2ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="9"/>
-              <path d="M3.5 9h17M3.5 15h17"/>
-              <path d="M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/>
-            </svg>
-          </div>
-          <h2>Switch the user agent (Safari ↔ native)</h2>
-        </div>
+        <h2>Switching the user agent</h2>
         <p>
-          By default Seafari tells websites it is <strong>Safari on macOS</strong>, which is what
-          makes sites serve their Safari layout. Some sites (banking, DRM video, downloads) behave
-          better when they see your real system, so you can flip that in one click.
+          By default Seafari tells websites it is <strong>Safari on macOS</strong>, so they serve
+          their Safari layout. Banking, DRM video and some downloads behave better seeing your
+          real system — one click flips that.
         </p>
         <ol class="steps">
-          <li>Click the <strong>Apple / Tux button</strong> in the toolbar, inside the extensions pill on the right of the address bar.</li>
-          <li><strong>Apple</strong> means "macOS Safari" mode; <strong>Tux</strong> means "native platform" mode.</li>
-          <li>Every click toggles the mode and reloads the current tab so the site picks up the change immediately.</li>
-          <li>The choice is remembered across restarts. Use native mode if a site refuses to load, then switch back afterwards.</li>
+          <li>Click the <strong>Apple / Tux button</strong> in the toolbar, inside the extensions pill to the right of the address bar. Apple means “macOS Safari” mode; Tux means “native platform” mode.</li>
+          <li>Each click toggles the mode and reloads the current tab, so the site sees the change immediately.</li>
+          <li>The choice survives restarts. Use native mode if a site refuses to load, then switch back.</li>
         </ol>
-        <div class="pill-row">
-          <span class="pill">Apple icon = Safari on macOS</span>
-          <span class="pill">Tux icon = your real OS</span>
-        </div>
       </section>
     </div>
 
     <p class="footer">
       You will only see this page once per Seafari version.<br>
-      Tips, issues and ideas: <a href="https://github.com/InledGroup/seafari" target="_blank" rel="noreferrer">github.com/InledGroup/seafari</a>
+      Tips, issues and ideas:
+      <a href="https://github.com/InledGroup/seafari" target="_blank" rel="noreferrer">github.com/InledGroup/seafari</a>
     </p>
   </main>
 
   <script>
-    // English: Show the actual version passed by seafari.cfg (?v=4.0.0).
-    // Español: Mostrar la versión real que pasa seafari.cfg (?v=4.0.0).
+    // English: Show the actual version passed by seafari.cfg (?v=4.0.1).
+    // Español: Mostrar la versión real que pasa seafari.cfg (?v=4.0.1).
     try {
       var v = new URLSearchParams(location.search).get("v");
       if (v) {
-        var chip = document.getElementById("version-chip");
-        if (chip) chip.textContent = "v" + v;
+        var el = document.getElementById("version");
+        if (el) el.textContent = "v" + v;
       }
     } catch (e) {}
   </script>

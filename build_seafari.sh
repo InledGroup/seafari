@@ -427,50 +427,74 @@ try {
                                  .newFileURI(welcomeFile).spec +
                                  "?v=" + encodeURIComponent(SEAFARI_VERSION);
       var welcomeOpened = false;
-      var openWelcomeIn = function(win) {
-        if (welcomeOpened || !win || !win.gBrowser) return;
-        welcomeOpened = true;
+      // English: Keep the timers in script scope so they cannot be collected.
+      // Español: Mantener los temporizadores en el ámbito del script para que no se recojan.
+      var welcomeSettleTimer = null;
+      var welcomeFallbackTimer = null;
+
+      // English: Open the tab only after session restore has finished. Adding it
+      // while the window is still restoring gets the tab replaced by the restored
+      // ones, which looked like the page "opened" but never showed up.
+      // Español: Abrir la pestaña solo cuando termine la restauración de sesión.
+      // Añadirla mientras la ventana aún se restaura hace que las pestañas
+      // restauradas la sustituyan, y parece que la página "se abrió" sin verse.
+      var openWelcome = function() {
+        if (welcomeOpened) return;
+        var win = null;
         try {
-          win.setTimeout(function() {
-            try {
-              win.gBrowser.addTrustedTab(welcomeURI, {
-                triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal()
-              });
-              welcomePrefs.setCharPref("seafari.welcome.version", SEAFARI_VERSION);
-              log("Welcome page opened for " + SEAFARI_VERSION);
-            } catch(e) {
-              welcomeOpened = false;
-              log("Welcome tab failed: " + e);
-            }
-          }, 1500);
-        } catch(e) { welcomeOpened = false; }
+          win = Components.classes["@mozilla.org/appshell/window-mediator;1"]
+                          .getService(Components.interfaces.nsIWindowMediator)
+                          .getMostRecentWindow("navigator:browser");
+        } catch(e) {}
+        if (!win || !win.gBrowser) return;
+        try {
+          var tab = win.gBrowser.addTrustedTab(welcomeURI, {
+            triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+            inBackground: false
+          });
+          try { win.gBrowser.selectedTab = tab; } catch(e) {}
+          try { win.focus(); } catch(e) {}
+          welcomeOpened = true;
+          welcomePrefs.setCharPref("seafari.welcome.version", SEAFARI_VERSION);
+          log("Welcome page opened for " + SEAFARI_VERSION);
+        } catch(e) {
+          log("Welcome tab failed: " + e);
+        }
+        try {
+          Components.classes["@mozilla.org/observer-service;1"]
+                    .getService(Components.interfaces.nsIObserverService)
+                    .removeObserver(welcomeObserver, "sessionstore-windows-restored");
+        } catch(e) {}
       };
+
       var welcomeObserver = {
-        observe: function(aSubject) {
-          var win = aSubject;
-          if (!win) return;
-          if (win.gBrowser) {
-            openWelcomeIn(win);
-            return;
+        observe: function(aSubject, aTopic) {
+          if (aTopic !== "sessionstore-windows-restored") return;
+          try {
+            // English: brief settle time so the restored tab strip is painted first.
+            // Español: pequeño margen para que la barra de pestañas esté pintada.
+            var settle = Components.classes["@mozilla.org/timer;1"]
+                                   .createInstance(Components.interfaces.nsITimer);
+            settle.initWithCallback({ notify: function() { openWelcome(); } },
+                                    500, Components.interfaces.nsITimer.TYPE_ONE_SHOT);
+            welcomeSettleTimer = settle;
+          } catch(e) {
+            openWelcome();
           }
-          if (!win.addEventListener) return;
-          win.addEventListener("load", function() {
-            var href = (win.location && win.location.href) || "";
-            if (href === "chrome://browser/content/browser.xhtml") openWelcomeIn(win);
-          }, { once: true });
         }
       };
       var welcomeObsSvc = Components.classes["@mozilla.org/observer-service;1"]
                                     .getService(Components.interfaces.nsIObserverService);
-      welcomeObsSvc.addObserver(welcomeObserver, "domwindowopened", false);
+      welcomeObsSvc.addObserver(welcomeObserver, "sessionstore-windows-restored", false);
+
+      // English: fallback in case the restore notification never arrives.
+      // Español: respaldo por si la notificación de restauración nunca llega.
       try {
-        var welcomeMediator = Components.classes["@mozilla.org/appshell/window-mediator;1"]
-                                        .getService(Components.interfaces.nsIWindowMediator);
-        var welcomeWins = welcomeMediator.getEnumerator("navigator:browser");
-        while (welcomeWins.hasMoreElements()) {
-          var welcomeWin = welcomeWins.getNext();
-          openWelcomeIn(welcomeWin);
-        }
+        var welcomeFallback = Components.classes["@mozilla.org/timer;1"]
+                                        .createInstance(Components.interfaces.nsITimer);
+        welcomeFallback.initWithCallback({ notify: function() { openWelcome(); } },
+                                         8000, Components.interfaces.nsITimer.TYPE_ONE_SHOT);
+        welcomeFallbackTimer = welcomeFallback;
       } catch(e) {}
     } else {
       log("Welcome page missing at " + welcomeFile.path);
