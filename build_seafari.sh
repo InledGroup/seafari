@@ -768,22 +768,73 @@ try {
     } catch(e) {}
   }
 
-  function syncWindowControlsFromExtension(win) {
+  // English: Extensions run out-of-process on Windows (webextensions.remote),
+  // so the background page context is not visible from the browser chrome.
+  // Read the new tab state straight from the extension's storage.local IDB
+  // instead, which lives in the main process.
+  // Español: Las extensiones corren fuera de proceso en Windows
+  // (webextensions.remote), así que el contexto de la página de fondo no es
+  // visible desde el chrome. Se lee el estado de la nueva pestaña directamente
+  // del IndexedDB de storage.local, que sí vive en el proceso principal.
+  var seafariWindowControlsDb = null;
+
+  function readWindowControlsFlag() {
     try {
-      var extension = null;
-      try {
-        var { ExtensionParent } = ChromeUtils.importESModule("resource://gre/modules/ExtensionParent.sys.mjs");
-        extension = ExtensionParent.GlobalManager.getExtension("tab-overview@seafari.org");
-      } catch(e) {
-        return;
-      }
-      if (!extension || !extension.backgroundContext) return;
+      var { ExtensionParent } = ChromeUtils.importESModule("resource://gre/modules/ExtensionParent.sys.mjs");
+      var extension = ExtensionParent.GlobalManager.getExtension("tab-overview@seafari.org");
+      if (!extension) return Promise.resolve(null);
+      var { ExtensionStorageIDB } = ChromeUtils.importESModule("resource://gre/modules/ExtensionStorageIDB.sys.mjs");
+      var open = seafariWindowControlsDb
+        ? Promise.resolve(seafariWindowControlsDb)
+        : ExtensionStorageIDB.open(ExtensionStorageIDB.getStoragePrincipal(extension), false);
+      return open.then(function(db) {
+        seafariWindowControlsDb = db;
+        return db.get("seafari_state");
+      }).then(function(items) {
+        var state = items && items.seafari_state;
+        if (!state || typeof state !== "object") return null;
+        return !!state.hideWindowControls;
+      }).catch(function(e) {
+        seafariWindowControlsDb = null;
+        log("Window controls storage read failed: " + e);
+        return null;
+      });
+    } catch(e) {
+      return Promise.resolve(null);
+    }
+  }
+
+  function readWindowControlsFromBackground(extension) {
+    try {
+      if (!extension || !extension.backgroundContext) return null;
       var bgWin = extension.backgroundContext.contentWindow;
-      if (!bgWin) return;
+      if (!bgWin) return null;
       var bg = bgWin.wrappedJSObject || bgWin;
-      if (typeof bg.seafariHideWindowControls === "undefined") return;
-      applyWindowControlsVisibility(win, !!bg.seafariHideWindowControls);
-    } catch(e) {}
+      if (typeof bg.seafariHideWindowControls === "undefined") return null;
+      return !!bg.seafariHideWindowControls;
+    } catch(e) {
+      return null;
+    }
+  }
+
+  function syncWindowControlsFromExtension(win) {
+    if (win._seafariWindowControlsSync) return;
+    win._seafariWindowControlsSync = true;
+    readWindowControlsFlag().then(function(hidden) {
+      win._seafariWindowControlsSync = false;
+      if (hidden === null) {
+        // English: Fallback for builds/runs where extensions stay in-process.
+        // Español: Respaldo para builds/ejecuciones con extensiones en proceso.
+        try {
+          var { ExtensionParent } = ChromeUtils.importESModule("resource://gre/modules/ExtensionParent.sys.mjs");
+          hidden = readWindowControlsFromBackground(ExtensionParent.GlobalManager.getExtension("tab-overview@seafari.org"));
+        } catch(e) { hidden = null; }
+      }
+      if (hidden === null) return;
+      applyWindowControlsVisibility(win, hidden);
+    }, function() {
+      win._seafariWindowControlsSync = false;
+    });
   }
 
   function watchWindowControls(win) {
@@ -4269,10 +4320,25 @@ ${RCEDIT_NSIS}
   ; instaladores, así que una instalación nueva deja un acceso en la carpeta de
   ; anclados. Apunta a seafari.exe con el perfil de Seafari, así el anclaje abre
   ; Seafari (y no un Firefox suelto) y se agrupa bien en la barra.
-  \${If} \$IS_UPDATE != "1"
-    CreateDirectory "\$APPDATA\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar"
-    CreateShortcut "\$APPDATA\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\Seafari.lnk" "\$INSTDIR\\seafari.exe" '--name seafari --profile $\"\$APPDATA\\Seafari$\"' "${WIN_ICON_PATH}" 0
-  \${EndIf}
+  ; English: Refresh it on updates too: an update used to skip this, so the
+  ; only pin left was the manual one, which launches seafari.exe without
+  ; --profile and ends up looking like a stock Firefox.
+  ; Español: Refrescarlo también en actualizaciones: antes se saltaba, así que
+  ; el único anclaje era el manual, que lanza seafari.exe sin --profile y acaba
+  ; pareciendo un Firefox sin configurar.
+  CreateDirectory "\$APPDATA\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar"
+  CreateShortcut "\$APPDATA\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\Seafari.lnk" "\$INSTDIR\\seafari.exe" '--name seafari --profile $\"\$APPDATA\\Seafari$\"' "${WIN_ICON_PATH}" 0
+
+  ; English: A taskbar pin created from the live window runs seafari.exe with no
+  ; arguments. Point the default profile root at Seafari's real profile so that
+  ; launch opens the user's Seafari instead of creating a fresh Firefox-like one.
+  ; Español: Un anclaje creado desde la ventana ejecuta seafari.exe sin
+  ; argumentos. Apuntar la raíz de perfiles por defecto al perfil real de Seafari
+  ; para que abra su Seafari en vez de crear uno nuevo tipo Firefox.
+  CreateDirectory "\$APPDATA\\Inled Group\\Seafari"
+  FileOpen \$0 "\$APPDATA\\Inled Group\\Seafari\\profiles.ini" w
+  FileWrite \$0 "[Profile0]$\r$\nName=Seafari$\r$\nIsRelative=0$\r$\nPath=\$APPDATA\\Seafari$\r$\nDefault=1$\r$\n$\r$\n[General]$\r$\nStartWithLastProfile=1$\r$\nVersion=2$\r$\n"
+  FileClose \$0
 
   ; English: Refresh the theme in a profile that already exists, so the pinned
   ; shortcut (which runs seafari.exe directly) behaves like Seafari.cmd.
