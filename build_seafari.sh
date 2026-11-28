@@ -1873,6 +1873,21 @@ try {
         var upBtn = xul("button");
         upBtn.setAttribute("label", "Check for updates");
         upBtn.style.cssText = "min-width:180px;";
+        root.appendChild(upBtn);
+
+        // English: Download progress, fed by the shared updater state so it keeps
+        // moving even if this popup is closed and reopened. Firefox dropped the
+        // XUL progressmeter element, so this is a plain HTML <progress>, the same
+        // control the add-on doorhanger uses.
+        // Español: Progreso de la descarga, alimentado por el estado compartido
+        // del updater para que siga avanzando aunque se cierre y se vuelva a
+        // abrir este popup. Firefox eliminó el elemento XUL progressmeter, así
+        // que esto es un <progress> HTML normal, el mismo que usa el aviso de addons.
+        var upProgress = doc.createElementNS("http://www.w3.org/1999/xhtml", "progress");
+        upProgress.setAttribute("max", "100");
+        upProgress.setAttribute("value", "0");
+        upProgress.style.cssText = "width:100%;height:6px;margin-top:10px;display:none;accent-color:#0a84ff;";
+        root.appendChild(upProgress);
 
         var upReason = xul("label");
         upReason.setAttribute("value", "");
@@ -1902,22 +1917,61 @@ try {
         }, true);
         upLogLinks.appendChild(upCopyLog);
         root.appendChild(upLogLinks);
+
+        // English: Paint the button, the bar and the byte counter from the
+        // shared download state. phase=idle only hides the bar.
+        // Español: Pinta el botón, la barra y el contador de bytes desde el estado
+        // compartido de la descarga. phase=idle solo esconde la barra.
+        var renderUpdater = function(state) {
+          try {
+            if (state.phase === "downloading") {
+              upBtn.disabled = true;
+              upBtn.setAttribute("label", "Downloading update..." +
+                (state.percent >= 0 ? " " + state.percent + "%" : ""));
+              upProgress.style.display = "block";
+              if (state.percent >= 0) upProgress.setAttribute("value", String(state.percent));
+              else upProgress.removeAttribute("value");
+              upReason.setAttribute("value", state.total > 0
+                ? seafariFormatSize(state.received) + " of " + seafariFormatSize(state.total)
+                : seafariFormatSize(state.received) + " downloaded");
+              upReason.style.display = "";
+              return;
+            }
+            if (state.phase === "ready") {
+              upBtn.disabled = true;
+              upBtn.setAttribute("label", "Opening installer...");
+              upProgress.style.display = "block";
+              upProgress.setAttribute("value", "100");
+              upReason.setAttribute("value", "Download complete");
+              upReason.style.display = "";
+              return;
+            }
+            if (state.phase === "error") {
+              upBtn.disabled = false;
+              upBtn.setAttribute("label", "Download failed - retry");
+              upProgress.style.display = "none";
+              upReason.setAttribute("value", state.error || "Download failed");
+              upReason.style.display = "";
+              return;
+            }
+            upProgress.style.display = "none";
+          } catch(e) { log("renderUpdater error: " + e); }
+        };
+        seafariUpdateAddListener(renderUpdater);
+
         upBtn.addEventListener("click", function() {
+          // English: A download in flight survives closing this popup, so the
+          // button must not start a second one.
+          // Español: Una descarga en curso sobrevive al cierre de este popup, así
+          // que el botón no debe lanzar una segunda.
+          if (seafariUpdateState.phase === "downloading") return;
           if (upBtn._seafariOpenOnly) {
             openUpdatePage(win, upBtn._seafariUpdateUrl);
             return;
           }
           if (upBtn._seafariUpdateUrl) {
-            upBtn.disabled = true;
-            upBtn.setAttribute("label", "Downloading update...");
-            downloadSeafariUpdate(win, upBtn._seafariUpdateUrl, upBtn._seafariUpdateVersion).then(function() {
-              upBtn.setAttribute("label", "Opening installer...");
-            }).catch(function(err) {
+            downloadSeafariUpdate(win, upBtn._seafariUpdateUrl, upBtn._seafariUpdateVersion).catch(function(err) {
               updateLog("About download failed: " + err);
-              upBtn.disabled = false;
-              upBtn.setAttribute("label", "Download failed - retry");
-              upReason.setAttribute("value", String(err && err.message ? err.message : err));
-              upReason.style.display = "";
             });
             return;
           }
@@ -1948,7 +2002,6 @@ try {
             upBtn.setAttribute("label", "Update to " + info.version);
           });
         }, true);
-        root.appendChild(upBtn);
       }
 
       var close = xul("label");
@@ -1963,6 +2016,11 @@ try {
       panel.appendChild(root);
       doc.documentElement.appendChild(panel);
       panel.addEventListener("popuphidden", function() {
+        // English: Stop painting the removed popup; the download itself is not
+        // tied to it and keeps running.
+        // Español: Dejar de pintar el popup ya eliminado; la descarga en sí no
+        // depende de él y sigue en marcha.
+        try { if (typeof renderUpdater === "function") seafariUpdateRemoveListener(renderUpdater); } catch(e) {}
         try { panel.remove(); } catch(e) {}
       });
 
@@ -2003,6 +2061,59 @@ try {
   var UPDATE_API = "https://api.github.com/repos/InledGroup/seafari/releases/latest";
   var updateCheckScheduled = false;
   var updateNoticeShown = false;
+
+  // English: Shared download state. The transfer runs on the channel, not on the
+  // About popup, so closing the popup does not cancel it: the UI only subscribes
+  // to this state and re-renders when the popup is opened again.
+  // Español: Estado compartido de la descarga. La transferencia corre en el
+  // canal, no en el popup de Acerca de, así que cerrarlo no la cancela: la
+  // interfaz solo se suscribe a este estado y se repinta al reabrir el popup.
+  var seafariUpdateState = { phase: "idle", version: "", received: 0, total: 0, error: "" };
+  var seafariUpdateListeners = [];
+  var seafariDownloadPromise = null;
+
+  function seafariUpdateSnapshot() {
+    var s = {
+      phase: seafariUpdateState.phase,
+      version: seafariUpdateState.version,
+      received: seafariUpdateState.received,
+      total: seafariUpdateState.total,
+      error: seafariUpdateState.error
+    };
+    s.percent = s.total > 0 ? Math.max(0, Math.min(100, Math.floor(s.received * 100 / s.total))) : -1;
+    return s;
+  }
+
+  function seafariUpdateEmit() {
+    var snapshot = seafariUpdateSnapshot();
+    var list = seafariUpdateListeners.slice();
+    for (var i = 0; i < list.length; i++) {
+      try { list[i](snapshot); } catch(e) { log("update listener error: " + e); }
+    }
+  }
+
+  function seafariUpdateSet(patch) {
+    for (var key in patch) {
+      if (Object.prototype.hasOwnProperty.call(patch, key)) seafariUpdateState[key] = patch[key];
+    }
+    seafariUpdateEmit();
+  }
+
+  function seafariUpdateAddListener(fn) {
+    seafariUpdateListeners.push(fn);
+    try { fn(seafariUpdateSnapshot()); } catch(e) { log("update listener error: " + e); }
+    return fn;
+  }
+
+  function seafariUpdateRemoveListener(fn) {
+    var index = seafariUpdateListeners.indexOf(fn);
+    if (index >= 0) seafariUpdateListeners.splice(index, 1);
+  }
+
+  function seafariFormatSize(bytes) {
+    if (!bytes || bytes < 0) return "0 MB";
+    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+  }
 
   // English: Updater diagnostics go to a plain text file so a failed check or
   // download can be inspected without the browser console. About has links to
@@ -2271,22 +2382,39 @@ try {
           openUpdatePage(win, assetUrl);
           return;
         }
-        updateBtn.setAttribute("value", "Downloading update...");
-        downloadSeafariUpdate(win, assetUrl, version).then(function() {
-          updateBtn.setAttribute("value", "Opening installer...");
-        }).catch(function(err) {
+        if (seafariUpdateState.phase === "downloading") return;
+        downloadSeafariUpdate(win, assetUrl, version).catch(function(err) {
           log("downloadSeafariUpdate error: " + err);
-          updateBtn.setAttribute("value", "Update now");
-          openUpdatePage(win, assetUrl);
         });
       }, true);
       bar.appendChild(updateBtn);
+
+      // English: Follow the shared download state so this bar shows the same
+      // percentage as About, and keeps it after the bar was hidden and shown.
+      // Español: Sigue el estado compartido de la descarga para que esta barra
+      // muestre el mismo porcentaje que Acerca de, y lo mantenga al ocultarla.
+      var noticeRender = function(state) {
+        try {
+          if (state.phase === "downloading") {
+            updateBtn.setAttribute("value", "Downloading update..." +
+              (state.percent >= 0 ? " " + state.percent + "%" : ""));
+          } else if (state.phase === "ready") {
+            updateBtn.setAttribute("value", "Opening installer...");
+          } else if (state.phase === "error") {
+            updateBtn.setAttribute("value", "Download failed - retry");
+          } else {
+            updateBtn.setAttribute("value", "Update now");
+          }
+        } catch(e) {}
+      };
+      seafariUpdateAddListener(noticeRender);
 
       var close = doc.createXULElement ? doc.createXULElement("toolbarbutton") : doc.createElement("toolbarbutton");
       close.setAttribute("label", "\u2715");
       close.setAttribute("tooltiptext", "Hide");
       close.style.cssText = "color:#fff;opacity:0.8;cursor:pointer;min-width:20px;";
       close.addEventListener("click", function() {
+        try { seafariUpdateRemoveListener(noticeRender); } catch(e) {}
         try { bar.remove(); } catch(e) {}
       }, true);
       bar.appendChild(close);
@@ -2311,11 +2439,23 @@ try {
     // English: Stream the installer to %TEMP% on the privileged network stack,
     // then run it and quit so the setup can replace the locked files. The old
     // fetch+arrayBuffer path buffered ~120 MB in chrome and failed on Windows.
+    // Progress goes to the shared state, so the UI can come and go while this
+    // keeps transferring; a second call reuses the transfer already running.
     // Español: Descarga el instalador a %TEMP% en streaming con la pila
     // privilegiada, lo ejecuta y cierra para que el setup reemplace los archivos
     // bloqueados. El fetch+arrayBuffer anterior cargaba ~120 MB y fallaba en Windows.
+    // El progreso va al estado compartido, así la interfaz puede abrirse y cerrarse
+    // mientras la transferencia sigue; una segunda llamada reutiliza la que corre.
+    if (seafariDownloadPromise) return seafariDownloadPromise;
     var PromiseCtor = (win && win.Promise) || Promise;
-    return new PromiseCtor(function(resolve, reject) {
+    seafariUpdateSet({ phase: "downloading", version: version || "", received: 0, total: 0, error: "" });
+
+    var promise = new PromiseCtor(function(resolve, reject) {
+      var lastProgressAt = 0;
+      function fail(message) {
+        seafariUpdateSet({ phase: "error", error: message });
+        reject(new Error(message));
+      }
       try {
         var NetUtil = seafariNetUtil();
         var tmp = Services.dirsvc.get("TmpD", Components.interfaces.nsIFile);
@@ -2340,6 +2480,8 @@ try {
               var clen = -1;
               try { clen = http.getResponseHeader("content-length"); } catch(e) {}
               updateLog("Response " + http.responseStatus + " " + http.URI.spec + " len=" + clen);
+              var total = parseInt(clen, 10);
+              if (total > 0) seafariUpdateSet({ total: total });
               if (http.responseStatus >= 400) {
                 updateLog("HTTP error " + http.responseStatus + " for " + url);
                 try { req.cancel(Components.results.NS_BINDING_ABORTED); } catch(e) {}
@@ -2367,6 +2509,15 @@ try {
                 remaining -= chunk.length;
                 written += chunk.length;
               }
+              // English: Repaint at most ~8 times per second; the stream delivers
+              // many small chunks and redrawing each one would stall the download.
+              // Español: Repintar como mucho ~8 veces por segundo; el stream entrega
+              // muchos bloques pequeños y redibujar cada uno frenaría la descarga.
+              var now = Date.now();
+              if (now - lastProgressAt >= 120) {
+                lastProgressAt = now;
+                seafariUpdateSet({ received: written });
+              }
             } catch(e) {
               writeFailed = String(e);
               updateLog("Write error after " + written + " bytes: " + e);
@@ -2381,36 +2532,34 @@ try {
               try { httpStatus = req.QueryInterface(Components.interfaces.nsIHttpChannel).responseStatus; } catch(e) {}
               updateLog("Download stop: status=0x" + status.toString(16) + " http=" + httpStatus +
                         " received=" + written + " file=" + size);
-              if (httpStatus >= 400) {
-                reject(new Error("HTTP " + httpStatus));
-                return;
-              }
-              if (writeFailed) {
-                reject(new Error("write: " + writeFailed));
-                return;
-              }
-              if (!Components.isSuccessCode(status)) {
-                reject(new Error("0x" + status.toString(16)));
-                return;
-              }
-              if (size < 20 * 1024 * 1024) {
-                reject(new Error("incomplete " + size + " bytes"));
-                return;
-              }
+              if (httpStatus >= 400) { fail("HTTP " + httpStatus); return; }
+              if (writeFailed) { fail("write: " + writeFailed); return; }
+              if (!Components.isSuccessCode(status)) { fail("0x" + status.toString(16)); return; }
+              if (size < 20 * 1024 * 1024) { fail("incomplete " + size + " bytes"); return; }
               updateLog("Download ok: " + dest.path + " (" + size + " bytes)");
+              seafariUpdateSet({ phase: "ready", received: size, total: size });
               launchSeafariInstaller(dest);
               resolve();
             } catch(e) {
               updateLog("Download finish error: " + e);
-              reject(e);
+              fail(String(e));
             }
           }
         }, null);
       } catch(e) {
         updateLog("Download setup error: " + e);
-        reject(e);
+        fail(String(e));
       }
     });
+
+    // English: Keep the promise around while the transfer runs so a second click
+    // (or a reopened About popup) joins it instead of starting another download.
+    // Español: Mantener la promesa mientras dura la transferencia para que un
+    // segundo clic (o reabrir Acerca de) se una a ella en vez de descargar otra vez.
+    seafariDownloadPromise = promise;
+    promise.then(function() { seafariDownloadPromise = null; },
+                 function() { seafariDownloadPromise = null; });
+    return promise;
   }
 
   function launchSeafariInstaller(file) {
@@ -3563,6 +3712,13 @@ user_pref("browser.aboutwelcome.enabled", false);
 user_pref("browser.aboutwelcome.experimentsGate.enabled", false);
 user_pref("browser.shell.checkDefaultBrowser", false);
 user_pref("browser.startup.windowsLaunchOnLogin", false);
+// English: Firefox's startup promos silently pin/default the browser via shell
+// actions that resolve the Firefox identity: on this renamed build they end up
+// pinning an unpatched Firefox. Seafari pins itself from the installer instead.
+// Español: Los avisos de arranque de Firefox anclan/predeterminan el navegador
+// con acciones que resuelven la identidad de Firefox: en esta build renombrada
+// acaban anclando un Firefox sin parchear. Seafari se ancla desde el instalador.
+user_pref("browser.bypassAutoTriggerActions", true);
 WINPREFS
 
     # English: Firefox copies defaults/profile into every new profile, so a
@@ -3780,6 +3936,7 @@ WINTXT
         cat <<EOF > "$WORKSPACE/seafari.nsi"
 Unicode true
 !include "MUI2.nsh"
+!include "LogicLib.nsh"
 Name "Seafari"
 OutFile "$WIN_INSTALLER"
 InstallDir "\$LOCALAPPDATA\\Programs\\Seafari"
@@ -3790,11 +3947,54 @@ SetCompressorDictSize 64
 BrandingText "Seafari - Inled Group"
 ${ICON_DEFINES}
 ${INSTALLER_ART_DEFINES}
+
+; English: A previous install turns this run into an in-place update: pages say
+; "Update", the folder page is skipped and the running browser is closed before
+; any file is overwritten.
+; Español: Una instalación previa convierte esta ejecución en una actualización
+; en el sitio: las páginas dicen "Actualizar", se salta la de carpeta y el
+; navegador abierto se cierra antes de sobrescribir ningún archivo.
+Var IS_UPDATE
+Var INSTALLED_VERSION
+
+Function .onInit
+  ReadRegStr \$INSTALLED_VERSION HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Seafari" "DisplayVersion"
+  ReadRegStr \$0 HKCU "Software\\Seafari" "InstallDir"
+  \${If} \$0 != ""
+  \${AndIf} \${FileExists} "\$0\\seafari.exe"
+    StrCpy \$IS_UPDATE "1"
+    StrCpy \$INSTDIR \$0
+  \${Else}
+    StrCpy \$IS_UPDATE "0"
+  \${EndIf}
+FunctionEnd
+
+Function DirectoryPagePre
+  ; English: Updates always go to the existing folder, so asking for a path
+  ; would only let the user break the install.
+  ; Español: Las actualizaciones van siempre a la carpeta existente, así que
+  ; pedir una ruta solo dejaría romper la instalación.
+  \${If} \$IS_UPDATE == "1"
+    Abort
+  \${EndIf}
+FunctionEnd
+
+Function InstallPageShow
+  \${If} \$IS_UPDATE == "1"
+    !insertmacro MUI_HEADER_TEXT "Updating Seafari" "Closing the running browser and updating Seafari to ${VERSION}."
+  \${Else}
+    !insertmacro MUI_HEADER_TEXT "Installing Seafari" "Setup is installing Seafari ${VERSION} on your computer."
+  \${EndIf}
+FunctionEnd
+
 !define MUI_WELCOMEPAGE_TITLE "Welcome to Seafari"
 !define MUI_WELCOMEPAGE_TEXT "Seafari is a macOS-style browser built on Firefox.$\r$\n$\r$\nIt installs for your user only, so no administrator rights are needed.$\r$\n$\r$\nSeafari will be installed in:$\r$\n%LOCALAPPDATA%\\Programs\\Seafari"
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW WelcomePageShow
 !insertmacro MUI_PAGE_WELCOME
 !define MUI_DIRECTORYPAGE_TEXT_TOP "Setup will install Seafari in the following folder. Click Next to continue."
+!define MUI_PAGE_CUSTOMFUNCTION_PRE DirectoryPagePre
 !insertmacro MUI_PAGE_DIRECTORY
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW InstallPageShow
 !insertmacro MUI_PAGE_INSTFILES
 ; English: Exec cannot start a .vbs directly, so the finish page calls a
 ; function that launches it through wscript.exe.
@@ -3814,6 +4014,25 @@ ${INSTALLER_ART_DEFINES}
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_LANGUAGE "English"
 
+; English: The welcome page is created by nsDialogs, so its title and text are
+; replaced at runtime for an update. Declared after the pages on purpose: that
+; is where MUI2 declares $mui.WelcomePage.*.
+; Español: La página de bienvenida se crea con nsDialogs, así que su título y su
+; texto se cambian en ejecución cuando es una actualización. Se declara después
+; de las páginas a propósito: ahí es donde MUI2 declara $mui.WelcomePage.*.
+Function WelcomePageShow
+  \${If} \$IS_UPDATE == "1"
+    SendMessage \$mui.WelcomePage.Title \${WM_SETTEXT} 0 "STR:Update Seafari"
+    StrCpy \$0 "Seafari"
+    \${If} \$INSTALLED_VERSION != ""
+      StrCpy \$0 "Seafari \$INSTALLED_VERSION"
+    \${EndIf}
+    StrCpy \$1 " is already installed, so Setup will update it to ${VERSION} in place.$\r$\n$\r$\nAny running Seafari window is closed when you click Next, and your profile, settings and tabs are kept.$\r$\n$\r$\nNo administrator rights are needed."
+    StrCpy \$0 "\$0\$1"
+    SendMessage \$mui.WelcomePage.Text \${WM_SETTEXT} 0 "STR:\$0"
+  \${EndIf}
+FunctionEnd
+
 Function LaunchSeafari
   Exec '"\$SYSDIR\\wscript.exe" "\$INSTDIR\\Seafari.vbs"'
 FunctionEnd
@@ -3821,14 +4040,59 @@ FunctionEnd
 Section "Install"
   SectionIn RO
   SetShellVarContext current
+
+  ; English: A running Seafari keeps its own files locked. Close it as soon as
+  ; the user clicks Next; /T is intentionally not used because the installer is
+  ; launched by the browser and would kill itself.
+  ; Español: Un Seafari abierto mantiene bloqueados sus propios archivos. Se
+  ; cierra en cuanto se pulsa Siguiente; no se usa /T a propósito porque el
+  ; instalador lo lanza el navegador y se mataría a sí mismo.
+  nsExec::ExecToLog '"\$SYSDIR\taskkill.exe" /IM seafari.exe /F'
+  Pop \$0
+  Sleep 1500
+
   SetOutPath "\$INSTDIR"
   File /r "$ROOT_DIR/$FIREFOX_DIR/*"
+
+  ; English: Older Seafari builds kept Mozilla's firefox.exe inside this folder,
+  ; and Windows (or Firefox's own pin action) ended up pinning that unpatched
+  ; binary. Drop the leftovers so only seafari.exe remains.
+  ; Español: Builds antiguas de Seafari dejaban el firefox.exe de Mozilla en esta
+  ; carpeta, y Windows (o la acción de anclar de Firefox) acababa anclando ese
+  ; binario sin parchear. Se borran los restos para que solo quede seafari.exe.
+  Delete "\$INSTDIR\\firefox.exe"
+  Delete "\$INSTDIR\\firefox.exe.sig"
+  Delete "\$INSTDIR\\firefox.ico"
 ${RCEDIT_NSIS}
   WriteUninstaller "\$INSTDIR\\Uninstall.exe"
   CreateDirectory "\$SMPROGRAMS\\Seafari"
   CreateShortcut "\$SMPROGRAMS\\Seafari\\Seafari.lnk" "\$INSTDIR\\Seafari.vbs" "" "${WIN_ICON_PATH}" 0
   CreateShortcut "\$SMPROGRAMS\\Seafari\\Reset Seafari.lnk" "\$INSTDIR\\SeafariReset.vbs" "" "${WIN_ICON_PATH}" 0
   CreateShortcut "\$DESKTOP\\Seafari.lnk" "\$INSTDIR\\Seafari.vbs" "" "${WIN_ICON_PATH}" 0
+
+  ; English: Windows blocks the shell "pin to taskbar" verb for installers, so a
+  ; fresh install drops a shortcut in the pinned-taskbar folder instead. It
+  ; points at seafari.exe with Seafari's own profile, so the pin opens Seafari
+  ; (not a stray Firefox) and groups correctly in the taskbar.
+  ; Español: Windows bloquea la acción "anclar a la barra de tareas" para
+  ; instaladores, así que una instalación nueva deja un acceso en la carpeta de
+  ; anclados. Apunta a seafari.exe con el perfil de Seafari, así el anclaje abre
+  ; Seafari (y no un Firefox suelto) y se agrupa bien en la barra.
+  \${If} \$IS_UPDATE != "1"
+    CreateDirectory "\$APPDATA\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar"
+    CreateShortcut "\$APPDATA\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\Seafari.lnk" "\$INSTDIR\\seafari.exe" '--name seafari --profile $\"\$APPDATA\\Seafari$\"' "${WIN_ICON_PATH}" 0
+  \${EndIf}
+
+  ; English: On an update, refresh the theme in the profile that already exists
+  ; so the pinned shortcut behaves like the Seafari.cmd launcher.
+  ; Español: En una actualización, refrescar el tema del perfil que ya existe
+  ; para que el acceso anclado se comporte como el lanzador Seafari.cmd.
+  \${If} \$IS_UPDATE == "1"
+  \${AndIf} \${FileExists} "\$APPDATA\\Seafari\\chrome\\*.*"
+    nsExec::ExecToLog '"\$SYSDIR\robocopy.exe" "\$INSTDIR\seafari-theme" "\$APPDATA\\Seafari\\chrome" /E /NFL /NDL /NJH /NJS /NP /R:1 /W:1'
+    Pop \$0
+    CopyFiles /SILENT "\$INSTDIR\\seafari-prefs.js" "\$APPDATA\\Seafari\\user.js"
+  \${EndIf}
   WriteRegStr HKCU "Software\\Seafari" "InstallDir" "\$INSTDIR"
   WriteRegStr HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Seafari" "DisplayName" "Seafari"
   WriteRegStr HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Seafari" "DisplayVersion" "$VERSION"
@@ -3879,6 +4143,7 @@ SectionEnd
 Section "Uninstall"
   SetShellVarContext current
   Delete "\$DESKTOP\\Seafari.lnk"
+  Delete "\$APPDATA\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\Seafari.lnk"
   RMDir /r "\$SMPROGRAMS\\Seafari"
   RMDir /r "\$INSTDIR"
   DeleteRegKey HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Seafari"
