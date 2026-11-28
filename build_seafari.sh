@@ -741,11 +741,73 @@ try {
     }
   }
 
+  // ---- Window controls visibility (Windows) ------------------------------
+  // English: The new tab page stores a "hideWindowControls" flag in the
+  // extension's storage, for desktop themes that draw their own titlebar (Wac
+  // OS, macOS skins...). Mirror it into an attribute on the browser window so
+  // userChrome.css can hide Seafari's traffic lights.
+  // Español: La página de nueva pestaña guarda un ajuste "hideWindowControls"
+  // en el almacenamiento de la extensión, para temas de escritorio que dibujan
+  // su propia barra de título (Wac OS, skins de macOS...). Se refleja en un
+  // atributo de la ventana para que userChrome.css oculte los semáforos.
+  function applyWindowControlsVisibility(win, hidden) {
+    try {
+      var root = win && win.document && win.document.documentElement;
+      if (!root) return;
+      if (hidden) {
+        // English: setAttribute is idempotent, so polling stays cheap.
+        // Español: setAttribute es idempotente, así el sondeo sale barato.
+        if (!root.hasAttribute("seafari-hide-window-controls")) {
+          root.setAttribute("seafari-hide-window-controls", "true");
+          log("Window controls hidden (desktop theme titlebar)");
+        }
+      } else if (root.hasAttribute("seafari-hide-window-controls")) {
+        root.removeAttribute("seafari-hide-window-controls");
+        log("Window controls shown again");
+      }
+    } catch(e) {}
+  }
+
+  function syncWindowControlsFromExtension(win) {
+    try {
+      var extension = null;
+      try {
+        var { ExtensionParent } = ChromeUtils.importESModule("resource://gre/modules/ExtensionParent.sys.mjs");
+        extension = ExtensionParent.GlobalManager.getExtension("tab-overview@seafari.org");
+      } catch(e) {
+        return;
+      }
+      if (!extension || !extension.backgroundContext) return;
+      var bgWin = extension.backgroundContext.contentWindow;
+      if (!bgWin) return;
+      var bg = bgWin.wrappedJSObject || bgWin;
+      if (typeof bg.seafariHideWindowControls === "undefined") return;
+      applyWindowControlsVisibility(win, !!bg.seafariHideWindowControls);
+    } catch(e) {}
+  }
+
+  function watchWindowControls(win) {
+    if (win._seafariWindowControlsWatched) return;
+    win._seafariWindowControlsWatched = true;
+    // English: The extension background page is the only channel available to
+    // a privileged content page, so poll it briefly; the attribute write only
+    // happens when the value actually changes.
+    // Español: La página de fondo de la extensión es el único canal disponible
+    // para una página de contenido privilegiada, así que se sondea; el atributo
+    // solo se escribe cuando el valor cambia de verdad.
+    try { syncWindowControlsFromExtension(win); } catch(e) {}
+    try {
+      win.setInterval(function() { syncWindowControlsFromExtension(win); }, 700);
+    } catch(e) {}
+  }
+
   function setupUI(window) {
     log("setupUI called for window: " + (window.location ? window.location.href : "no-location"));
     var document = window.document;
     var navBar = document.getElementById("nav-bar-customization-target");
     if (!navBar) return;
+
+    watchWindowControls(window);
 
     function relocateUblockBtn(node) {
       if (!node) return;
@@ -3898,6 +3960,21 @@ WINPREFS
 
   #nav-bar .titlebar-button:hover  { filter: brightness(0.92) !important; }
   #nav-bar .titlebar-button:active { filter: brightness(0.8) !important; }
+
+  /* English: Optional setting (new tab → Customize → Window) for desktop
+   * themes that draw their own titlebar: hide the traffic lights and give the
+   * reserved space back to the toolbar.
+   * Español: Ajuste opcional (nueva pestaña → Personalizar → Ventana) para
+   * temas de escritorio que dibujan su propia barra de título: oculta los
+   * semáforos y devuelve el espacio reservado a la barra de herramientas. */
+  :root[seafari-hide-window-controls] #nav-bar,
+  :root[seafari-hide-window-controls][customtitlebar] #nav-bar {
+    padding-left: 8px !important;
+  }
+
+  :root[seafari-hide-window-controls] #nav-bar > .titlebar-buttonbox-container {
+    display: none !important;
+  }
 
   :root[inFullscreen] #nav-bar {
     padding-left: 8px !important;

@@ -1,6 +1,40 @@
 window.ublockStats = null;
 let tabPreviews = {};
 
+// English: Mirror the new tab "Hide window buttons" setting on this background
+// page so the browser chrome (autoconfig) can read it and hide Seafari's own
+// traffic lights on Windows.
+// Español: Reflejar el ajuste "Ocultar botones de ventana" de la nueva pestaña
+// en esta página de fondo para que el chrome del navegador (autoconfig) lo lea
+// y oculte los semáforos propios de Seafari en Windows.
+window.seafariHideWindowControls = false;
+
+function syncWindowControlsFromState(s) {
+  window.seafariHideWindowControls = !!(s && s.hideWindowControls);
+}
+
+try {
+  browser.storage.local.get("seafari_state").then((result) => {
+    syncWindowControlsFromState(result && result.seafari_state);
+  }).catch(() => {});
+} catch (e) {}
+
+try {
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.seafari_state) {
+      syncWindowControlsFromState(changes.seafari_state.newValue);
+    }
+  });
+} catch (e) {}
+
+try {
+  browser.runtime.onMessage.addListener((message) => {
+    if (message && message.action === "setWindowControls") {
+      window.seafariHideWindowControls = !!message.hidden;
+    }
+  });
+} catch (e) {}
+
 // Capture active tab screenshot
 function captureActiveTab() {
   browser.tabs.query({ active: true, currentWindow: true }).then((tabs) => {

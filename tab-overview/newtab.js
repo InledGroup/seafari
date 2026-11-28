@@ -24,7 +24,12 @@ const state = {
   },
   background: "aurora", 
   customBgData: "",
-  videoBg: ""
+  videoBg: "",
+  // English: Hide Seafari's own traffic lights on Windows (for desktop themes
+  // such as Wac OS that draw their own titlebar).
+  // Español: Ocultar los semáforos propios de Seafari en Windows (para temas de
+  // escritorio como Wac OS que dibujan su propia barra de título).
+  hideWindowControls: false
 };
 
 // Load and save state using browser.storage.local (asynchronous, reliable)
@@ -43,12 +48,14 @@ function loadState() {
         if (s.background !== undefined) state.background = s.background;
         if (s.customBgData !== undefined) state.customBgData = s.customBgData;
         if (s.videoBg !== undefined) state.videoBg = s.videoBg;
+        if (s.hideWindowControls !== undefined) state.hideWindowControls = s.hideWindowControls;
         
         // Sync drawer checkboxes with loaded state
         if (toggleFavsCb) toggleFavsCb.checked = state.toggles.favorites;
         if (toggleHistoryCb) toggleHistoryCb.checked = state.toggles.history;
         if (togglePrivacyCb) togglePrivacyCb.checked = state.toggles.privacy;
         if (toggleReadingCb) toggleReadingCb.checked = state.toggles.reading;
+        if (toggleWindowControlsCb) toggleWindowControlsCb.checked = state.hideWindowControls;
         
         initUI();
       } else {
@@ -77,6 +84,7 @@ function loadStateFromLocalStorage() {
     if (s.background !== undefined) state.background = s.background;
     if (s.customBgData !== undefined) state.customBgData = s.customBgData;
     if (s.videoBg !== undefined) state.videoBg = s.videoBg;
+    if (s.hideWindowControls !== undefined) state.hideWindowControls = s.hideWindowControls;
   } catch(e) {}
   initUI();
 }
@@ -88,7 +96,8 @@ function saveState(key) {
     toggles: state.toggles,
     background: state.background,
     customBgData: state.customBgData,
-    videoBg: state.videoBg
+    videoBg: state.videoBg,
+    hideWindowControls: state.hideWindowControls
   };
   
   // Save synchronously to localStorage
@@ -121,6 +130,7 @@ const toggleFavsCb = document.getElementById("toggle-favorites-cb");
 const toggleHistoryCb = document.getElementById("toggle-history-cb");
 const togglePrivacyCb = document.getElementById("toggle-privacy-cb");
 const toggleReadingCb = document.getElementById("toggle-reading-cb");
+const toggleWindowControlsCb = document.getElementById("toggle-window-controls-cb");
 
 // Drawer Elements
 const customDrawer = document.getElementById("custom-drawer");
@@ -134,6 +144,7 @@ function initUI() {
   toggleHistoryCb.checked = state.toggles.history;
   togglePrivacyCb.checked = state.toggles.privacy;
   toggleReadingCb.checked = state.toggles.reading;
+  if (toggleWindowControlsCb) toggleWindowControlsCb.checked = state.hideWindowControls;
 
   applyTogglesVisibility();
   applyBackground();
@@ -410,6 +421,25 @@ toggleReadingCb.addEventListener("change", (e) => {
   applyTogglesVisibility();
 });
 
+// English: The browser chrome reads this flag from the background page and
+// hides/shows its window buttons accordingly.
+// Español: El chrome del navegador lee este ajuste desde la página de fondo
+// y oculta/muestra sus botones de ventana en consecuencia.
+if (toggleWindowControlsCb) {
+  toggleWindowControlsCb.addEventListener("change", (e) => {
+    state.hideWindowControls = e.target.checked;
+    saveState("windowControls");
+    // English: Tell the background page right away so the chrome does not have
+    // to wait for a storage change event.
+    // Español: Avisar ya a la página de fondo para que el chrome no tenga que
+    // esperar a un evento de cambio de almacenamiento.
+    try {
+      var sent = browser.runtime.sendMessage({ action: "setWindowControls", hidden: state.hideWindowControls });
+      if (sent && sent.catch) sent.catch(function() {});
+    } catch(err) {}
+  });
+}
+
 // Background select click
 document.querySelectorAll(".bg-thumb").forEach(thumb => {
   thumb.addEventListener("click", () => {
@@ -646,6 +676,16 @@ document.addEventListener("error", function(e) {
     }
   }
 }, true); // Important: capture phase
+
+// English: The window buttons setting only makes sense on Windows, where
+// Seafari draws its own traffic lights on the toolbar; Linux uses native ones.
+// Español: El ajuste de botones de ventana solo tiene sentido en Windows, donde
+// Seafari dibuja sus propios semáforos en la barra; Linux usa los nativos.
+(function setupWindowControlsOption() {
+  var SEAFARI_PLATFORM = "__SEAFARI_PLATFORM__";
+  var section = document.getElementById("window-section");
+  if (section && SEAFARI_PLATFORM !== "windows") section.style.display = "none";
+})();
 
 // Initial UI setup — load from extension storage / localStorage immediately (favorites, bg, toggles)
 loadState();
