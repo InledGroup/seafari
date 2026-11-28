@@ -404,6 +404,82 @@ try {
   log("Error in newtab setup: " + e);
 }
 
+// English: Show the "What's new" welcome page once per installed version
+// (first install or after an update). The seen version is stored in the
+// profile prefs, so restarting the browser does not reopen it.
+// Español: Mostrar la página de novedades una sola vez por versión instalada
+// (primera instalación o tras una actualización). La versión vista se guarda
+// en las prefs del perfil, así reiniciar el navegador no la vuelve a abrir.
+try {
+  var welcomePrefs = Components.classes["@mozilla.org/preferences-service;1"]
+                               .getService(Components.interfaces.nsIPrefBranch);
+  var welcomeSeen = "";
+  try { welcomeSeen = welcomePrefs.getCharPref("seafari.welcome.version"); } catch(e) {}
+  if (welcomeSeen !== SEAFARI_VERSION) {
+    var welcomeFile = Components.classes["@mozilla.org/file/directory_service;1"]
+                                .getService(Components.interfaces.nsIProperties)
+                                .get("ProfD", Components.interfaces.nsIFile);
+    welcomeFile.append("chrome");
+    welcomeFile.append("welcome.html");
+    if (welcomeFile.exists()) {
+      var welcomeURI = Components.classes["@mozilla.org/network/io-service;1"]
+                                 .getService(Components.interfaces.nsIIOService)
+                                 .newFileURI(welcomeFile).spec +
+                                 "?v=" + encodeURIComponent(SEAFARI_VERSION);
+      var welcomeOpened = false;
+      var openWelcomeIn = function(win) {
+        if (welcomeOpened || !win || !win.gBrowser) return;
+        welcomeOpened = true;
+        try {
+          win.setTimeout(function() {
+            try {
+              win.gBrowser.addTrustedTab(welcomeURI, {
+                triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal()
+              });
+              welcomePrefs.setCharPref("seafari.welcome.version", SEAFARI_VERSION);
+              log("Welcome page opened for " + SEAFARI_VERSION);
+            } catch(e) {
+              welcomeOpened = false;
+              log("Welcome tab failed: " + e);
+            }
+          }, 1500);
+        } catch(e) { welcomeOpened = false; }
+      };
+      var welcomeObserver = {
+        observe: function(aSubject) {
+          var win = aSubject;
+          if (!win) return;
+          if (win.gBrowser) {
+            openWelcomeIn(win);
+            return;
+          }
+          if (!win.addEventListener) return;
+          win.addEventListener("load", function() {
+            var href = (win.location && win.location.href) || "";
+            if (href === "chrome://browser/content/browser.xhtml") openWelcomeIn(win);
+          }, { once: true });
+        }
+      };
+      var welcomeObsSvc = Components.classes["@mozilla.org/observer-service;1"]
+                                    .getService(Components.interfaces.nsIObserverService);
+      welcomeObsSvc.addObserver(welcomeObserver, "domwindowopened", false);
+      try {
+        var welcomeMediator = Components.classes["@mozilla.org/appshell/window-mediator;1"]
+                                        .getService(Components.interfaces.nsIWindowMediator);
+        var welcomeWins = welcomeMediator.getEnumerator("navigator:browser");
+        while (welcomeWins.hasMoreElements()) {
+          var welcomeWin = welcomeWins.getNext();
+          openWelcomeIn(welcomeWin);
+        }
+      } catch(e) {}
+    } else {
+      log("Welcome page missing at " + welcomeFile.path);
+    }
+  }
+} catch(e) {
+  log("Welcome setup failed: " + e);
+}
+
 try {
   // English: Set default preferences to ensure search engine and suggestions work properly
   // Español: Establecer preferencias predeterminadas para asegurar que el motor de búsqueda y sugerencias funcionen bien
@@ -2811,7 +2887,7 @@ EOF
 echo "Preparing Theme Folder..."
 THEME_DIR="$FIREFOX_DIR/seafari-theme"
 mkdir -p "$THEME_DIR"
-cp -r MacTahoe userChrome.css userContent.css customChrome.css newtab.html "$THEME_DIR/"
+cp -r MacTahoe userChrome.css userContent.css customChrome.css newtab.html welcome.html "$THEME_DIR/"
 cp "seafari.png" "$THEME_DIR/seafari.png"
 
 # English: Bake the build target into the new tab pages. The Safari user-agent
