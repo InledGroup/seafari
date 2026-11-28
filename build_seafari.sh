@@ -1065,7 +1065,8 @@ try {
         if (btn) {
           btn.hidden = false;
           btn.setAttribute("seafari-tor-state", state);
-          btn.setAttribute("checked", state === "on" ? "true" : "false");
+          if (state === "on") btn.setAttribute("checked", "true");
+          else btn.removeAttribute("checked");
           btn.setAttribute("title", title);
           btn.setAttribute("tooltiptext", title);
         }

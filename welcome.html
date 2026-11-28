@@ -306,11 +306,11 @@
       <section class="card wide">
         <h2>What’s new</h2>
         <ul class="news">
-          <li>This welcome page: Seafari now greets you once per version with what changed.</li>
-          <li>A real <strong>download progress bar</strong> for updates — percentage, size and speed. Closing the update popup no longer cancels the download, and reopening it shows the real progress.</li>
-          <li><strong>In-place updates</strong> on Windows: when Seafari is already installed, the installer says “Update Seafari” and quits the running browser before touching any file.</li>
-          <li>Windows installs now pin <strong>Seafari</strong> to the taskbar instead of a stray Firefox, and leftover Firefox entries no longer ask to be the default browser.</li>
-          <li>The welcome page now opens reliably after the browser has finished restoring your session.</li>
+          <li><strong>Tor mode</strong>: the onion button in the extensions pill now routes Seafari through the Tor network, with a progress banner while it connects and a green icon once the circuit is ready.</li>
+          <li><strong>Hide the window buttons</strong>: on Windows, open Settings → Customize Page → Window to hide the close, minimize and maximize buttons for a cleaner macOS-style titlebar.</li>
+          <li>Seafari now keeps its own <strong>taskbar identity</strong> when pinned, so Windows shows Seafari instead of a stray Firefox.</li>
+          <li>Fresh <strong>Tor, Apple and Tux icons</strong> in the toolbar, taken from the official Simple Icons set.</li>
+          <li>Updates keep their <strong>download progress bar</strong> (percentage, size and speed), and Windows updates run in place after closing the old browser.</li>
         </ul>
       </section>
 
@@ -331,6 +331,16 @@
           <li>Look at the <strong>left side of the address bar</strong>: the uBlock shield sits where the tracking-protection icon used to be.</li>
           <li>Click it to block or allow elements on this site, or to open the dashboard.</li>
           <li>From the dashboard you can add filter lists, whitelist a site, or see what was blocked.</li>
+        </ol>
+      </section>
+
+      <section class="card">
+        <h2>Browsing with Tor</h2>
+        <p>For censored networks or a connection that should leave your provider blind to the destination.</p>
+        <ol class="steps">
+          <li>Click the <strong>onion button</strong> in the extensions pill, to the right of the address bar. The first time, Seafari explains what changes before starting.</li>
+          <li>Wait for the banner to finish bootstrapping. The onion turns <strong>green</strong> only when traffic is actually going through Tor.</li>
+          <li>Click it again to leave Tor mode. Seafari restores your original proxy and DNS settings and stops the Tor daemon.</li>
         </ol>
       </section>
 

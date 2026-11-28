@@ -474,15 +474,31 @@ toolbarspring,
 #seafari-tor-button .toolbarbutton-icon,
 #seafari-tor-button image {
     list-style-image: url("icons/tor.svg") !important;
-    opacity: 0.85 !important;
 }
 
-#seafari-tor-button[seafari-tor-state="connecting"] image {
+/* English: Light onion when Tor is off, green once traffic goes through Tor. */
+/* Español: Cebolla clara con Tor apagado, verde cuando el tráfico va por Tor. */
+#nav-bar #seafari-tor-button image {
+    opacity: 0.75 !important;
+    filter: brightness(0) invert(1) !important;
+    transition: filter 150ms ease-out, opacity 150ms ease-out !important;
+}
+
+#nav-bar #seafari-tor-button[seafari-tor-state="connecting"] image {
     opacity: 0.5 !important;
+    filter: brightness(0) invert(1) !important;
 }
 
-#seafari-tor-button[checked="true"] image {
+#nav-bar #seafari-tor-button[seafari-tor-state="on"] image,
+#nav-bar #seafari-tor-button[checked="true"] image {
     opacity: 1 !important;
+    filter: invert(64%) sepia(57%) saturate(481%) hue-rotate(83deg) brightness(95%) contrast(87%) !important;
+}
+
+/* An old "checked=false" attribute must not paint the active background. */
+#nav-bar hbox[seafari-pill] #seafari-tor-button[checked="false"] {
+    background: transparent !important;
+    box-shadow: none !important;
 }
 
 #seafari-tor-button .toolbarbutton-text {
