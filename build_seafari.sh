@@ -270,6 +270,7 @@ cat <<EOF > "$DIST_DIR/policies.json"
   "policies": {
     "AppUpdateURL": "https://apt.inled.es",
     "DisableAppUpdate": true,
+    "DisableDefaultBrowserAgent": true,
     "SearchEngines": {
       "Default": "Google"
     },
@@ -3676,6 +3677,17 @@ if [ "$TARGET_OS" == "windows" ]; then
     mv "$FIREFOX_DIR/firefox.exe" "$FIREFOX_DIR/seafari.exe"
     rm -f "$FIREFOX_DIR/firefox.exe.sig"
 
+    # English: Remove the two Firefox leftovers that keep nagging after install:
+    # the Start-menu tile manifest (keyed to firefox.exe, already renamed) and the
+    # default-browser agent, which prompts to pin/restore "Firefox" and points at
+    # Mozilla's identity. Seafari doesn't need either.
+    # Español: Quitar los dos restos de Firefox que siguen dando la lata tras
+    # instalar: el manifiesto del mosaico del menú Inicio (ligado a firefox.exe,
+    # ya renombrado) y el agente de navegador predeterminado, que pide anclar o
+    # restaurar "Firefox" y apunta a la identidad de Mozilla. Seafari no usa ninguno.
+    rm -f "$FIREFOX_DIR/firefox.VisualElementsManifest.xml"
+    rm -f "$FIREFOX_DIR/default-browser-agent.exe"
+
     # English: Keep the stock "set as default browser" prompt off: on Windows it
     # opens a small extra window with unthemed Firefox chrome on launch. Seafari
     # is still registered as a browser, the user can pick it in Windows Settings.
@@ -4063,6 +4075,8 @@ Section "Install"
   Delete "\$INSTDIR\\firefox.exe"
   Delete "\$INSTDIR\\firefox.exe.sig"
   Delete "\$INSTDIR\\firefox.ico"
+  Delete "\$INSTDIR\\firefox.VisualElementsManifest.xml"
+  Delete "\$INSTDIR\\default-browser-agent.exe"
 ${RCEDIT_NSIS}
   WriteUninstaller "\$INSTDIR\\Uninstall.exe"
   CreateDirectory "\$SMPROGRAMS\\Seafari"
@@ -4083,12 +4097,11 @@ ${RCEDIT_NSIS}
     CreateShortcut "\$APPDATA\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\Seafari.lnk" "\$INSTDIR\\seafari.exe" '--name seafari --profile $\"\$APPDATA\\Seafari$\"' "${WIN_ICON_PATH}" 0
   \${EndIf}
 
-  ; English: On an update, refresh the theme in the profile that already exists
-  ; so the pinned shortcut behaves like the Seafari.cmd launcher.
-  ; Español: En una actualización, refrescar el tema del perfil que ya existe
-  ; para que el acceso anclado se comporte como el lanzador Seafari.cmd.
-  \${If} \$IS_UPDATE == "1"
-  \${AndIf} \${FileExists} "\$APPDATA\\Seafari\\chrome\\*.*"
+  ; English: Refresh the theme in a profile that already exists, so the pinned
+  ; shortcut (which runs seafari.exe directly) behaves like Seafari.cmd.
+  ; Español: Refrescar el tema en un perfil que ya existe, para que el acceso
+  ; anclado (que ejecuta seafari.exe directamente) se comporte como Seafari.cmd.
+  \${If} \${FileExists} "\$APPDATA\\Seafari\\chrome\\*.*"
     nsExec::ExecToLog '"\$SYSDIR\robocopy.exe" "\$INSTDIR\seafari-theme" "\$APPDATA\\Seafari\\chrome" /E /NFL /NDL /NJH /NJS /NP /R:1 /W:1'
     Pop \$0
     CopyFiles /SILENT "\$INSTDIR\\seafari-prefs.js" "\$APPDATA\\Seafari\\user.js"
