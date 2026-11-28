@@ -2001,42 +2001,99 @@ try {
     } catch(e) { log("scheduleUpdateCheck error: " + e); }
   }
 
-  // English: One GitHub lookup shared by the startup notice and About.
-  // Español: Una sola consulta a GitHub compartida por el aviso y Acerca de.
-  function fetchUpdateInfo(win, callback) {
+  // English: GitHub lookup for both the startup notice and About. It runs on the
+  // privileged network stack (NetUtil + system principal) instead of the window's
+  // XHR/fetch: on Windows those came back empty or blocked by the chrome page's
+  // CSP, which is why the check and the download failed there.
+  // Español: Consulta a GitHub para el aviso del arranque y Acerca de. Usa la
+  // pila de red privilegiada (NetUtil + principal de sistema) en vez del XHR/fetch
+  // de la ventana: en Windows volvían vacíos o bloqueados por la CSP de chrome,
+  // que es por lo que fallaban el chequeo y la descarga.
+  function seafariNetUtil() {
+    return ChromeUtils.importESModule("resource://gre/modules/NetUtil.sys.mjs").NetUtil;
+  }
+
+  function fetchUpdateInfoFromReleasePage(callback) {
+    // English: Fallback: /releases/latest redirects to /releases/tag/vX.Y.Z.
+    // The installer name is deterministic, so no API response is needed.
+    // Español: Reserva: /releases/latest redirige a /releases/tag/vX.Y.Z.
+    // El nombre del instalador es fijo, así que no hace falta la API.
     try {
-      var xhr = new win.XMLHttpRequest();
-      xhr.open("GET", UPDATE_API, true);
-      xhr.setRequestHeader("Accept", "application/vnd.github+json");
-      xhr.timeout = 15000;
-      xhr.onload = function() {
+      var NetUtil = seafariNetUtil();
+      var channel = NetUtil.newChannel({
+        uri: Services.io.newURI("https://github.com/InledGroup/seafari/releases/latest"),
+        loadUsingSystemPrincipal: true
+      });
+      var seenUrl = "";
+      channel.asyncOpen({
+        onStartRequest: function(req) {
+          try { seenUrl = req.QueryInterface(Components.interfaces.nsIHttpChannel).URI.spec; } catch(e) {}
+          try { req.cancel(Components.results.NS_BINDING_ABORTED); } catch(e) {}
+        },
+        onDataAvailable: function() {},
+        onStopRequest: function() {
+          try {
+            var m = seenUrl.match(/\/releases\/tag\/v?([0-9][^\/?#]*)/);
+            if (!m) { log("Update fallback: no tag in " + seenUrl); callback(null); return; }
+            var version = decodeURIComponent(m[1]);
+            log("Update fallback found " + version);
+            callback({
+              version: version,
+              assetUrl: "https://github.com/InledGroup/seafari/releases/download/v" + version +
+                        "/Seafari-" + version + "-windows-x64-setup.exe"
+            });
+          } catch(e) { log("Update fallback error: " + e); callback(null); }
+        }
+      }, null);
+    } catch(e) {
+      log("Update fallback setup error: " + e);
+      callback(null);
+    }
+  }
+
+  function fetchUpdateInfo(win, callback) {
+    var finished = false;
+    function done(info) {
+      if (finished) return;
+      finished = true;
+      try { callback(info); } catch(e) { log("fetchUpdateInfo callback error: " + e); }
+    }
+    function fallback() { fetchUpdateInfoFromReleasePage(done); }
+    try {
+      var NetUtil = seafariNetUtil();
+      NetUtil.asyncFetch({
+        uri: Services.io.newURI(UPDATE_API),
+        loadUsingSystemPrincipal: true
+      }, function(stream, status) {
         try {
-          if (xhr.status !== 200) {
-            log("Update check HTTP " + xhr.status);
-            callback(null);
+          if (!Components.isSuccessCode(status)) {
+            log("Update API fetch failed: 0x" + status.toString(16));
+            fallback();
             return;
           }
-          var release = JSON.parse(xhr.responseText);
+          var text = NetUtil.readInputStreamToString(stream, stream.available(), { charset: "UTF-8" });
+          var release = JSON.parse(text);
           var latest = String(release.tag_name || release.name || "").replace(/^v/i, "");
-          if (!latest) { callback(null); return; }
+          if (!latest) { log("Update API: no tag"); fallback(); return; }
           var assetUrl = "";
           var assets = release.assets || [];
           for (var i = 0; i < assets.length; i++) {
             var n = assets[i].name || "";
             if (/windows.*setup\.exe$/i.test(n)) { assetUrl = assets[i].browser_download_url; break; }
           }
-          if (!assetUrl) assetUrl = release.html_url || "https://github.com/InledGroup/seafari/releases/latest";
-          callback({ version: latest, assetUrl: assetUrl });
+          if (!assetUrl) {
+            assetUrl = "https://github.com/InledGroup/seafari/releases/download/v" + latest +
+                       "/Seafari-" + latest + "-windows-x64-setup.exe";
+          }
+          done({ version: latest, assetUrl: assetUrl });
         } catch(e) {
           log("fetchUpdateInfo parse error: " + e);
-          callback(null);
+          fallback();
         }
-      };
-      xhr.onerror = function() { log("Update check network error"); callback(null); };
-      xhr.send();
+      });
     } catch(e) {
       log("fetchUpdateInfo error: " + e);
-      callback(null);
+      fallback();
     }
   }
 
@@ -2128,27 +2185,49 @@ try {
   }
 
   function downloadSeafariUpdate(win, url, version) {
-    // English: Download the new installer to %TEMP%, run it and quit Seafari so
-    // the setup can replace the locked files.
-    // Español: Descarga el instalador nuevo en %TEMP%, lo ejecuta y cierra
-    // Seafari para que el setup pueda reemplazar los archivos bloqueados.
+    // English: Stream the installer to %TEMP% on the privileged network stack,
+    // then run it and quit so the setup can replace the locked files. The old
+    // fetch+arrayBuffer path buffered ~120 MB in chrome and failed on Windows.
+    // Español: Descarga el instalador a %TEMP% en streaming con la pila
+    // privilegiada, lo ejecuta y cierra para que el setup reemplace los archivos
+    // bloqueados. El fetch+arrayBuffer anterior cargaba ~120 MB y fallaba en Windows.
     return new win.Promise(function(resolve, reject) {
       try {
-        var IOUtils = ChromeUtils.importESModule("resource://gre/modules/IOUtils.sys.mjs").IOUtils;
+        var NetUtil = seafariNetUtil();
         var tmp = Services.dirsvc.get("TmpD", Components.interfaces.nsIFile);
         var dest = tmp.clone();
         dest.append("Seafari-" + version + "-windows-x64-setup.exe");
-        var destPath = dest.path;
 
-        win.fetch(url, { redirect: "follow" }).then(function(response) {
-          if (!response.ok) throw new Error("HTTP " + response.status);
-          return response.arrayBuffer();
-        }).then(function(buffer) {
-          return IOUtils.write(destPath, new Uint8Array(buffer));
-        }).then(function() {
-          launchSeafariInstaller(dest);
-          resolve();
-        }).catch(reject);
+        var out = Components.classes["@mozilla.org/network/file-output-stream;1"]
+                            .createInstance(Components.interfaces.nsIFileOutputStream);
+        // WRONLY | CREATE_FILE | TRUNCATE
+        out.init(dest, 0x02 | 0x08 | 0x20, 0o644, 0);
+
+        var writeFailed = false;
+        var channel = NetUtil.newChannel({ uri: Services.io.newURI(url), loadUsingSystemPrincipal: true });
+        channel.asyncOpen({
+          onStartRequest: function() {},
+          onDataAvailable: function(req, stream, offset, count) {
+            try { out.writeFrom(stream, count); }
+            catch(e) { writeFailed = true; log("Update download write error: " + e); }
+          },
+          onStopRequest: function(req, status) {
+            try { out.close(); } catch(e) {}
+            try {
+              if (writeFailed || !Components.isSuccessCode(status)) {
+                reject(new Error("download status 0x" + status.toString(16)));
+                return;
+              }
+              if (!dest.exists() || dest.fileSize < 20 * 1024 * 1024) {
+                reject(new Error("incomplete installer (" + (dest.exists() ? dest.fileSize : 0) + " bytes)"));
+                return;
+              }
+              log("Update downloaded: " + dest.path + " (" + dest.fileSize + " bytes)");
+              launchSeafariInstaller(dest);
+              resolve();
+            } catch(e) { reject(e); }
+          }
+        }, null);
       } catch(e) { reject(e); }
     });
   }
@@ -3267,9 +3346,13 @@ if [ "$TARGET_OS" == "windows" ]; then
     mv "$FIREFOX_DIR/firefox.exe" "$FIREFOX_DIR/seafari.exe"
     rm -f "$FIREFOX_DIR/firefox.exe.sig"
 
-    # English: Let Firefox offer itself as the default browser on Windows (its
-    # button talks to Windows Settings the right way). Linux keeps it disabled.
-    sed -i 's/"browser.shell.checkDefaultBrowser": false/"browser.shell.checkDefaultBrowser": true/' "$DIST_DIR/policies.json"
+    # English: Keep the stock "set as default browser" prompt off: on Windows it
+    # opens a small extra window with unthemed Firefox chrome on launch. Seafari
+    # is still registered as a browser, the user can pick it in Windows Settings.
+    # Español: Mantener apagado el aviso de "navegador predeterminado": en Windows
+    # abre una ventana pequeña con el chrome de Firefox sin tema al arrancar.
+    # Seafari sigue registrado como navegador, se elige desde Ajustes de Windows.
+    sed -i 's/"browser.shell.checkDefaultBrowser": true/"browser.shell.checkDefaultBrowser": false/' "$DIST_DIR/policies.json"
 
     # English: Same preference defaults the Linux wrapper writes. Firefox only
     # reads user.js at startup, so it must contain everything: a partial file
@@ -3288,8 +3371,17 @@ user_pref("browser.search.order.1", "Google");
 user_pref("browser.fixup.alternate.enabled", false);
 user_pref("browser.urlbar.dnsResolveSingleWordsAfterSearch", 0);
 user_pref("browser.startup.page", 1);
+user_pref("browser.startup.homepage", "about:newtab");
 user_pref("browser.startup.homepage_override.mstone", "ignore");
 user_pref("browser.tabs.inTitlebar", 1);
+// English: No first-run onboarding or default-browser prompt on Windows: both
+// open small windows with stock Firefox chrome before the theme is applied.
+// Español: Sin onboarding de primer arranque ni aviso de navegador predeterminado:
+// ambos abren ventanas pequeñas con el chrome de Firefox sin el tema.
+user_pref("browser.aboutwelcome.enabled", false);
+user_pref("browser.aboutwelcome.experimentsGate.enabled", false);
+user_pref("browser.shell.checkDefaultBrowser", false);
+user_pref("browser.startup.windowsLaunchOnLogin", false);
 WINPREFS
 
     # English: Firefox copies defaults/profile into every new profile, so a
