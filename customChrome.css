@@ -1154,4 +1154,90 @@ moz-page-nav-button a:hover {
     border-color: transparent !important;
 }
 
+/* ======================================================================
+   Notification bars (Tor status, restore notice, and so on).
+   English: Never fix their height: Waterfox draws them with a message bar
+   whose own padding and wrapped text need room, and a fixed height cuts them.
+   Español: Nunca fijar su alto: Waterfox las dibuja con una barra de mensaje
+   cuyo relleno y texto en varias líneas necesitan espacio; un alto fijo las corta.
+   ====================================================================== */
+notification,
+notification-message,
+.notificationbox-stack > notification {
+    height: auto !important;
+    min-height: 32px !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border-radius: 0 !important;
+}
 
+/* English: Do not force the margins: closing a bar slides it away with a
+   negative margin-top and removes it when that transition ends. A forced
+   margin kept the closed bar in place, an empty strip.
+   Español: No forzar los márgenes: al cerrar, la barra se desliza con un
+   margin-top negativo y se elimina al acabar esa transición. Un margen forzado
+   dejaba la barra cerrada en su sitio, una franja vacía. */
+
+notification .messageText,
+notification-message .messageText {
+    white-space: normal !important;
+    overflow: visible !important;
+    line-height: 1.35 !important;
+}
+
+
+/* English: The hover glow must follow each button's own shape. Capsule
+   buttons are flat inside their group, so they get an inner edge only.
+   Rectangle buttons inside pills keep a rounded highlight.
+   Español: El halo al pasar el ratón debe seguir la forma de cada botón. Los
+   botones de cápsula son planos dentro del grupo, así que solo llevan borde
+   interior. Los botones dentro de una píldora mantienen un resalte redondeado. */
+#nav-bar toolbarbutton#back-button:hover:not(#hack),
+#nav-bar toolbarbutton#forward-button:hover:not(#hack),
+#nav-bar toolbarbutton[seafari-capsule-left]:hover:not(#hack),
+#nav-bar toolbarbutton[seafari-capsule-mid]:hover:not(#hack),
+#nav-bar toolbarbutton[seafari-capsule-right]:hover:not(#hack) {
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--toolbar-color, currentColor) 12%, transparent) !important;
+}
+
+#nav-bar hbox[seafari-pill] toolbarbutton:not(#urlbar-zoom-button):not(.titlebar-button):not(.close-button):hover {
+    box-shadow: none !important;
+    background: color-mix(in srgb, var(--toolbar-color, currentColor) 14%, transparent) !important;
+    border-radius: 999px !important;
+}
+
+#nav-bar hbox[seafari-pill] #urlbar toolbarbutton:hover {
+    border-radius: 999px !important;
+    box-shadow: none !important;
+}
+
+/* English: The profile avatar keeps the colours chosen in Waterfox. The rules
+   above turn every toolbar icon white, so this one undoes that for the avatar.
+   Español: El avatar del perfil conserva los colores elegidos en Waterfox. Las
+   reglas de arriba vuelven blancos todos los iconos de la barra; esta lo deshace. */
+:root:root #nav-bar #seafari-profile-button,
+:root:root #nav-bar #seafari-profile-button * {
+    fill: initial !important;
+    stroke: initial !important;
+}
+
+:root:root #nav-bar #seafari-profile-button .toolbarbutton-icon {
+    -moz-context-properties: fill, stroke !important;
+    fill: var(--seafari-profile-bg, #3a3a3c) !important;
+    stroke: var(--seafari-profile-fg, #ffffff) !important;
+    filter: none !important;
+    opacity: 1 !important;
+    width: 26px !important;
+    height: 26px !important;
+    min-width: 26px !important;
+    min-height: 26px !important;
+    max-width: 26px !important;
+    max-height: 26px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+}
+
+:root:root #nav-bar #seafari-profile-button {
+    padding: 0 4px !important;
+}

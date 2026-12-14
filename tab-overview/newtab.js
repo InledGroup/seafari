@@ -20,7 +20,8 @@ const state = {
     favorites: true,
     history: true,
     privacy: true,
-    reading: true
+    reading: true,
+    news: true
   },
   background: "aurora", 
   customBgData: "",
@@ -124,12 +125,14 @@ const secFavorites = document.getElementById("section-favorites");
 const secHistory = document.getElementById("section-history");
 const secPrivacy = document.getElementById("section-privacy");
 const secReading = document.getElementById("section-reading");
+const secNews = document.getElementById("section-news");
 
 // Drawer Toggles
 const toggleFavsCb = document.getElementById("toggle-favorites-cb");
 const toggleHistoryCb = document.getElementById("toggle-history-cb");
 const togglePrivacyCb = document.getElementById("toggle-privacy-cb");
 const toggleReadingCb = document.getElementById("toggle-reading-cb");
+const toggleNewsCb = document.getElementById("toggle-news-cb");
 const toggleWindowControlsCb = document.getElementById("toggle-window-controls-cb");
 
 // Drawer Elements
@@ -144,6 +147,7 @@ function initUI() {
   toggleHistoryCb.checked = state.toggles.history;
   togglePrivacyCb.checked = state.toggles.privacy;
   toggleReadingCb.checked = state.toggles.reading;
+  if (toggleNewsCb) toggleNewsCb.checked = state.toggles.news !== false;
   if (toggleWindowControlsCb) toggleWindowControlsCb.checked = state.hideWindowControls;
 
   applyTogglesVisibility();
@@ -151,6 +155,9 @@ function initUI() {
   renderFavorites();
   renderHistory();
   renderReadingList();
+  setupNewsSettings();
+  setupWallpaperSettings();
+  renderNews();
 }
 
 function applyTogglesVisibility() {
@@ -165,6 +172,9 @@ function applyTogglesVisibility() {
 
   if (state.toggles.reading) secReading.classList.remove("hidden");
   else secReading.classList.add("hidden");
+
+  if (state.toggles.news !== false) secNews.classList.remove("hidden");
+  else secNews.classList.add("hidden");
 }
 
 function applyBackground() {
@@ -209,6 +219,8 @@ function applyBackground() {
   } else {
     body.classList.add(`bg-${state.background}`);
   }
+
+  applyWallpaper();
 
   // Handle text colors and theme-color meta based on background
   var themeMeta = document.getElementById("theme-color-meta");
@@ -378,6 +390,397 @@ function renderReadingList() {
       renderReadingList();
     });
   });
+
+
+}
+
+// ─── News ──────────────────────────────────────────────────────
+// English: The News section is an infinite feed with cover images. It reads the
+// feeds the user subscribed to in Waterfox's own Feeds reader; Seafari adds none.
+// The browser chrome sends the list; the drawer can hide a feed from this page.
+// Español: La sección Noticias es un feed infinito con portada. Lee los feeds a
+// los que el usuario se suscribió en el lector de Feeds de Waterfox; Seafari no
+// añade ninguno. El chrome del navegador envía la lista; el panel puede ocultar
+// un feed de esta página.
+var NEWS_BATCH = 12;
+var NEWS_KEY = "seafari.news.v2";
+var newsUserFeeds = [];
+var newsState = null;
+
+function newsSettings() {
+  try {
+    var saved = JSON.parse(localStorage.getItem(NEWS_KEY) || "null");
+    if (saved && Array.isArray(saved.disabled)) return { disabled: saved.disabled };
+  } catch (e) {}
+  return { disabled: [] };
+}
+
+function saveNewsSettings(settings) {
+  try { localStorage.setItem(NEWS_KEY, JSON.stringify(settings)); } catch (e) {}
+}
+
+function newsAllSources() {
+  return newsUserFeeds.map(function (f) { return { id: f.url, name: f.title || f.url, url: f.url }; });
+}
+
+function newsActiveSources(settings) {
+  return newsAllSources().filter(function (src) { return settings.disabled.indexOf(src.id) === -1; });
+}
+
+function setNewsFeeds(list) {
+  if (!Array.isArray(list)) return;
+  var clean = list.filter(function (f) { return f && /^https?:\/\//i.test(f.url || ""); });
+  var same = JSON.stringify(clean) === JSON.stringify(newsUserFeeds);
+  newsUserFeeds = clean;
+  if (!same) { setupNewsSettings(); renderNews(); }
+}
+
+function loadNewsFeeds() {
+  try {
+    browser.runtime.sendMessage({ type: "seafari-feeds" }).then(function (list) {
+      setNewsFeeds(list || []);
+    }).catch(function () {});
+  } catch (e) {}
+}
+
+function newsEscape(text) {
+  return String(text).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+
+function newsSafeURL(url) {
+  return /^https?:\/\//i.test(url || "") ? url : "";
+}
+
+function newsCover(node) {
+  var found = "";
+  var tags = ["media:content", "media:thumbnail"];
+  for (var i = 0; i < tags.length && !found; i++) {
+    var list = node.getElementsByTagName(tags[i]);
+    for (var j = 0; j < list.length && !found; j++) {
+      var type = (list[j].getAttribute("type") || "").toLowerCase();
+      var medium = (list[j].getAttribute("medium") || "").toLowerCase();
+      if (type.indexOf("video") === 0 || medium === "video") continue;
+      found = list[j].getAttribute("url") || "";
+    }
+  }
+  if (!found) {
+    var enclosures = node.getElementsByTagName("enclosure");
+    for (var k = 0; k < enclosures.length && !found; k++) {
+      var etype = (enclosures[k].getAttribute("type") || "").toLowerCase();
+      if (etype.indexOf("image") === 0) found = enclosures[k].getAttribute("url") || "";
+    }
+  }
+  if (!found) {
+    var html = ((node.querySelector("description") || {}).textContent || "") +
+               ((node.getElementsByTagName("content:encoded")[0] || {}).textContent || "");
+    var match = html.match(/<img[^>]+src=["']([^"']+)["']/i);
+    if (match) found = match[1];
+  }
+  return newsSafeURL(found);
+}
+
+function parseNewsFeed(xml, sourceName, loc) {
+  var doc = new DOMParser().parseFromString(xml, "text/xml");
+  return Array.from(doc.querySelectorAll("item, entry")).map(function (node) {
+    var title = ((node.querySelector("title") || {}).textContent || "").trim();
+    var link = "";
+    var linkNode = node.querySelector("link");
+    if (linkNode) {
+      // English: RSS keeps the address as text, Atom as an href attribute.
+      // Español: RSS guarda la dirección como texto, Atom en el atributo href.
+      link = (linkNode.getAttribute("href") || linkNode.textContent || "").trim();
+      if (node.tagName === "entry") {
+        var alt = Array.from(node.querySelectorAll("link")).find(function (l) {
+          return !l.getAttribute("rel") || l.getAttribute("rel") === "alternate";
+        });
+        if (alt) link = (alt.getAttribute("href") || "").trim();
+      }
+    }
+    var sourceNode = node.querySelector("source");
+    var source = (sourceNode && sourceNode.textContent) || sourceName;
+    var host = "";
+    try { host = new URL(sourceNode && sourceNode.getAttribute("url") ? sourceNode.getAttribute("url") : link).hostname; } catch (e) {}
+    var pubDate = ((node.querySelector("pubDate") || node.querySelector("published") || node.querySelector("updated") || {}).textContent) || "";
+    var date = "";
+    try { date = pubDate ? new Date(pubDate).toLocaleDateString(loc) : ""; } catch (e) {}
+    return {
+      title: title,
+      url: newsSafeURL(link),
+      source: source,
+      date: date,
+      cover: newsCover(node),
+      icon: host ? "https://www.google.com/s2/favicons?sz=32&domain=" + encodeURIComponent(host) : ""
+    };
+  }).filter(function (item) { return item.title && item.url; });
+}
+
+function paintNews(container, items) {
+  items.forEach(function (item) {
+    var card = document.createElement("div");
+    card.className = "read-card-wrapper news-card";
+    card.innerHTML = `
+      <a class="read-card" href="${newsEscape(item.url)}" target="_blank" rel="noreferrer">
+        ${item.cover ? `<img class="news-cover" loading="lazy" referrerpolicy="no-referrer" src="${newsEscape(item.cover)}">` : ""}
+        <div class="read-card-header">
+          ${item.icon ? `<div class="read-icon-wrapper"><img class="read-card-icon" src="${newsEscape(item.icon)}"></div>` : ""}
+          <div class="read-info">
+            <span class="read-title">${newsEscape(item.title)}</span>
+            <span class="read-domain">${newsEscape(item.source)}${item.date ? " · " + newsEscape(item.date) : ""}</span>
+          </div>
+        </div>
+      </a>
+    `;
+    var cover = card.querySelector(".news-cover");
+    if (cover) cover.addEventListener("error", function () { cover.classList.add("broken"); });
+    container.appendChild(card);
+  });
+}
+
+// English: Read the next feed of every chosen source and weave the results, so
+// the page mixes sources. Resolves false when no feed is left.
+// Español: Leer el siguiente feed de cada fuente elegida y entrelazar los
+// resultados, para que la página mezcle fuentes. Devuelve false si no quedan.
+function newsLoadNextRound(st) {
+  var round = st.round++;
+  if (round > 0 || !st.sources.length) return Promise.resolve(false);
+  return Promise.all(st.sources.map(function (src) {
+    return fetch(src.url)
+      .then(function (response) { return response.text(); })
+      .then(function (xml) { return parseNewsFeed(xml, src.name, st.locale); })
+      .catch(function () { return []; });
+  })).then(function (lists) {
+    var longest = Math.max.apply(null, lists.map(function (l) { return l.length; }).concat([0]));
+    for (var i = 0; i < longest; i++) {
+      lists.forEach(function (list) {
+        var item = list[i];
+        if (item && !st.seen[item.url]) { st.seen[item.url] = true; st.buffer.push(item); }
+      });
+    }
+    return true;
+  });
+}
+
+function newsShowMore(st) {
+  if (st.loading || st.stopped) return;
+  st.loading = true;
+  var finish = function () {
+    if (st.stopped) { st.loading = false; return; }
+    paintNews(st.container, st.buffer.splice(0, NEWS_BATCH));
+    st.loading = false;
+    if (!st.buffer.length && st.exhausted) {
+      st.sentinel.style.display = "none";
+    } else if (st.sentinelVisible) {
+      // English: The sentinel may still be on screen after a short batch.
+      // Español: El centinela puede seguir visible tras un lote corto.
+      setTimeout(function () { newsShowMore(st); }, 150);
+    }
+  };
+  var fill = function () {
+    if (st.buffer.length >= NEWS_BATCH || st.exhausted) return finish();
+    newsLoadNextRound(st).then(function (more) {
+      if (!more) st.exhausted = true;
+      fill();
+    });
+  };
+  fill();
+}
+
+function stopNews() {
+  if (!newsState) return;
+  newsState.stopped = true;
+  try { newsState.observer.disconnect(); } catch (e) {}
+  try { newsState.sentinel.remove(); } catch (e) {}
+  newsState = null;
+}
+
+function renderNews() {
+  stopNews();
+  var container = document.getElementById("news-container");
+  var section = document.getElementById("section-news");
+  if (!container || !section) return;
+  container.innerHTML = "";
+  if (state.toggles.news === false) return;
+
+  var settings = newsSettings();
+  var sentinel = document.createElement("div");
+  sentinel.className = "news-sentinel";
+  sentinel.style.cssText = "text-align:center;padding:18px 0 28px;font-size:13px;opacity:0.6;";
+  sentinel.textContent = "Loading more…";
+  section.appendChild(sentinel);
+
+  var st = {
+    sources: newsActiveSources(settings),
+    locale: (navigator.language || "en-US"),
+    container: container,
+    sentinel: sentinel,
+    round: 0,
+    buffer: [],
+    seen: {},
+    loading: false,
+    exhausted: false,
+    stopped: false,
+    sentinelVisible: false,
+    observer: null
+  };
+  newsState = st;
+  if (!st.sources.length) {
+    sentinel.style.display = "none";
+    // English: Say why the section is empty instead of leaving a bare title.
+    // Español: Decir por qué la sección está vacía en vez de dejar solo el título.
+    var hint = document.createElement("div");
+    hint.className = "news-empty";
+    hint.style.cssText = "padding:6px 2px 18px;font-size:14px;opacity:0.75;";
+    hint.textContent = newsAllSources().length
+      ? "All your feeds are hidden. Turn one on in the Customize panel."
+      : "No feeds yet. Subscribe in Seafari's Feeds reader and they will show up here.";
+    container.appendChild(hint);
+    return;
+  }
+
+  st.observer = new IntersectionObserver(function (entries) {
+    st.sentinelVisible = entries.some(function (entry) { return entry.isIntersecting; });
+    if (st.sentinelVisible) newsShowMore(st);
+  }, { rootMargin: "800px 0px" });
+  st.observer.observe(sentinel);
+  newsShowMore(st);
+}
+
+// English: Source list of the customize drawer: one row per Waterfox feed, with
+// a checkbox to show or hide it on this page. Subscriptions are managed in the
+// Feeds reader of Waterfox.
+// Español: Lista de fuentes del panel: una fila por feed de Waterfox, con una
+// casilla para mostrarlo u ocultarlo en esta página. Las suscripciones se
+// gestionan en el lector de Feeds de Waterfox.
+function setupNewsSettings() {
+  var list = document.getElementById("news-sources");
+  if (!list) return;
+  var settings = newsSettings();
+  list.innerHTML = "";
+  var sources = newsAllSources();
+  if (!sources.length) {
+    var empty = document.createElement("div");
+    empty.className = "news-source-name";
+    empty.textContent = "No feeds yet. Subscribe in Seafari's Feeds reader and they will show up here.";
+    list.appendChild(empty);
+  }
+  sources.forEach(function (src) {
+    var row = document.createElement("div");
+    row.className = "news-source-row";
+    var box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = settings.disabled.indexOf(src.id) === -1;
+    box.addEventListener("change", function () {
+      var cur = newsSettings();
+      cur.disabled = cur.disabled.filter(function (id) { return id !== src.id; });
+      if (!box.checked) cur.disabled.push(src.id);
+      saveNewsSettings(cur);
+      renderNews();
+    });
+    var name = document.createElement("span");
+    name.className = "news-source-name";
+    name.textContent = src.name;
+    name.title = src.url;
+    row.appendChild(box);
+    row.appendChild(name);
+    list.appendChild(row);
+  });
+}
+
+// ─── Random wallpaper ──────────────────────────────────────────
+// English: When switched on, every new tab page opens with a different free
+// photo. The photo is preloaded and replaces the chosen background only once it
+// has loaded, so a slow or failing service never leaves the page blank.
+// Español: Si está activado, cada página de nueva pestaña se abre con una foto
+// libre distinta. La foto se precarga y sustituye al fondo elegido solo cuando
+// ha cargado, así un servicio lento o caído no deja la página en blanco.
+var WALLPAPER_KEY = "seafari.wallpaper.v1";
+var wallpaperPage = { url: "", loading: false };
+
+function wallpaperSettings() {
+  try {
+    var saved = JSON.parse(localStorage.getItem(WALLPAPER_KEY) || "null");
+    if (saved && typeof saved === "object") {
+      return { enabled: !!saved.enabled, provider: saved.provider || "picsum" };
+    }
+  } catch (e) {}
+  return { enabled: false, provider: "picsum" };
+}
+
+function saveWallpaperSettings(settings) {
+  try { localStorage.setItem(WALLPAPER_KEY, JSON.stringify(settings)); } catch (e) {}
+}
+
+function wallpaperResolve(provider) {
+  if (provider === "wallhaven") {
+    return fetch("https://wallhaven.cc/api/v1/search?sorting=random&categories=100&purity=100&atleast=1920x1080&ratios=16x9&q=nature")
+      .then(function (r) { return r.json(); })
+      .then(function (json) {
+        var list = (json && json.data) || [];
+        if (!list.length) throw new Error("empty");
+        return list[Math.floor(Math.random() * list.length)].path;
+      });
+  }
+  if (provider === "bing") {
+    return fetch("https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=8&mkt=en-US")
+      .then(function (r) { return r.json(); })
+      .then(function (json) {
+        var list = (json && json.images) || [];
+        if (!list.length) throw new Error("empty");
+        return "https://www.bing.com" + list[Math.floor(Math.random() * list.length)].urlbase + "_1920x1080.jpg";
+      });
+  }
+  return Promise.resolve("https://picsum.photos/1920/1080?random=" + Date.now());
+}
+
+function wallpaperApply(url) {
+  document.body.style.backgroundImage = 'url("' + url.replace(/"/g, "%22") + '")';
+  document.body.style.backgroundSize = "cover";
+  document.body.style.backgroundPosition = "center";
+  document.body.style.backgroundAttachment = "fixed";
+  document.body.classList.add("custom-bg-active");
+}
+
+function applyWallpaper() {
+  var settings = wallpaperSettings();
+  if (!settings.enabled) return;
+  if (wallpaperPage.url) { wallpaperApply(wallpaperPage.url); return; }
+  if (wallpaperPage.loading) return;
+  wallpaperPage.loading = true;
+  wallpaperResolve(settings.provider).then(function (url) {
+    var img = new Image();
+    img.onload = function () {
+      wallpaperPage.url = url;
+      wallpaperPage.loading = false;
+      if (wallpaperSettings().enabled) wallpaperApply(url);
+    };
+    img.onerror = function () { wallpaperPage.loading = false; };
+    img.src = url;
+  }).catch(function () { wallpaperPage.loading = false; });
+}
+
+function setupWallpaperSettings() {
+  var toggle = document.getElementById("toggle-wallpaper-cb");
+  var select = document.getElementById("wallpaper-provider");
+  if (!toggle || !select) return;
+  var settings = wallpaperSettings();
+  toggle.checked = settings.enabled;
+  select.value = settings.provider;
+  select.disabled = !settings.enabled;
+  toggle.onchange = function () {
+    settings.enabled = toggle.checked;
+    saveWallpaperSettings(settings);
+    select.disabled = !settings.enabled;
+    wallpaperPage = { url: "", loading: false };
+    applyBackground();
+  };
+  select.onchange = function () {
+    settings.provider = select.value;
+    saveWallpaperSettings(settings);
+    wallpaperPage = { url: "", loading: false };
+    applyBackground();
+  };
 }
 
 // Toggle Drawer Menu
@@ -413,6 +816,13 @@ togglePrivacyCb.addEventListener("change", (e) => {
   state.toggles.privacy = e.target.checked;
   saveState("toggles");
   applyTogglesVisibility();
+});
+
+if (toggleNewsCb) toggleNewsCb.addEventListener("change", (e) => {
+  state.toggles.news = e.target.checked;
+  saveState("toggles");
+  applyTogglesVisibility();
+  renderNews();
 });
 
 toggleReadingCb.addEventListener("change", (e) => {
@@ -569,8 +979,22 @@ document.getElementById("read-save-btn").addEventListener("click", () => {
 function renderPrivacyReport(privacyStats) {
   if (!privacyStats) return;
   
-  document.getElementById("stats-trackers-count").textContent = privacyStats.totalBlocked || 0;
-  document.getElementById("stats-ratio").textContent = privacyStats.ratio || "0%";
+  var blockedEl = document.getElementById("stats-trackers-count");
+  if (blockedEl) {
+    blockedEl.textContent = privacyStats.totalBlocked || 0;
+  }
+
+  // Second stat: data saved, from the same blocker counters.
+  var savedEl = document.getElementById("stats-ratio");
+  if (savedEl) {
+    var bytes = Number(privacyStats.bytesSaved) || 0;
+    if (bytes >= 1024 * 1024) {
+      var mb = bytes / (1024 * 1024);
+      savedEl.textContent = (mb >= 10 ? Math.round(mb) : mb.toFixed(1)) + " MB";
+    } else {
+      savedEl.textContent = Math.round(bytes / 1024) + " KB";
+    }
+  }
 }
 
 // ─── Native WebExtension Loading ───────────────────────────────
@@ -607,59 +1031,104 @@ function loadNativeHistory() {
   }
 }
 
-// Fetch privacy/uBlock stats from background context
-function loadUblockStats() {
-  try {
-    if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.sendMessage) {
-      if (typeof dump !== "undefined") dump("[Seafari NTP] Sending message to uBlock...\n");
-      chrome.runtime.sendMessage("uBlock0@raymondhill.net", { action: "getUblockStats" }, (response) => {
-        if (typeof dump !== "undefined") dump("[Seafari NTP] Received response from uBlock: " + JSON.stringify(response) + "\n");
-        if (response && typeof response.totalBlocked === "number") {
-          var totalBlocked = response.totalBlocked;
-          var privacyData = {
-            totalBlocked: totalBlocked,
-            ratio: totalBlocked > 0 ? "86%" : "0%"
-          };
-          renderPrivacyReport(privacyData);
-          if (bridgeEl) {
-            bridgeEl.textContent = "Extension Bridge: Active ✓";
-            bridgeEl.style.opacity = "0.3";
-          }
-          return;
-        }
-        fallbackLoadUblockStats();
-      });
-    } else {
-      fallbackLoadUblockStats();
-    }
-  } catch(e) {
-    if (typeof dump !== "undefined") dump("[Seafari NTP] Error in loadUblockStats: " + e + "\n");
-    fallbackLoadUblockStats();
+// Privacy counter from Waterfox's own blocker. The browser chrome writes the
+// latest value into the background page; this page asks for it.
+function markPrivacyBridge() {
+  if (bridgeEl) {
+    bridgeEl.textContent = "Protection: Active";
+    bridgeEl.style.opacity = "0.3";
   }
 }
 
-function fallbackLoadUblockStats() {
+function loadPrivacyStats() {
+  // English: The browser opens new tabs with the numbers in the URL.
+  // Español: El navegador abre las pestañas nuevas con los números en la URL.
+  // English: The numbers may arrive in the URL. Keep them in this tab, then
+  // reload without the query, so the address bar shows a clean address.
+  // Español: Los números pueden llegar en la URL. Guardarlos en esta pestaña y
+  // recargar sin la consulta, para que la barra muestre una dirección limpia.
   try {
-    var bg = chrome.extension.getBackgroundPage();
-    if (bg && bg.ublockStats) {
-      renderPrivacyReport(bg.ublockStats);
-      if (bridgeEl) {
-        bridgeEl.textContent = "Extension Bridge: Active ✓";
-        bridgeEl.style.opacity = "0.3";
-      }
+    var params = new URLSearchParams(location.search);
+    var blockedParam = params.get("blocked");
+    if (blockedParam !== null) {
+      try {
+        sessionStorage.setItem("seafariStats", JSON.stringify({
+          totalBlocked: Number(blockedParam) || 0,
+          bytesSaved: Number(params.get("saved")) || 0
+        }));
+      } catch (e) {}
+      location.replace(location.pathname);
+      return;
     }
+    var savedStats = null;
+    try { savedStats = sessionStorage.getItem("seafariStats"); } catch (e) {}
+    if (savedStats) {
+      // English: Show the saved numbers at once, then keep asking for fresh ones.
+      // Español: Mostrar los números guardados y seguir pidiendo los nuevos.
+      renderPrivacyReport(JSON.parse(savedStats));
+      markPrivacyBridge();
+    }
+  } catch (e) {}
+
+  if (window.realPrivacyStats) {
+    renderPrivacyReport(window.realPrivacyStats);
+    markPrivacyBridge();
+    return;
+  }
+  try {
+    browser.runtime.sendMessage({ type: "seafari-privacy-stats" }).then(function (data) {
+      if (data) {
+        renderPrivacyReport(data);
+        markPrivacyBridge();
+      }
+    }).catch(function (e) {
+      console.warn("Could not get privacy stats from background page:", e);
+    });
   } catch(e) {
-    console.warn("Could not get uBlock stats from background page:", e);
+    console.warn("Could not get privacy stats from background page:", e);
   }
 }
+
+// English: The frame script sends fresh blocker numbers with this event.
+// Español: El frame script envía los números nuevos del bloqueador con este evento.
+document.addEventListener("SeafariPrivacyReady", function (event) {
+  if (!event.detail) { return; }
+  try {
+    var payload = JSON.parse(String(event.detail));
+    renderPrivacyReport(payload);
+    markPrivacyBridge();
+    if (payload && Array.isArray(payload.feeds)) setNewsFeeds(payload.feeds);
+  } catch (e) {}
+});
 
 // Load data immediately
 loadNativeHistory();
-loadUblockStats();
+loadPrivacyStats();
+loadNewsFeeds();
+setInterval(loadNewsFeeds, 15000);
 
-// Poll periodically for history/ublock updates
+// English: Ask the browser chrome for the blocker numbers and feeds. Asking
+// repeatedly at the start covers any order of loading; later it is a slow refresh.
+// Español: Pedir al chrome del navegador los números del bloqueador y los feeds.
+// Pedir varias veces al arrancar cubre cualquier orden de carga; luego es un
+// refresco lento.
+var statsAsks = 0;
+function askBrowserForData() {
+  try { document.dispatchEvent(new CustomEvent("SeafariRequestStats")); } catch (e) {}
+  statsAsks++;
+}
+askBrowserForData();
+var statsAskTimer = setInterval(function () {
+  askBrowserForData();
+  if (statsAsks > 10) {
+    clearInterval(statsAskTimer);
+    setInterval(askBrowserForData, 10000);
+  }
+}, 1000);
+
+// Poll periodically for history and privacy updates
 setInterval(loadNativeHistory, 10000);
-setInterval(loadUblockStats, 2000);
+setInterval(loadPrivacyStats, 5000);
 
 // Capture image load errors and handle fallbacks dynamically (complying with CSP)
 document.addEventListener("error", function(e) {

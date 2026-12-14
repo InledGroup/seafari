@@ -280,6 +280,101 @@
     .card p, .news li, ol.steps li { color: var(--text); }
   }
 
+  /* ---------- First-run setup ---------- */
+
+  .setup {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: rgba(0, 0, 0, 0.32);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 20;
+  }
+
+  .setup[hidden] { display: none; }
+
+  .setup-card {
+    width: min(460px, 100%);
+    border-radius: var(--radius);
+    background: var(--surface-strong);
+    border: 1px solid var(--hairline);
+    box-shadow: var(--shadow-hero);
+    padding: 28px 30px 24px;
+  }
+
+  .setup-card h3 {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin: 0 0 8px;
+  }
+
+  .setup-lede { margin: 0 0 20px; color: var(--text-dim); font-size: 15px; }
+
+  .setup-block { margin-bottom: 20px; }
+
+  .setup-select {
+    width: 100%;
+    font: inherit;
+    font-size: 16px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+
+  .setup-engines {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .setup-engines label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--hairline-strong);
+    background: var(--surface);
+    font-size: 15px;
+    cursor: pointer;
+  }
+
+  .setup-engines label:has(input:checked) {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--text);
+  }
+
+  .setup-save {
+    width: 100%;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    color: #fff;
+    background: var(--accent);
+    border: 0;
+    border-radius: 12px;
+    padding: 12px 16px;
+    cursor: pointer;
+  }
+
+  .setup-save:active { opacity: 0.85; }
+
+  .setup-note {
+    margin: 12px 0 0;
+    font-size: 13px;
+    text-align: center;
+    color: var(--text-dim);
+  }
+
   @media (max-width: 600px) {
     .wrap { padding: 56px 18px 64px; }
     .hero { margin-bottom: 38px; }
@@ -295,7 +390,7 @@
   <main class="wrap">
     <header class="hero">
       <img class="app-icon" src="seafari.png" alt="Seafari">
-      <h1>Welcome to Seafari <span class="version" id="version">v4</span></h1>
+      <h1>Welcome to Seafari <span class="version" id="version">v5</span></h1>
       <p class="lede">
         Safari’s look and feel, on your desktop. This page appears once after install
         or update — here is what changed and where everything lives.
@@ -306,11 +401,12 @@
       <section class="card wide">
         <h2>What’s new</h2>
         <ul class="news">
-          <li><strong>Tor mode</strong>: the onion button in the extensions pill now routes Seafari through the Tor network, with a progress banner while it connects and a green icon once the circuit is ready.</li>
-          <li><strong>Hide the window buttons</strong>: on Windows, open Settings → Customize Page → Window to hide the close, minimize and maximize buttons for a cleaner macOS-style titlebar.</li>
-          <li>Seafari now keeps its own <strong>taskbar identity</strong> when pinned, so Windows shows Seafari instead of a stray Firefox.</li>
-          <li>Fresh <strong>Tor, Apple and Tux icons</strong> in the toolbar, taken from the official Simple Icons set.</li>
-          <li>Updates keep their <strong>download progress bar</strong> (percentage, size and speed), and Windows updates run in place after closing the old browser.</li>
+          <li><strong>New base</strong>: Seafari now runs on Waterfox, which keeps the Firefox freedom without Mozilla telemetry.</li>
+          <li><strong>Built-in blocker</strong>: Waterfox blocks trackers and ads itself, so uBlock Origin is gone and the privacy count on the new tab comes from that blocker.</li>
+          <li><strong>Startpage</strong> is the default search engine, and Waterfox search partner ads are off.</li>
+          <li><strong>Several profiles</strong>: the theme, the settings and the new tab page apply to every profile. Profiles live in <code>~/.seafari</code> on Linux and <code>%APPDATA%\Seafari</code> on Windows.</li>
+          <li><strong>Your theme stays put</strong>: the Waterfox welcome screens and theme controls are gone, and the Nova style carries the Seafari look.</li>
+          <li><strong>Tor mode is kept</strong>: the onion button still routes Seafari through the Tor network.</li>
         </ul>
       </section>
 
@@ -366,6 +462,41 @@
     </p>
   </main>
 
+  <div class="setup" id="setup" hidden>
+    <div class="setup-card" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+      <h2 id="setup-title">Set up Seafari</h2>
+      <p class="setup-lede">Two quick choices. You can change both later in Settings.</p>
+
+      <div class="setup-block">
+        <h3>Language</h3>
+        <select id="setup-lang" class="setup-select">
+          <option value="en-US">English</option>
+          <option value="es-ES">Español</option>
+          <option value="fr-FR">Français</option>
+          <option value="de-DE">Deutsch</option>
+          <option value="it-IT">Italiano</option>
+          <option value="pt-BR">Português (Brasil)</option>
+          <option value="ja-JP">日本語</option>
+          <option value="zh-CN">简体中文</option>
+        </select>
+      </div>
+
+      <div class="setup-block">
+        <h3>Search engine</h3>
+        <div class="setup-engines" id="setup-engines">
+          <label><input type="radio" name="engine" value="Google" checked><span>Google</span></label>
+          <label><input type="radio" name="engine" value="Brave"><span>Brave</span></label>
+          <label><input type="radio" name="engine" value="DuckDuckGo"><span>DuckDuckGo</span></label>
+          <label><input type="radio" name="engine" value="Qwant"><span>Qwant</span></label>
+          <label><input type="radio" name="engine" value="Startpage"><span>Startpage</span></label>
+        </div>
+      </div>
+
+      <button class="setup-save" id="setup-save">Start using Seafari</button>
+      <p class="setup-note" id="setup-note" hidden>Saved. Restart Seafari to apply the language.</p>
+    </div>
+  </div>
+
   <script>
     // English: Show the actual version passed by seafari.cfg (?v=4.0.1).
     // Español: Mostrar la versión real que pasa seafari.cfg (?v=4.0.1).
@@ -376,6 +507,71 @@
         if (el) el.textContent = "v" + v;
       }
     } catch (e) {}
+
+    // English: First-run setup. The language and the search engine are saved
+    // by seafari.cfg through the SeafariSaveSetup event.
+    // Español: Configuración inicial. El idioma y el buscador los guarda
+    // seafari.cfg con el evento SeafariSaveSetup.
+    (function () {
+      var params = new URLSearchParams(location.search);
+      if (params.get("setup") !== "1" && params.get("done") !== "1") { return; }
+
+      var setup = document.getElementById("setup");
+      var language = document.getElementById("setup-lang");
+      var saveButton = document.getElementById("setup-save");
+      var note = document.getElementById("setup-note");
+      if (!setup || !language || !saveButton) { return; }
+
+      var browserLang = (navigator.language || "en-US");
+      var match = Array.prototype.find.call(language.options, function (option) {
+        return option.value === browserLang;
+      });
+      if (!match) {
+        var short = browserLang.split("-")[0];
+        match = Array.prototype.find.call(language.options, function (option) {
+          return option.value.split("-")[0] === short;
+        });
+      }
+      if (match) { language.value = match.value; }
+
+      setup.hidden = false;
+
+      saveButton.addEventListener("click", function () {
+        var picked = document.querySelector('input[name="engine"]:checked');
+        var payload = JSON.stringify({
+          lang: language.value || "",
+          engine: picked ? picked.value : "Startpage"
+        });
+        saveButton.disabled = true;
+        // English: Send the choices both as an event (read by the browser
+        // when it can reach this page) and in the URL, so one of the two always
+        // gets through even if the defaults are kept.
+        // Español: Enviar las decisiones como evento (lo lee el navegador si
+        // alcanza esta página) y también en la URL, para que una de las dos
+        // llegue siempre aunque se dejen los valores por defecto.
+        try {
+          document.dispatchEvent(new CustomEvent("SeafariSaveSetup", { detail: payload }));
+        } catch (e) {}
+        var v = params.get("v") || "";
+        // English: If the browser never reloads the page, close the dialog
+        // anyway after a moment instead of leaving the user stuck.
+        // Español: Si el navegador no recarga la página, cerrar el diálogo
+        // igualmente en vez de dejar al usuario atascado.
+        window.setTimeout(function () {
+          if (note) { note.hidden = false; }
+          window.setTimeout(function () { setup.hidden = true; }, 1200);
+        }, 2500);
+        location.href = "welcome.html?v=" + encodeURIComponent(v) +
+                        "&done=1&apply=" + encodeURIComponent(payload);
+      });
+
+      // English: After the browser applies the choices, confirm the save.
+      // Español: Después de que el navegador aplique las decisiones, confirmar.
+      if (params.get("done") === "1" && note) {
+        note.hidden = false;
+        window.setTimeout(function () { setup.hidden = true; }, 1600);
+      }
+    })();
   </script>
 </body>
 </html>

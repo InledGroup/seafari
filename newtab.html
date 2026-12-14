@@ -972,8 +972,8 @@
               <span class="stat-lbl">Trackers Prevented</span>
             </div>
             <div class="stat-item">
-              <span class="stat-val" id="stats-ratio">0%</span>
-              <span class="stat-lbl">Websites contacted trackers</span>
+              <span class="stat-val" id="stats-ratio">0 KB</span>
+              <span class="stat-lbl">Data saved</span>
             </div>
           </div>
         </div>
@@ -1677,8 +1677,20 @@
     function renderPrivacyReport(privacyStats) {
       if (!privacyStats) return;
       
-      document.getElementById("stats-trackers-count").textContent = privacyStats.totalBlocked || 0;
-      document.getElementById("stats-ratio").textContent = privacyStats.ratio || "0%";
+      var blockedEl = document.getElementById("stats-trackers-count");
+      if (blockedEl) {
+        blockedEl.textContent = privacyStats.totalBlocked || 0;
+      }
+      var savedEl = document.getElementById("stats-ratio");
+      if (savedEl) {
+        var savedBytes = Number(privacyStats.bytesSaved) || 0;
+        if (savedBytes >= 1024 * 1024) {
+          var savedMb = savedBytes / (1024 * 1024);
+          savedEl.textContent = (savedMb >= 10 ? Math.round(savedMb) : savedMb.toFixed(1)) + " MB";
+        } else {
+          savedEl.textContent = Math.round(savedBytes / 1024) + " KB";
+        }
+      }
     }
 
     // ─── Fetch-based data loading (Fission-safe) ───────────────────────────────

@@ -134,5 +134,26 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  // English: The page is reused, so refresh the list whenever it becomes visible
+  // again and when tabs open, close or change.
+  // Español: La página se reutiliza, así que se refresca la lista al volver a
+  // verse y cuando se abren, cierran o cambian pestañas.
+  let refreshTimer = null;
+  function refreshSoon() {
+    if (refreshTimer) clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(loadTabs, 150);
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) refreshSoon();
+  });
+  window.addEventListener("focus", refreshSoon);
+  try {
+    browser.tabs.onCreated.addListener(refreshSoon);
+    browser.tabs.onRemoved.addListener(refreshSoon);
+    browser.tabs.onUpdated.addListener((id, change) => {
+      if (change.title || change.url || change.status === "complete") refreshSoon();
+    });
+  } catch (e) {}
+
   loadTabs();
 });

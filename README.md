@@ -3,7 +3,7 @@
   <h1>Seafari</h1>
 </div>
 
-Seafari is a browser made on top of Mozilla Firefox. Gets daily updates from Mozilla source and is fully open-source.  
+Seafari is a browser made on top of Waterfox. It follows the Waterfox releases and is fully open-source.  
 Seafari replicates the UI and look of Safari and can be recognized as Safari. Can be installed on Linux distros and soon on Windows.  
 
 
@@ -19,13 +19,12 @@ Seafari replicates the UI and look of Safari and can be recognized as Safari. Ca
   <img src="demo.png" alt="Seafari demo" width="55%">
 </p>  
 
-## BIG CHANGES V3!  
-- Dual user agent support: can be Safari 18 of macosX or Firefox 158 of Linux. Websites see this as real, implemented at the core  
-- No Firefox fox :)  
-- Tab Overview + Contextual Menu + NTP improvements  
-- Firefox Addons as Seafari App Store  
+## v4: Windows support, good icons and Tor  
+- Now with a package for Microsoft Windows with its own updater built in  
+- Better icons for user agent switch  
+- Tor integration: browse privately and enter onion domains with one click enable and disable, like on brave browser.  
 
-## WINDOWS edition coming soon!  
+
 
 ## Change between being Safari or Firefox :)
 
@@ -39,21 +38,26 @@ Seafari replicates the UI and look of Safari and can be recognized as Safari. Ca
   If you cant see the demo, <a href="https://hosted.inled.es/asset/seafari-user-agent-demo.mp4"> click here</a>
 </p>  
 
+## Tor support with one click  
+<p align="center">
+  <img src="tor.png" alt="Seafari demo" width="55%">
+</p>  
+
 
 ##  It's different
 You're probably wondering why create a new browser when you can start from Gnome's Epiphany browser. The problem is that Epiphany does not support extensions and is blocked by some search engines.  
-Seafari is based on a mainstream browser: Mozilla Firefox.  
+Seafari is based on a mainstream browser: Waterfox, which is built on Firefox.  
 
-Firefox is the browser that gives the user the most freedom, with a wide range of extensions that you probably won't find in the Chrome web store.
-In addition, Seafari includes uBlock Origin, the original, breaking the record for blocking trackers more than Safari.  
+Waterfox is the browser that gives the user the most freedom, with a wide range of extensions that you probably won't find in the Chrome web store, without Mozilla telemetry or sponsored content.
+In addition, Seafari uses Waterfox's built-in blocker, which stops trackers and ads without an extra extension.  
 
 You're probably wondering why one more browser if you can already tune the Firefox UI...
 Yes, but Seafari tunes it deeply. We explain it in the next section:
 
 ## An innovative way that saves costs and is 100% auditable.  
 
-It all started when I wanted to make my first browser. I tried to tune Brave Browser, but it was impossible without recompiling everything. Until one day I was looking at a typical Firefox page with the image of the fox and I decided to see the html code and where the image of the fox came from. Suddenly, I entered an entire directory containing all the browser settings and assets. When I found out more, I discovered that all of this was inside omni.ja, a kind of zip that packaged the Firefox core and that could be decompressed, modified and recompressed without compiling. It was when I had the idea that everything could be built in an action and that could download the latest version of Firefox every day and automatically compose Seafari.
-This way, Seafari is updated at the same time as Firefox. And you can audit how everything is created from the source code to the action code.
+It all started when I wanted to make my first browser. I tried to tune Brave Browser, but it was impossible without recompiling everything. Until one day I was looking at a typical Firefox page with the image of the fox and I decided to see the html code and where the image of the fox came from. Suddenly, I entered an entire directory containing all the browser settings and assets. When I found out more, I discovered that all of this was inside omni.ja, a kind of zip that packaged the Firefox core and that could be decompressed, modified and recompressed without compiling. It was when I had the idea that everything could be built by an action that downloads the latest base release and automatically composes Seafari.
+This way, Seafari is updated with each Waterfox release. And you can audit how everything is created from the source code to the action code.
 
 ## Installation
 
@@ -61,13 +65,24 @@ Seafari is distributed with versions compatible with Debian, Fedora, Arch and th
 
 On Windows, Seafari ships as a per-user NSIS installer (`Seafari-<version>-windows-x64-setup.exe`). It installs into `%LOCALAPPDATA%\Programs\Seafari`, keeps its own profile in `%APPDATA%\Seafari` and does not require administrator rights. 
 
-The installer also patches the copied Firefox binary with rcedit (downloaded at build time, run on the target machine) so the taskbar, Alt-Tab and Task Manager show Seafari's icon and name instead of Firefox's, and the theme draws macOS-style window buttons on the left of the toolbar.
+The installer also patches the copied Waterfox binary with rcedit (downloaded at build time, run on the target machine) so the taskbar, Alt-Tab and Task Manager show Seafari's icon and name instead of Waterfox's, and the theme draws macOS-style window buttons on the left of the toolbar.
 
-The installer registers Seafari as a browser candidate (`SeafariHTML`/`SeafariURL` ProgIDs plus `RegisteredApplications` capabilities), adds it to "Open with", and offers to open Windows Settings so it can be chosen as the default browser. Windows 10/11 forbid changing the default silently, so Seafari also leaves Firefox's own "set as default" prompt enabled on Windows. Uninstalling removes those registry entries but keeps the user profile.
+The installer registers Seafari as a browser candidate (`SeafariHTML`/`SeafariURL` ProgIDs plus `RegisteredApplications` capabilities), adds it to "Open with", and offers to open Windows Settings so it can be chosen as the default browser. Windows 10/11 forbid changing the default silently, so Seafari registers itself and opens Windows Settings. Uninstalling removes those registry entries but keeps the user profile.
 
 ## Changelog    
 
+### v5  
+- New base: Waterfox instead of Firefox, with its own tracker and ad blocker  
+- Startpage is the default search engine, and Waterfox search partner ads are off  
+- No Waterfox welcome screens, theme controls or artworks; the Nova style gets the Seafari theme on top  
+- Multiple profiles: the theme, the settings and the new tab page apply to every profile, and profiles live in `~/.seafari` / `%APPDATA%\Seafari`  
+- Tor support is kept  
 
+### v3  
+- Dual user agent support: can be Safari 18 of macosX or Firefox 158 of Linux. Websites see this as real, implemented at the core  
+- No Firefox fox :)  
+- Tab Overview + Contextual Menu + NTP improvements  
+- Firefox Addons as Seafari App Store  
 
 ### v2.8.*  
 
@@ -83,8 +98,8 @@ The installer registers Seafari as a browser candidate (`SeafariHTML`/`SeafariUR
 - uBlock Origin button next to the Firefox button
 - New Safari-like NewTabPage  
 
-## Daily security updates  
-Seafari is updated daily by downloading the latest version of Firefox from Mozilla. That is why a smaller version is published every day. It's not a bug, it's a security feature.
+## Security updates  
+Seafari follows the Waterfox release cycle: each Waterfox release brings the security fixes from its Firefox base, and Seafari is rebuilt on top of it. Waterfox publishes a new release about every one or two weeks, so Seafari is not rebuilt every day.
 
 ## Development & Building
 
@@ -94,10 +109,10 @@ The build script creates native packages (`.deb`, `.pkg.tar.zst`, `.rpm`) and a 
 
 | Tool | Purpose |
 | :--- | :--- |
-| `wget` | Download base Firefox archive and extensions |
-| `tar` / `xz` | Extraction of the Firefox base package |
-| `unzip` / `zip` | Patching uBlock Origin manifest & integration scripts |
-| `python3` | Editing extension manifests |
+| `wget` | Download base Waterfox archive and extensions |
+| `tar` / `bzip2` | Extraction of the Waterfox base package |
+| `unzip` / `zip` | Patching `omni.ja` archives |
+| `python3` | Patching search engines and binary strings |
 | `dpkg-deb` (`dpkg`) | Building `.deb` Debian/Ubuntu packages |
 | `bsdtar` (`libarchive`) | Packaging `.pkg.tar.zst` Arch Linux packages |
 | `zstd` | Compressing `.pkg.tar.zst` packages |
@@ -143,13 +158,13 @@ The build script creates native packages (`.deb`, `.pkg.tar.zst`, `.rpm`) and a 
    ```bash
    ./build_seafari.sh --version 2.8.0 --os windows amd64
    ```
-   Mozilla no longer publishes a Windows ZIP, so the build extracts the official
-   `Firefox Setup <version>.exe` (a 7-Zip SFX) and patches its `core/` tree with the
-   same theme, extensions and `seafari.cfg` used on Linux.
+   Waterfox publishes its Windows build as an installer, so the build extracts the
+   official `Waterfox Setup <version>.exe` (a 7-Zip SFX) and patches its `core/`
+   tree with the same theme, extensions and `seafari.cfg` used on Linux.
 
 3. Clean your system of unwanted old configs (**IMPORTANT** when testing UI changes):
    ```bash
-   rm -rf ~/.mozilla/seafari-profile
+   rm -rf ~/.seafari
    ```
 
 4. Run the generated AppImage:
@@ -168,12 +183,12 @@ Then, press **Ctrl+Shift+Alt+I**
 
 ## License and acknowledgment
 
-Seafari is distributed under the same terms as Mozilla Firefox.  
+Seafari is distributed under the same terms as Waterfox (MPL-2.0).  
 The code made by Inled is licensed under [MIT-INLED](https://license.inled.es) 
 The base theme is based on [Vinceliuice/MacTahoe GTK Theme](https://github.com/vinceliuice/MacTahoe-gtk-theme/tree/main/other/firefox) (with a lot of changes)  
 
 ## Legal  
-Seafari is a product of Inled Group, which is not affiliated with Mozilla or Apple.
+Seafari is a product of Inled Group, which is not affiliated with Mozilla, BrowserWorks or Apple.
 If you'd like to integrate Seafari into your distribution, we would greatly appreciate it, and it would be even better if you mentioned us.
 Feel free to contact us with any questions. We welcome pull requests and issues.
 

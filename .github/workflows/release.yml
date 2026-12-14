@@ -101,7 +101,19 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y zip unzip wget tar sed dpkg-dev binutils libfuse2 rpm libarchive-tools zstd p7zip-full nsis imagemagick
+          sudo apt-get install -y zip unzip wget tar sed dpkg-dev binutils libfuse2 rpm libarchive-tools zstd p7zip-full nsis imagemagick bzip2 curl
+
+      # English: Cache the Waterfox release tarball so repeated builds do not
+      # download ~130 MB every time.
+      # Español: Cachear el tarball de la release de Waterfox para que los builds
+      # repetidos no descarguen ~130 MB cada vez.
+      - name: Cache Waterfox base
+        uses: actions/cache@v4
+        with:
+          path: build_cache_${{ matrix.arch }}
+          key: waterfox-${{ matrix.arch }}-${{ hashFiles('build_seafari.sh') }}
+          restore-keys: |
+            waterfox-${{ matrix.arch }}-
 
       - name: Build Seafari
         run: |
@@ -109,10 +121,10 @@ jobs:
           ./build_seafari.sh --version "$VERSION" ${{ matrix.arch }}
 
       # English: Windows build is only produced once (amd64 runner). It reuses the
-      # same patched tree, extracted from Mozilla's 7-Zip SFX installer, and is
+      # same patched tree, extracted from Waterfox's 7-Zip SFX installer, and is
       # wrapped in an NSIS per-user installer.
       # Español: El build de Windows se produce una sola vez (runner amd64). Reusa
-      # el mismo árbol parcheado, extraído del instalador SFX de 7-Zip de Mozilla,
+      # el mismo árbol parcheado, extraído del instalador SFX de 7-Zip de Waterfox,
       # y se envuelve en un instalador NSIS por usuario.
       - name: Build Seafari for Windows
         if: matrix.arch == 'amd64'

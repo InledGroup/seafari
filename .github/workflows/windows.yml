@@ -38,6 +38,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y p7zip-full nsis imagemagick curl wget python3 zip
 
+      # English: Cache the Waterfox Windows installer used as the build base.
+      # Español: Cachear el instalador de Windows de Waterfox usado como base.
+      - name: Cache Waterfox base
+        uses: actions/cache@v4
+        with:
+          path: build_cache_amd64
+          key: waterfox-windows-${{ hashFiles('build_seafari.sh') }}
+          restore-keys: |
+            waterfox-windows-
+
       - name: Resolve version
         id: vars
         run: |

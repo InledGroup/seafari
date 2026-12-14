@@ -1,4 +1,4 @@
-window.ublockStats = null;
+window.seafariPrivacyStats = null;
 let tabPreviews = {};
 
 // English: Mirror the new tab "Hide window buttons" setting on this background
@@ -101,4 +101,33 @@ browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
     });
     return true;
   }
+});
+
+// English: The new tab page asks the background page for the latest blocker
+// numbers. The browser chrome writes them into window.seafariPrivacyStats.
+// Español: La nueva pestaña pide a la página de fondo los últimos números del
+// bloqueador. El chrome del navegador los escribe en window.seafariPrivacyStats.
+browser.runtime.onMessage.addListener(function (message, sender, sendResponse) {
+  if (message && message.type === "seafari-privacy-stats") {
+    sendResponse(window.seafariPrivacyStats || null);
+    return true;
+  }
+  if (message && message.type === "seafari-feeds") {
+    var parsed = [];
+    try { parsed = JSON.parse(window.seafariFeedsJSON || "[]"); } catch (e) {}
+    sendResponse(parsed);
+    return true;
+  }
+  return false;
+});
+// English: Keep a single Tab Overview page: when one opens, close the others.
+// Español: Mantener una sola página de Vista de pestañas: al abrirse una, se
+// cierran las demás.
+browser.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  const url = changeInfo.url || (tab && tab.url) || "";
+  if (url.indexOf("overview.html") === -1 || url.indexOf("moz-extension:") !== 0) return;
+  browser.tabs.query({}).then((tabs) => {
+    const others = tabs.filter(t => t.id !== tabId && t.url && t.url.indexOf("overview.html") !== -1 && t.url.indexOf("moz-extension:") === 0);
+    if (others.length) browser.tabs.remove(others.map(t => t.id)).catch(() => {});
+  }).catch(() => {});
 });

@@ -928,6 +928,87 @@
       opacity: 0.9;
     }
 
+    /* News cards with a cover image */
+    .news-cover {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      border-radius: 10px;
+      margin-bottom: 4px;
+      background: rgba(127, 127, 127, 0.2);
+    }
+
+    .news-cover.broken {
+      display: none;
+    }
+
+    .news-card .read-title {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .news-settings select,
+    .drawer-select {
+      width: 100%;
+      margin: 6px 0 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+      background: var(--card-bg);
+      color: var(--text-color);
+      font-size: 13px;
+    }
+
+    .news-source-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 0;
+      font-size: 13px;
+    }
+
+    .news-source-row .news-source-name {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .news-source-remove {
+      background: none;
+      border: none;
+      color: inherit;
+      opacity: 0.55;
+      cursor: pointer;
+      font-size: 17px;
+      line-height: 1;
+      padding: 0 4px;
+    }
+
+    .news-source-remove:hover {
+      opacity: 1;
+    }
+
+    .news-add-row {
+      display: flex;
+      gap: 8px;
+      margin: 10px 0 8px;
+    }
+
+    .news-add-row .modal-input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .news-add-error {
+      font-size: 12px;
+      color: #ff6b6b;
+      margin-bottom: 6px;
+    }
+
     /* Hidden utility */
     .hidden {
       display: none !important;
@@ -988,11 +1069,19 @@
               <span class="stat-lbl">Trackers Prevented</span>
             </div>
             <div class="stat-item">
-              <span class="stat-val" id="stats-ratio">0%</span>
-              <span class="stat-lbl">Websites contacted trackers</span>
+              <span class="stat-val" id="stats-ratio">0 KB</span>
+              <span class="stat-lbl">Data saved</span>
             </div>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- News Section -->
+    <div id="section-news">
+      <h2 class="section-title"><span class="title-text">News</span></h2>
+      <div class="reading-grid" id="news-container">
+        <!-- Rendered dynamically -->
       </div>
     </div>
 
@@ -1046,12 +1135,27 @@
       </div>
 
       <div class="toggle-row">
+        <span class="toggle-label">News</span>
+        <label class="switch">
+          <input type="checkbox" id="toggle-news-cb" checked>
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="toggle-row">
         <span class="toggle-label">Reading List</span>
         <label class="switch">
           <input type="checkbox" id="toggle-reading-cb" checked>
           <span class="slider"></span>
         </label>
       </div>
+    </div>
+
+    <!-- News settings -->
+    <div class="drawer-section news-settings" id="news-settings">
+      <span class="drawer-section-title">News settings</span>
+      <span class="toggle-label">Your feeds</span>
+      <div id="news-sources"></div>
     </div>
 
     <!-- Window section -->
@@ -1073,6 +1177,22 @@
     <!-- Backgrounds section -->
     <div class="drawer-section">
       <span class="drawer-section-title">Background Style</span>
+
+      <div class="toggle-row">
+        <div class="toggle-text">
+          <span class="toggle-label">New wallpaper every time</span>
+          <span class="toggle-hint">A different free photo each time you open a tab</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggle-wallpaper-cb">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <select id="wallpaper-provider" class="drawer-select">
+        <option value="picsum">Lorem Picsum (random photos)</option>
+        <option value="wallhaven">Wallhaven (random landscapes)</option>
+        <option value="bing">Bing (recent daily photos)</option>
+      </select>
       <div class="bg-grid">
         <div class="bg-thumb bg-thumb-mountains" data-bg="mountains" title="Mountain Gray"></div>
         <div class="bg-thumb bg-thumb-sunset" data-bg="sunset" title="Sunset Aura"></div>
@@ -1154,6 +1274,7 @@
     </div>
   </div>
 
+  <script src="i18n.js"></script>
   <script src="newtab.js"></script>
 </body>
 </html>

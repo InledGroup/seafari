@@ -111,18 +111,32 @@
         border-color: transparent !important;
     }
 
+    /* English: Boxed rows in Settings (moz-box-*) follow the box radius, so their
+       hover and focus shapes stay rectangular. The inner .button of those
+       elements also matches the pill rule below, which reads this variable.
+       Español: Las filas con recuadro de Ajustes (moz-box-*) siguen el radio del
+       recuadro, así su hover y su foco se quedan rectangulares. El .button
+       interno de esos elementos también cae en la regla de pill de abajo, que
+       lee esta variable. */
+    moz-box-item,
+    moz-box-button,
+    moz-box-link,
+    moz-box-group {
+        --seafari-pill-radius: 7px;
+    }
+
     /* English: Style primary and dialog buttons to look like Apple Tahoe Flat Blue */
     /* Español: Estilo para botones primarios y de diálogo para parecerse a Apple Tahoe Flat Blue */
     button,
     .button,
     moz-button {
-        border-radius: 999px !important;
-        --button-border-radius: 999px !important;
-        --button-border-radius-hover: 999px !important;
-        --button-border-radius-active: 999px !important;
-        --button-border-radius-large: 999px !important;
-        --button-border-radius-medium: 999px !important;
-        --button-border-radius-small: 999px !important;
+        border-radius: var(--seafari-pill-radius, 999px) !important;
+        --button-border-radius: var(--seafari-pill-radius, 999px) !important;
+        --button-border-radius-hover: var(--seafari-pill-radius, 999px) !important;
+        --button-border-radius-active: var(--seafari-pill-radius, 999px) !important;
+        --button-border-radius-large: var(--seafari-pill-radius, 999px) !important;
+        --button-border-radius-medium: var(--seafari-pill-radius, 999px) !important;
+        --button-border-radius-small: var(--seafari-pill-radius, 999px) !important;
         --button-background-color-primary: #0071e3 !important;
         --button-background-color-primary-hover: #005dc2 !important;
         --button-background-color-primary-active: #004da6 !important;
