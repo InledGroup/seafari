@@ -1059,6 +1059,19 @@ button.dialog-button[default="true"]:active,
     }
 }
 
+/* English: The list of every web page <select>. The rules below force light
+   text on all menu popups, but the browser paints this list light for light
+   pages, so the text vanished (white on white). Give the list the dark colour
+   scheme, so its background matches the light text on every site.
+   Español: La lista de cualquier <select> de una web. Las reglas de abajo
+   fuerzan texto claro en todos los menús emergentes, pero el navegador pinta
+   esta lista clara en las webs claras y el texto desaparecía (blanco sobre
+   blanco). Se le da el esquema de color oscuro, para que su fondo case con el
+   texto claro en todas las webs. */
+#ContentSelectDropdownPopup {
+    color-scheme: dark !important;
+}
+
 /* ============================================================
    CONTEXT MENUS & POPUPS: GUARANTEE HIGH-CONTRAST LIGHT TEXT
    ============================================================ */
