@@ -476,7 +476,27 @@ try {
       firstDir = Components.classes["@mozilla.org/file/local;1"].createInstance(Components.interfaces.nsIFile);
       firstDir.initWithPath(firstPath);
     } catch(e) { firstDir = null; }
+    // English: A stale marker only makes this profile the first one when it is
+    // the only Seafari profile left. If other profiles exist, this one was
+    // created later (the profile manager) and stays "additional"; otherwise a
+    // deleted first profile made every new profile repeat the welcome flow.
+    // Español: Un marcador caducado solo convierte este perfil en el primero si
+    // es el único perfil de Seafari que queda. Si hay otros, este se creó
+    // después (gestor de perfiles) y sigue siendo "adicional"; si no, borrar el
+    // primer perfil hacía que cada perfil nuevo repitiera el flujo de bienvenida.
+    var otherProfiles = 0;
+    try {
+      var sibs = profDir.parent.directoryEntries;
+      while (sibs.hasMoreElements()) {
+        var sib = sibs.getNext().QueryInterface(Components.interfaces.nsIFile);
+        if (sib.path === profDir.path || !sib.isDirectory()) continue;
+        var sibPrefs = sib.clone(); sibPrefs.append("prefs.js");
+        if (sibPrefs.exists()) otherProfiles++;
+      }
+    } catch(e) {}
     if (firstPath && firstDir && firstDir.exists() && firstPath !== profDir.path) {
+      seafariIsAdditionalProfile = true;
+    } else if (firstPath !== profDir.path && otherProfiles > 0) {
       seafariIsAdditionalProfile = true;
     } else if (firstPath !== profDir.path) {
       var rfos = Components.classes["@mozilla.org/network/file-output-stream;1"]
@@ -895,6 +915,7 @@ try {
   // gestor de perfiles ya tiene su propia página.
   if (seafariIsAdditionalProfile) {
     try { welcomePrefs.setCharPref("seafari.welcome.version", SEAFARI_VERSION); } catch(e) {}
+    try { welcomePrefs.setBoolPref("seafari.setup.completed", true); } catch(e) {}
   } else if (welcomeSeen !== SEAFARI_VERSION || !setupDone) {
     var welcomeFile = Components.classes["@mozilla.org/file/directory_service;1"]
                                 .getService(Components.interfaces.nsIProperties)
