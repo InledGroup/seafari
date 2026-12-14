@@ -916,7 +916,12 @@ try {
   if (seafariIsAdditionalProfile) {
     try { welcomePrefs.setCharPref("seafari.welcome.version", SEAFARI_VERSION); } catch(e) {}
     try { welcomePrefs.setBoolPref("seafari.setup.completed", true); } catch(e) {}
-  } else if (welcomeSeen !== SEAFARI_VERSION || !setupDone) {
+  } else if (welcomeSeen !== SEAFARI_VERSION) {
+    // English: The version page has no setup dialog any more: the search engine
+    // is asked on the new profile page and the language follows the system.
+    // Español: La página de versión ya no tiene diálogo de configuración: el
+    // buscador se pregunta en la página de perfil nuevo y el idioma sigue al sistema.
+    try { welcomePrefs.setBoolPref("seafari.setup.completed", true); } catch(e) {}
     var welcomeFile = Components.classes["@mozilla.org/file/directory_service;1"]
                                 .getService(Components.interfaces.nsIProperties)
                                 .get("ProfD", Components.interfaces.nsIFile);
@@ -926,8 +931,7 @@ try {
       var welcomeURI = Components.classes["@mozilla.org/network/io-service;1"]
                                  .getService(Components.interfaces.nsIIOService)
                                  .newFileURI(welcomeFile).spec +
-                                 "?v=" + encodeURIComponent(SEAFARI_VERSION) +
-                                 (setupDone ? "" : "&setup=1");
+                                 "?v=" + encodeURIComponent(SEAFARI_VERSION);
       var welcomeOpened = false;
       // English: Keep the timers in script scope so they cannot be collected.
       // Español: Mantener los temporizadores en el ámbito del script para que no se recojan.
@@ -1914,12 +1918,26 @@ try {
   // extensión se apaga mientras el perfil tenga color propio y se enciende al
   // volver al tema del sistema. Solo se reactiva una extensión que apagó este código.
   var seafariAdaptiveWatching = false;
+  var seafariThemeListener = null;
   function syncAdaptiveBar() {
     try {
-      var themeId = Services.prefs.getCharPref("extensions.activeThemeID", "default-theme@mozilla.org");
-      var wantOff = themeId !== "default-theme@mozilla.org";
       var { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
-      AddonManager.getAddonByID("ATBC@EasonWong").then(function(addon) {
+      // English: Ask the add-on manager which theme is active; the pref can lag
+      // behind the moment a theme is enabled.
+      // Español: Preguntar al gestor de extensiones qué tema está activo; la
+      // pref puede ir por detrás del momento en que se activa un tema.
+      Promise.all([
+        AddonManager.getAddonsByTypes(["theme"]),
+        AddonManager.getAddonByID("ATBC@EasonWong")
+      ]).then(function(res) {
+        var themes = res[0] || [];
+        var addon = res[1];
+        var themeId = Services.prefs.getCharPref("extensions.activeThemeID", "default-theme@mozilla.org");
+        themes.forEach(function(t) {
+          if (t.isActive && t.id !== "default-theme@mozilla.org") themeId = t.id;
+        });
+        var wantOff = themeId !== "default-theme@mozilla.org";
+        log("Adaptive sync: theme=" + themeId + " addon=" + (addon ? ("active=" + addon.isActive) : "missing"));
         if (!addon) return;
         var weOff = false;
         try { weOff = Services.prefs.getBoolPref("seafari.atbc.autodisabled", false); } catch(e) {}
@@ -1937,13 +1955,47 @@ try {
       log("Adaptive sync error: " + e);
     }
   }
-  function watchAdaptiveBar() {
-    if (seafariAdaptiveWatching) return;
-    seafariAdaptiveWatching = true;
+  function watchAdaptiveBar(win) {
+    if (win._seafariAdaptivePoll) return;
+    win._seafariAdaptivePoll = true;
     syncAdaptiveBar();
+    // English: The pref observer does not fire reliably from the autoconfig
+    // sandbox when the profile page switches the theme, so also compare the
+    // theme id every two seconds. It is one pref read, and it only acts when
+    // the id changed.
+    // Español: El observador de la pref no se dispara de forma fiable desde el
+    // sandbox de autoconfig cuando la página de perfil cambia el tema, así que
+    // también se compara el id del tema cada dos segundos. Es una lectura de
+    // pref y solo actúa si el id cambió.
     try {
-      Services.prefs.addObserver("extensions.activeThemeID", { observe: function() { syncAdaptiveBar(); } });
-    } catch(e) { log("Adaptive watch failed: " + e); }
+      var lastTheme = Services.prefs.getCharPref("extensions.activeThemeID", "default-theme@mozilla.org");
+      win.setInterval(function() {
+        try {
+          var now = Services.prefs.getCharPref("extensions.activeThemeID", "default-theme@mozilla.org");
+          if (now !== lastTheme) { lastTheme = now; log("Adaptive watch: theme changed to " + now); syncAdaptiveBar(); }
+        } catch(e) {}
+      }, 2000);
+    } catch(e) { log("Adaptive poll failed: " + e); }
+    if (!seafariAdaptiveWatching) {
+      seafariAdaptiveWatching = true;
+      // English: Listen to the add-on manager too: enabling a theme is exactly
+      // the event that matters. The listener is kept in a variable so it is not
+      // collected.
+      // Español: Escuchar también al gestor de extensiones: activar un tema es
+      // justo el evento que importa. El escuchador se guarda en una variable
+      // para que no se recoja.
+      try {
+        var { AddonManager: AM } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
+        seafariThemeListener = {
+          onEnabled: function(addon) { if (addon && addon.type === "theme") { log("Adaptive watch: theme enabled " + addon.id); syncAdaptiveBar(); } },
+          onDisabled: function(addon) { if (addon && addon.type === "theme") { syncAdaptiveBar(); } }
+        };
+        AM.addAddonListener(seafariThemeListener);
+      } catch(e) { log("Adaptive listener failed: " + e); }
+      try {
+        Services.prefs.addObserver("extensions.activeThemeID", { observe: function() { syncAdaptiveBar(); } });
+      } catch(e) { log("Adaptive watch failed: " + e); }
+    }
   }
 
   function setupUI(window) {
@@ -1955,7 +2007,7 @@ try {
     applySeafariTaskbarIdentity(window);
     watchWindowControls(window);
     showProfileBadge(window);
-    watchAdaptiveBar();
+    watchAdaptiveBar(window);
 
     // English: Attach the tab progress listener here too: at config time there
     // may be no browser window yet, so the early enumeration finds nothing.
@@ -2120,6 +2172,11 @@ try {
           if (fileATBC.exists() && AddonManager) {
             AddonManager.installTemporaryAddon(fileATBC).then(function(addon) {
               log("ATBC temporary addon installed successfully");
+              // English: Re-check the profile theme now that the add-on exists;
+              // the first check at window setup runs before it is installed.
+              // Español: Volver a comprobar el tema del perfil ahora que la
+              // extensión existe; la primera comprobación se hace antes de instalarla.
+              try { syncAdaptiveBar(); } catch(e) {}
             }).catch(function(e) {
               log("Error installing ATBC: " + e);
             });
