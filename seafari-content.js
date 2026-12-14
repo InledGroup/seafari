@@ -50,6 +50,14 @@
       } catch (e) {}
     });
 
+    // English: The new profile page announces the search engine its user picked.
+    // Español: La página de perfil nuevo anuncia el buscador que eligió el usuario.
+    addEventListener("SeafariSetEngine", function (ev) {
+      try {
+        sendAsyncMessage("Seafari:SetEngine", { engine: String(ev.detail || "") });
+      } catch (e) {}
+    }, true, true);
+
     // English: When the new tab page has loaded, ask the browser for the
     // numbers instead of waiting for the next broadcast.
     // Español: Al cargar la nueva pestaña, pedir los números al navegador en

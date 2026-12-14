@@ -2051,6 +2051,26 @@ try {
         }
       } catch(e) { log("Stats request listener failed: " + e); }
 
+      // English: The new profile page reports the chosen search engine.
+      // Español: La página de perfil nuevo informa del buscador elegido.
+      try {
+        if (!window.Services.mm._seafariEngineListener) {
+          window.Services.mm._seafariEngineListener = true;
+          window.Services.mm.addMessageListener("Seafari:SetEngine", {
+            receiveMessage: function(msg) {
+              try {
+                var engineName = String((msg.data && msg.data.engine) || "");
+                if (!engineName) return;
+                var lang = "";
+                try { lang = Services.prefs.getCharPref("intl.locale.requested", ""); } catch(e) {}
+                log("New profile engine chosen: " + engineName);
+                applySeafariSetup(JSON.stringify({ lang: lang, engine: engineName }));
+              } catch(e) { log("Set engine failed: " + e); }
+            }
+          });
+        }
+      } catch(e) { log("Engine listener failed: " + e); }
+
       window.setInterval(updatePrivacyStatsInExtension, 10000);
       window._seafariPrivacyRefreshAdded = true;
       // Initial run after a small delay to let extension load
@@ -2982,6 +3002,18 @@ try {
           } catch(e) { log("New tab URL update failed: " + e); }
 
 
+        }
+
+        // English: The new profile page asks for the search engine; a frame script
+        // carries the choice from the page to the browser chrome.
+        // Español: La página de perfil nuevo pregunta el buscador; un frame script
+        // lleva la elección de la página al chrome del navegador.
+        if (url === "about:newprofile" && !aBrowser._seafariProfileFrame) {
+          aBrowser._seafariProfileFrame = true;
+          try {
+            aBrowser.messageManager.loadFrameScript("chrome://browser/content/seafari-content.js", false);
+            log("Frame script attached to the new profile page");
+          } catch(e) { log("Profile frame script failed: " + e); }
         }
 
         // English: The welcome page sends the first-run choices in its URL, so
@@ -4575,10 +4607,83 @@ for dirpath, _, filenames in os.walk(root):
         with open(path, encoding="utf-8") as f:
             source = f.read()
         fixed = source.replace("this.setRandomTheme(isInAutomation),", "Promise.resolve(),")
+        # English: Ask for the search engine on this same page, under the theme.
+        # The browser chrome applies it through a frame script event.
+        # Español: Preguntar el buscador en esta misma página, bajo el tema. El
+        # chrome del navegador lo aplica con un evento del frame script.
+        if "seafari-engine-section" not in fixed:
+            engine_code = """
+  seafariEngines = ["Google", "Brave", "DuckDuckGo", "Qwant", "Startpage"];
+  seafariEngine = "Google";
+
+  seafariSendEngine() {
+    try {
+      document.dispatchEvent(
+        new CustomEvent("SeafariSetEngine", { bubbles: true, detail: this.seafariEngine })
+      );
+    } catch (e) {}
+  }
+
+  onSeafariEngine(name) {
+    this.seafariEngine = name;
+    this.seafariSendEngine();
+    this.requestUpdate();
+  }
+
+  onDoneClick() {
+    this.seafariSendEngine();
+    super.onDoneClick();
+  }
+
+  themesTemplate() {
+    return html`${super.themesTemplate()}
+      <div class="seafari-engine-section">
+        <h2 class="seafari-engine-title">Search engine</h2>
+        <div class="seafari-engines">
+          ${this.seafariEngines.map(
+            name => html`<label class="seafari-engine">
+              <input
+                type="radio"
+                name="seafari-engine"
+                .value=${name}
+                ?checked=${name === this.seafariEngine}
+                @change=${() => this.onSeafariEngine(name)}
+              />
+              <span>${name}</span>
+            </label>`
+          )}
+        </div>
+      </div>`;
+  }
+
+  headerTemplate() {"""
+            fixed = fixed.replace("\n  headerTemplate() {", engine_code, 1)
         if fixed != source:
             with open(path, "w", encoding="utf-8") as f:
                 f.write(fixed)
             print("Disabled random profile theme in " + path)
+
+    if "edit-profile-card.css" in filenames:
+        path = os.path.join(dirpath, "edit-profile-card.css")
+        with open(path, encoding="utf-8") as f:
+            css = f.read()
+        if "seafari-engine-section" not in css:
+            css += """
+.seafari-engine-section { margin-block: 12px 4px; }
+.seafari-engine-title { font-size: 1.15em; font-weight: 600; margin: 0 0 8px; }
+.seafari-engines { display: flex; flex-wrap: wrap; gap: 8px; }
+.seafari-engine {
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 14px; border-radius: 8px;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  cursor: pointer;
+}
+.seafari-engine:has(input:checked) { border-color: AccentColor; }
+.seafari-engine input { margin: 0; }
+"""
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(css)
+            print("Added search engine picker styles to " + path)
 
     if "edit-profile-card.mjs" in filenames:
         path = os.path.join(dirpath, "edit-profile-card.mjs")
@@ -5052,6 +5157,18 @@ EOF
     --theme-primary-hover-color: #005dc2 !important;
     --theme-primary-active-color: #004da6 !important;
     --button-border-radius: 999px !important;
+}
+
+/* English: The selected section button keeps its blue text and tint; only the
+   blue bar on its left edge is removed.
+   Español: El botón de la sección seleccionada conserva el texto y el tinte
+   azules; solo se quita la barra azul de su borde izquierdo. */
+moz-page-nav-button {
+  --page-nav-button-indicator-width: 0px !important;
+}
+
+:host(moz-page-nav-button) button::before {
+  display: none !important;
 }
 
 moz-page-nav-button button:hover:not([selected]),

@@ -105,6 +105,18 @@
         --button-border-radius: 999px !important;
     }
 
+    /* English: The selected section button keeps its blue text and tint; only the
+       blue bar on its left edge is removed.
+       Español: El botón de la sección seleccionada conserva el texto y el tinte
+       azules; solo se quita la barra azul de su borde izquierdo. */
+    moz-page-nav-button {
+      --page-nav-button-indicator-width: 0px !important;
+    }
+
+    :host(moz-page-nav-button) button::before {
+      display: none !important;
+    }
+
     moz-page-nav-button button:hover:not([selected]),
     moz-page-nav-button a:hover {
         background-color: rgba(255, 255, 255, 0.08) !important;
