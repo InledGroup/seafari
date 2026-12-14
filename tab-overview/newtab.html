@@ -949,6 +949,21 @@
       overflow: hidden;
     }
 
+    /* English: Dark dropdown list: the browser draws it, and it follows the
+       select's colour scheme and its option colours.
+       Español: Lista desplegable oscura: la dibuja el navegador y sigue el
+       esquema de color del select y los colores de sus opciones. */
+    .news-settings select,
+    .drawer-select {
+      color-scheme: dark;
+    }
+
+    .news-settings select option,
+    .drawer-select option {
+      background-color: #2c2c2e;
+      color: #ffffff;
+    }
+
     .news-settings select,
     .drawer-select {
       width: 100%;
@@ -956,7 +971,11 @@
       padding: 8px 10px;
       border-radius: 10px;
       border: 1px solid var(--card-border);
-      background: var(--card-bg);
+      /* English: The dropdown list copies the select's background, and a
+         translucent one turns the whole list white. Keep it opaque.
+         Español: La lista desplegable copia el fondo del select, y uno
+         translúcido deja toda la lista en blanco. Mantenerlo opaco. */
+      background: #3a3f45;
       color: var(--text-color);
       font-size: 13px;
     }
