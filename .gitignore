@@ -27,3 +27,16 @@ diagnose.js
 test_extraction.js
 *.log
 $CRASH_LOG
+__pycache__/
+
+# s
+.harness/
+iteraciones/
+modelo/
+proyecto/
+INTENT.md
+CONSTITUTION.md
+AGENTS.md
+CLAUDE.md
+PROPUESTA_WATERFOX.md
+.claude/
