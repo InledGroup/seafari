@@ -5972,9 +5972,9 @@ Set fso = CreateObject("Scripting.FileSystemObject")
 root = fso.GetParentFolderName(WScript.ScriptFullName)
 args = ""
 For Each a In WScript.Arguments
-  args = args & " """" & a & """""
+  args = args & " " & Chr(34) & a & Chr(34)
 Next
-CreateObject("WScript.Shell").Run """" & root & "\Seafari.cmd""" & args, 0, False
+CreateObject("WScript.Shell").Run Chr(34) & root & "\Seafari.cmd" & Chr(34) & args, 0, False
 WINVBS
 
     # English: First-run welcome dialog with the beta warning.
@@ -6326,12 +6326,12 @@ ${RCEDIT_NSIS}
   WriteRegStr HKCU "Software\\Classes\\SeafariHTML" "" "Seafari HTML Document"
   WriteRegStr HKCU "Software\\Classes\\SeafariHTML" "FriendlyTypeName" "Seafari HTML Document"
   WriteRegStr HKCU "Software\\Classes\\SeafariHTML\\DefaultIcon" "" '"\$INSTDIR\\seafari.ico",0'
-  WriteRegStr HKCU "Software\\Classes\\SeafariHTML\\shell\\open\\command" "" '"wscript.exe" "\$INSTDIR\\Seafari.vbs" "%1"'
+  WriteRegStr HKCU "Software\\Classes\\SeafariHTML\\shell\\open\\command" "" '"\$INSTDIR\\seafari.exe" --name seafari -osint -url "%1"'
   ; ProgID for URL protocols (http/https)
   WriteRegStr HKCU "Software\\Classes\\SeafariURL" "" "Seafari URL"
   WriteRegStr HKCU "Software\\Classes\\SeafariURL" "FriendlyTypeName" "Seafari URL"
   WriteRegStr HKCU "Software\\Classes\\SeafariURL\\DefaultIcon" "" '"\$INSTDIR\\seafari.ico",0'
-  WriteRegStr HKCU "Software\\Classes\\SeafariURL\\shell\\open\\command" "" '"wscript.exe" "\$INSTDIR\\Seafari.vbs" "%1"'
+  WriteRegStr HKCU "Software\\Classes\\SeafariURL\\shell\\open\\command" "" '"\$INSTDIR\\seafari.exe" --name seafari -osint -url "%1"'
   ; "Open with" entries
   WriteRegStr HKCU "Software\\Classes\\.html\\OpenWithProgids" "SeafariHTML" ""
   WriteRegStr HKCU "Software\\Classes\\.htm\\OpenWithProgids" "SeafariHTML" ""
@@ -6356,7 +6356,11 @@ ${RCEDIT_NSIS}
   WriteRegStr HKCU "Software\\Clients\\StartMenuInternet\\Seafari\\Capabilities\\URLAssociations" "http" "SeafariURL"
   WriteRegStr HKCU "Software\\Clients\\StartMenuInternet\\Seafari\\Capabilities\\URLAssociations" "https" "SeafariURL"
   WriteRegStr HKCU "Software\\Clients\\StartMenuInternet\\Seafari\\DefaultIcon" "" '"\$INSTDIR\\seafari.ico",0'
-  WriteRegStr HKCU "Software\\Clients\\StartMenuInternet\\Seafari\\shell\\open\\command" "" '"wscript.exe" "\$INSTDIR\\Seafari.vbs"'
+  WriteRegStr HKCU "Software\\Clients\\StartMenuInternet\\Seafari\\shell\\open\\command" "" '"\$INSTDIR\\seafari.exe" --name seafari'
+  ; English: The "Open with" list shows the exe's own entry: name it Seafari.
+  ; Español: La lista "Abrir con" muestra la entrada propia del exe: se llama Seafari.
+  WriteRegStr HKCU "Software\\Classes\\Applications\\seafari.exe" "FriendlyAppName" "Seafari"
+  WriteRegStr HKCU "Software\\Classes\\Applications\\seafari.exe\\shell\\open\\command" "" '"\$INSTDIR\\seafari.exe" --name seafari -osint -url "%1"'
 SectionEnd
 
 Section "Uninstall"
@@ -6373,6 +6377,7 @@ Section "Uninstall"
   DeleteRegValue HKCU "Software\\Classes\\.shtml\\OpenWithProgids" "SeafariHTML"
   DeleteRegKey HKCU "Software\\Classes\\SeafariHTML"
   DeleteRegKey HKCU "Software\\Classes\\SeafariURL"
+  DeleteRegKey HKCU "Software\\Classes\\Applications\\seafari.exe"
   DeleteRegKey HKCU "Software\\Clients\\StartMenuInternet\\Seafari"
   DeleteRegKey HKCU "Software\\Seafari"
   ; English: User profile (%APPDATA%\\Seafari) is kept on purpose.
