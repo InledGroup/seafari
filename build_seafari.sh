@@ -6326,12 +6326,12 @@ ${RCEDIT_NSIS}
   WriteRegStr HKCU "Software\\Classes\\SeafariHTML" "" "Seafari HTML Document"
   WriteRegStr HKCU "Software\\Classes\\SeafariHTML" "FriendlyTypeName" "Seafari HTML Document"
   WriteRegStr HKCU "Software\\Classes\\SeafariHTML\\DefaultIcon" "" '"\$INSTDIR\\seafari.ico",0'
-  WriteRegStr HKCU "Software\\Classes\\SeafariHTML\\shell\\open\\command" "" '"\$INSTDIR\\seafari.exe" --name seafari -osint -url "%1"'
+  WriteRegStr HKCU "Software\\Classes\\SeafariHTML\\shell\\open\\command" "" '"\$INSTDIR\\seafari.exe" --name seafari -url "%1"'
   ; ProgID for URL protocols (http/https)
   WriteRegStr HKCU "Software\\Classes\\SeafariURL" "" "Seafari URL"
   WriteRegStr HKCU "Software\\Classes\\SeafariURL" "FriendlyTypeName" "Seafari URL"
   WriteRegStr HKCU "Software\\Classes\\SeafariURL\\DefaultIcon" "" '"\$INSTDIR\\seafari.ico",0'
-  WriteRegStr HKCU "Software\\Classes\\SeafariURL\\shell\\open\\command" "" '"\$INSTDIR\\seafari.exe" --name seafari -osint -url "%1"'
+  WriteRegStr HKCU "Software\\Classes\\SeafariURL\\shell\\open\\command" "" '"\$INSTDIR\\seafari.exe" --name seafari -url "%1"'
   ; "Open with" entries
   WriteRegStr HKCU "Software\\Classes\\.html\\OpenWithProgids" "SeafariHTML" ""
   WriteRegStr HKCU "Software\\Classes\\.htm\\OpenWithProgids" "SeafariHTML" ""
@@ -6360,7 +6360,7 @@ ${RCEDIT_NSIS}
   ; English: The "Open with" list shows the exe's own entry: name it Seafari.
   ; Español: La lista "Abrir con" muestra la entrada propia del exe: se llama Seafari.
   WriteRegStr HKCU "Software\\Classes\\Applications\\seafari.exe" "FriendlyAppName" "Seafari"
-  WriteRegStr HKCU "Software\\Classes\\Applications\\seafari.exe\\shell\\open\\command" "" '"\$INSTDIR\\seafari.exe" --name seafari -osint -url "%1"'
+  WriteRegStr HKCU "Software\\Classes\\Applications\\seafari.exe\\shell\\open\\command" "" '"\$INSTDIR\\seafari.exe" --name seafari -url "%1"'
 SectionEnd
 
 Section "Uninstall"
