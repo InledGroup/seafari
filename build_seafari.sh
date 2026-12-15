@@ -6102,6 +6102,13 @@ Section "Install"
   Delete "\$INSTDIR\\firefox.ico"
   Delete "\$INSTDIR\\firefox.VisualElementsManifest.xml"
   Delete "\$INSTDIR\\default-browser-agent.exe"
+  ; English: Older builds bundled uBlock Origin as a distribution add-on. The
+  ; installer copies over the old folder, so that file survived and uBlock kept
+  ; coming back. Waterfox has its own blocker; remove it.
+  ; Español: Las builds antiguas empaquetaban uBlock Origin como complemento de
+  ; distribución. El instalador copia sobre la carpeta vieja, así que ese archivo
+  ; sobrevivía y uBlock seguía volviendo. Waterfox tiene su propio bloqueador.
+  Delete "\$INSTDIR\\distribution\\extensions\\uBlock0@raymondhill.net.xpi"
 ${RCEDIT_NSIS}
   WriteUninstaller "\$INSTDIR\\Uninstall.exe"
   CreateDirectory "\$SMPROGRAMS\\Seafari"
