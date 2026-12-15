@@ -109,7 +109,7 @@ mkdir -p "$CACHE_DIR"
 # Español: Empaquetar el Tor Expert Bundle para que el botón Tor funcione sin
 # instalar nada. Windows arm64 no tiene bundle oficial, así que allí el botón se
 # oculta en vez de ofrecer un proxy roto.
-TOR_VERSION="16.0.3"
+TOR_VERSION="16.0.4"
 if [ "$TARGET_OS" == "windows" ]; then
     case "$ARCH_TYPE" in
         amd64) TOR_PLATFORM="windows-x86_64" ;;

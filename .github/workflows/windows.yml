@@ -92,6 +92,11 @@ jobs:
           grep -q "seafari-about-panel" build_workspace/firefox/seafari.cfg
           test -f build_workspace/firefox/SeafariWelcome.vbs
           test -f build_workspace/firefox/seafari.cfg
+          # English: A missing Tor bundle used to ship silently (the download 404ed
+          # when Tor Project retired a version); fail the build instead.
+          # Español: Un bundle de Tor ausente se publicaba en silencio (la descarga
+          # daba 404 al retirar Tor Project una versión); mejor que falle el build.
+          test -f build_workspace/firefox/tor/tor.exe
           grep -q "SEAFARI_VERSION = \"${VERSION}\"" build_workspace/firefox/seafari.cfg
           grep -q "api.github.com/repos/InledGroup/seafari/releases/latest" build_workspace/firefox/seafari.cfg
 
