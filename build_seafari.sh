@@ -565,7 +565,9 @@ try {
     var skipNames = ["prefs.js", "user.js", "chrome", "compatibility.ini",
                      "cache2", "startupCache", "shader-cache", "crashes",
                      "datareporting", "sessionstore-backups", "lock",
-                     ".parentlock", "parent.lock", "seafari-first-profile"];
+                     ".parentlock", "parent.lock", "seafari-first-profile",
+                     "Profiles", "Profile Groups", "profiles.ini", "installs.ini",
+                     "seafari-first-run.done"];
     var copied = 0;
     try {
       var entries = legacyDir.directoryEntries;
@@ -5759,6 +5761,17 @@ with open(path, "wb") as f:
 PYEOF_WINSTR
         fi
     done
+
+    # English: The same names also live as plain (narrow) C strings in the exe:
+    # the product name and the profile root. Without this the data folder is
+    # %APPDATA%\Waterfox\Profiles instead of %APPDATA%\Seafari\Profiles. Only
+    # standalone NUL-delimited strings are rewritten, as on Linux.
+    # Español: Los mismos nombres están también como cadenas C normales (estrechas)
+    # en el exe: el nombre de producto y la raíz de perfiles. Sin esto la carpeta de
+    # datos es %APPDATA%\Waterfox\Profiles en vez de %APPDATA%\Seafari\Profiles.
+    # Solo se reescriben cadenas completas delimitadas por NUL, como en Linux.
+    patch_binary_strings "$FIREFOX_DIR/seafari.exe" "Waterfox=Seafari" || echo "WARNING: Waterfox name not patched in seafari.exe"
+    patch_binary_strings "$FIREFOX_DIR/seafari.exe" "BrowserWorks=Inled Group" || echo "WARNING: vendor not patched in seafari.exe"
 
     # English: Remove every Waterfox leftover: Start-menu tile manifests,
     # private-browsing helper, its own updater and uninstaller. Seafari ships its
