@@ -2015,20 +2015,19 @@ try {
   function repairBuiltInBlocker() {
     if (seafariBlockerRepairing) return;
     try {
-      if (Services.prefs.getBoolPref("seafari.blockerRepair.v2", false)) return;
+      if (Services.prefs.getBoolPref("seafari.blockerRepair.v3", false)) return;
       seafariBlockerRepairing = true;
       var AM = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs").AddonManager;
       AM.getAddonsByTypes(["extension"]).then(function(addons) {
         // English: Older Seafari builds bundled uBlock Origin, and importing the
-        // old profile copied it over. Turn it off once (not uninstall: it can be
-        // switched back on from the add-ons page) so Waterfox's blocker is the
-        // only one.
+        // old profile copied it over. Seafari uses Waterfox's own blocker, so
+        // uninstall it once per profile (a later manual reinstall is respected).
         // Español: Las builds antiguas empaquetaban uBlock Origin y al importar
-        // el perfil viejo se copiaba. Se apaga una vez (no se desinstala: se
-        // puede volver a encender desde la página de complementos) para que el
-        // bloqueador de Waterfox sea el único.
-        var ubo = addons.filter(function(a) { return a.id === "uBlock0@raymondhill.net" && a.isActive; });
-        var uboOff = ubo.length ? ubo[0].disable().then(function() { log("uBlock Origin turned off once (old bundled copy)"); }).catch(function(e) { log("uBlock disable failed: " + e); }) : Promise.resolve();
+        // el perfil viejo se copiaba. Seafari usa el bloqueador de Waterfox, así
+        // que se desinstala una vez por perfil (una reinstalación manual
+        // posterior se respeta).
+        var ubo = addons.filter(function(a) { return a.id === "uBlock0@raymondhill.net"; });
+        var uboOff = ubo.length ? Promise.resolve(ubo[0].uninstall()).then(function() { log("uBlock Origin uninstalled once (old bundled copy)"); }).catch(function(e) { log("uBlock uninstall failed (" + e + "); turning it off instead"); return ubo[0].disable(); }).catch(function() {}) : Promise.resolve();
         return uboOff.then(function() { return AM.getAddonsByTypes(["extension"]); });
       }).then(function(addons) {
         var others = addons.filter(function(a) {
@@ -2055,7 +2054,7 @@ try {
             placed = "already placed";
           }
         } catch(e2) { placed = "error " + e2; }
-        Services.prefs.setBoolPref("seafari.blockerRepair.v2", true);
+        Services.prefs.setBoolPref("seafari.blockerRepair.v3", true);
         log("Blocker repair: enabled was " + wasOn + ", ui was " + uiOn + ", button " + placed);
         seafariBlockerRepairing = false;
       }).catch(function(e) { seafariBlockerRepairing = false; log("Blocker repair failed: " + e); });
