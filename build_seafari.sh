@@ -1998,6 +1998,58 @@ try {
     }
   }
 
+  // ---- Built-in blocker repair ---------------------------------------------
+  // English: While uBlock Origin was installed next to Waterfox's blocker,
+  // Waterfox switched its own blocker off (waterfox.blocker.enabled=false) and
+  // that stayed in the profile after uBlock was gone, so the shield vanished
+  // from the toolbar. Seafari does not ship uBlock, so once per profile, when
+  // no other ad blocker add-on is enabled, switch the built-in one back on,
+  // show its management UI and put its button back on the toolbar.
+  // Español: Mientras uBlock Origin estaba instalado junto al bloqueador de
+  // Waterfox, Waterfox apagó el suyo (waterfox.blocker.enabled=false) y eso se
+  // quedó en el perfil al desaparecer uBlock, así que el escudo desapareció de
+  // la barra. Seafari no incluye uBlock: una vez por perfil, si no queda otro
+  // bloqueador activo, se reactiva el integrado, se muestra su interfaz y se
+  // devuelve su botón a la barra.
+  var seafariBlockerRepairing = false;
+  function repairBuiltInBlocker() {
+    if (seafariBlockerRepairing) return;
+    try {
+      if (Services.prefs.getBoolPref("seafari.blockerRepair.v1", false)) return;
+      seafariBlockerRepairing = true;
+      var AM = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs").AddonManager;
+      AM.getAddonsByTypes(["extension"]).then(function(addons) {
+        var others = addons.filter(function(a) {
+          return a.isActive && /ublock|adblock|adguard|ghostery|privacy-badger/i.test(a.id + " " + a.name);
+        });
+        if (others.length) {
+          log("Blocker repair skipped: another blocker is enabled (" + others[0].id + ")");
+          seafariBlockerRepairing = false;
+          return;
+        }
+        var wasOn = Services.prefs.getBoolPref("waterfox.blocker.enabled", true);
+        var uiOn = Services.prefs.getBoolPref("waterfox.blocker.ui.enabled", true);
+        Services.prefs.setBoolPref("waterfox.blocker.enabled", true);
+        Services.prefs.setBoolPref("waterfox.blocker.ui.enabled", true);
+        var placed = "n/a";
+        try {
+          var CUI;
+          try { CUI = ChromeUtils.importESModule("moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs").CustomizableUI; }
+          catch(e1) { CUI = ChromeUtils.importESModule("resource:///modules/CustomizableUI.sys.mjs").CustomizableUI; }
+          if (!CUI.getPlacementOfWidget("waterfox-blocker-toolbar-button")) {
+            CUI.addWidgetToArea("waterfox-blocker-toolbar-button", "nav-bar");
+            placed = "re-added";
+          } else {
+            placed = "already placed";
+          }
+        } catch(e2) { placed = "error " + e2; }
+        Services.prefs.setBoolPref("seafari.blockerRepair.v1", true);
+        log("Blocker repair: enabled was " + wasOn + ", ui was " + uiOn + ", button " + placed);
+        seafariBlockerRepairing = false;
+      }).catch(function(e) { seafariBlockerRepairing = false; log("Blocker repair failed: " + e); });
+    } catch(e) { seafariBlockerRepairing = false; log("Blocker repair error: " + e); }
+  }
+
   function setupUI(window) {
     log("setupUI called for window: " + (window.location ? window.location.href : "no-location"));
     var document = window.document;
@@ -2008,6 +2060,7 @@ try {
     watchWindowControls(window);
     showProfileBadge(window);
     watchAdaptiveBar(window);
+    repairBuiltInBlocker();
 
     // English: Attach the tab progress listener here too: at config time there
     // may be no browser window yet, so the early enumeration finds nothing.
