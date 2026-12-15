@@ -2015,10 +2015,22 @@ try {
   function repairBuiltInBlocker() {
     if (seafariBlockerRepairing) return;
     try {
-      if (Services.prefs.getBoolPref("seafari.blockerRepair.v1", false)) return;
+      if (Services.prefs.getBoolPref("seafari.blockerRepair.v2", false)) return;
       seafariBlockerRepairing = true;
       var AM = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs").AddonManager;
       AM.getAddonsByTypes(["extension"]).then(function(addons) {
+        // English: Older Seafari builds bundled uBlock Origin, and importing the
+        // old profile copied it over. Turn it off once (not uninstall: it can be
+        // switched back on from the add-ons page) so Waterfox's blocker is the
+        // only one.
+        // Español: Las builds antiguas empaquetaban uBlock Origin y al importar
+        // el perfil viejo se copiaba. Se apaga una vez (no se desinstala: se
+        // puede volver a encender desde la página de complementos) para que el
+        // bloqueador de Waterfox sea el único.
+        var ubo = addons.filter(function(a) { return a.id === "uBlock0@raymondhill.net" && a.isActive; });
+        var uboOff = ubo.length ? ubo[0].disable().then(function() { log("uBlock Origin turned off once (old bundled copy)"); }).catch(function(e) { log("uBlock disable failed: " + e); }) : Promise.resolve();
+        return uboOff.then(function() { return AM.getAddonsByTypes(["extension"]); });
+      }).then(function(addons) {
         var others = addons.filter(function(a) {
           return a.isActive && /ublock|adblock|adguard|ghostery|privacy-badger/i.test(a.id + " " + a.name);
         });
@@ -2043,7 +2055,7 @@ try {
             placed = "already placed";
           }
         } catch(e2) { placed = "error " + e2; }
-        Services.prefs.setBoolPref("seafari.blockerRepair.v1", true);
+        Services.prefs.setBoolPref("seafari.blockerRepair.v2", true);
         log("Blocker repair: enabled was " + wasOn + ", ui was " + uiOn + ", button " + placed);
         seafariBlockerRepairing = false;
       }).catch(function(e) { seafariBlockerRepairing = false; log("Blocker repair failed: " + e); });
@@ -5954,6 +5966,48 @@ If answer = vbYes Then
 End If
 WINRESET
 
+    # English: Shortcut fixer run by the installer. Old builds created shortcuts
+    # (and the taskbar pin) with --profile pointing at the old profile folder,
+    # which skips Waterfox's profile system. Rewrite only those arguments, in
+    # place, so Windows keeps the pin where it is.
+    # Español: Reparador de accesos que ejecuta el instalador. Las builds viejas
+    # creaban accesos (y el anclaje de la barra) con --profile apuntando a la
+    # carpeta de perfil antigua, lo que se salta el sistema de perfiles de
+    # Waterfox. Reescribe solo esos argumentos, en su sitio, para que Windows
+    # mantenga el anclaje donde está.
+    cat <<'WINFIXLNK' > "$FIREFOX_DIR/SeafariFixShortcuts.vbs"
+' Seafari shortcut fixer (Windows)
+Dim sh, fso, dirs, d, fixed
+Set sh = CreateObject("WScript.Shell")
+Set fso = CreateObject("Scripting.FileSystemObject")
+fixed = 0
+dirs = Array( _
+  sh.ExpandEnvironmentStrings("%APPDATA%") & "\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar", _
+  sh.ExpandEnvironmentStrings("%APPDATA%") & "\Microsoft\Windows\Start Menu\Programs", _
+  sh.SpecialFolders("Desktop"), _
+  sh.SpecialFolders("AllUsersDesktop"))
+On Error Resume Next
+For Each d In dirs
+  If fso.FolderExists(d) Then FixFolder fso.GetFolder(d)
+Next
+Sub FixFolder(folder)
+  Dim f, sub1, lnk
+  For Each f In folder.Files
+    If LCase(fso.GetExtensionName(f.Name)) = "lnk" Then
+      Set lnk = sh.CreateShortcut(f.Path)
+      If LCase(fso.GetFileName(lnk.TargetPath)) = "seafari.exe" And InStr(LCase(lnk.Arguments), "--profile") > 0 Then
+        lnk.Arguments = "--name seafari"
+        lnk.Save
+        fixed = fixed + 1
+      End If
+    End If
+  Next
+  For Each sub1 In folder.SubFolders
+    FixFolder sub1
+  Next
+End Sub
+WINFIXLNK
+
     cat <<'WINTXT' > "$FIREFOX_DIR/LEEME.txt"
 Seafari para Windows
 =====================
@@ -6191,6 +6245,10 @@ ${RCEDIT_NSIS}
   ; pareciendo un Firefox sin configurar.
   CreateDirectory "\$APPDATA\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar"
   CreateShortcut "\$APPDATA\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\Seafari.lnk" "\$INSTDIR\\seafari.exe" '--name seafari' "${WIN_ICON_PATH}" 0
+  ; English: Fix older shortcuts and pins that still force --profile.
+  ; Español: Reparar accesos y anclajes antiguos que aún fuerzan --profile.
+  nsExec::ExecToLog '"\$SYSDIR\\wscript.exe" //nologo "\$INSTDIR\\SeafariFixShortcuts.vbs"'
+  Pop \$0
 
   ; English: A taskbar pin created from the live window runs seafari.exe with no
   ; arguments. Waterfox derives its profiles root from the patched product name,
