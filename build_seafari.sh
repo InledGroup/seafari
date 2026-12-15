@@ -5976,13 +5976,15 @@ WINRESET
     # mantenga el anclaje donde está.
     cat <<'WINFIXLNK' > "$FIREFOX_DIR/SeafariFixShortcuts.vbs"
 ' Seafari shortcut fixer (Windows)
-Dim sh, fso, dirs, d, fixed
+' Only the top level of each folder is read (plus the Seafari Start Menu
+' folder): the desktop can hold shared folders with thousands of files.
+Dim sh, fso, dirs, d
 Set sh = CreateObject("WScript.Shell")
 Set fso = CreateObject("Scripting.FileSystemObject")
-fixed = 0
 dirs = Array( _
   sh.ExpandEnvironmentStrings("%APPDATA%") & "\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar", _
   sh.ExpandEnvironmentStrings("%APPDATA%") & "\Microsoft\Windows\Start Menu\Programs", _
+  sh.ExpandEnvironmentStrings("%APPDATA%") & "\Microsoft\Windows\Start Menu\Programs\Seafari", _
   sh.SpecialFolders("Desktop"), _
   sh.SpecialFolders("AllUsersDesktop"))
 On Error Resume Next
@@ -5990,19 +5992,18 @@ For Each d In dirs
   If fso.FolderExists(d) Then FixFolder fso.GetFolder(d)
 Next
 Sub FixFolder(folder)
-  Dim f, sub1, lnk
+  Dim f, lnk, n
+  n = 0
   For Each f In folder.Files
-    If LCase(fso.GetExtensionName(f.Name)) = "lnk" Then
+    n = n + 1
+    If n > 200 Then Exit For
+    If LCase(fso.GetExtensionName(f.Name)) = "lnk" And LCase(Left(f.Name, 7)) = "seafari" Then
       Set lnk = sh.CreateShortcut(f.Path)
       If LCase(fso.GetFileName(lnk.TargetPath)) = "seafari.exe" And InStr(LCase(lnk.Arguments), "--profile") > 0 Then
         lnk.Arguments = "--name seafari"
         lnk.Save
-        fixed = fixed + 1
       End If
     End If
-  Next
-  For Each sub1 In folder.SubFolders
-    FixFolder sub1
   Next
 End Sub
 WINFIXLNK
@@ -6246,8 +6247,9 @@ ${RCEDIT_NSIS}
   CreateShortcut "\$APPDATA\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\Seafari.lnk" "\$INSTDIR\\seafari.exe" '--name seafari' "${WIN_ICON_PATH}" 0
   ; English: Fix older shortcuts and pins that still force --profile.
   ; Español: Reparar accesos y anclajes antiguos que aún fuerzan --profile.
-  nsExec::ExecToLog '"\$SYSDIR\\wscript.exe" //nologo "\$INSTDIR\\SeafariFixShortcuts.vbs"'
-  Pop \$0
+  ; English: Not waited for, and capped at 20 s, so it can never stall the installer.
+  ; Español: No se espera y se limita a 20 s, para que nunca bloquee el instalador.
+  Exec '"\$SYSDIR\\wscript.exe" //nologo //T:20 "\$INSTDIR\\SeafariFixShortcuts.vbs"'
 
   ; English: A taskbar pin created from the live window runs seafari.exe with no
   ; arguments. Waterfox derives its profiles root from the patched product name,
