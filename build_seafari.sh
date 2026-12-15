@@ -528,10 +528,15 @@ try {
   try {
     if (Services.appinfo.OS === "WINNT") {
         // English: The old Windows build kept the profile files directly in
-        // %APPDATA%\Seafari; the new build nests them in a subfolder.
+        // %APPDATA%\Seafari; the new build keeps profiles under
+        // %APPDATA%\Waterfox\Profiles, so the old folder is named explicitly.
         // Español: La build antigua de Windows guardaba los archivos del perfil
-        // directamente en %APPDATA%\Seafari; la nueva los anida en una subcarpeta.
-        legacyDir = profDir.parent.clone();
+        // directamente en %APPDATA%\Seafari; la nueva los guarda en
+        // %APPDATA%\Waterfox\Profiles, así que se nombra la carpeta antigua.
+        legacyDir = Components.classes["@mozilla.org/file/directory_service;1"]
+                              .getService(Components.interfaces.nsIProperties)
+                              .get("AppData", Components.interfaces.nsIFile);
+        legacyDir.append("Seafari");
       } else {
         legacyDir = Components.classes["@mozilla.org/file/directory_service;1"]
                               .getService(Components.interfaces.nsIProperties)
@@ -567,6 +572,9 @@ try {
       while (entries.hasMoreElements()) {
         var src = entries.getNext().QueryInterface(Components.interfaces.nsIFile);
         if (skipNames.indexOf(src.leafName) !== -1) { continue; }
+        // English: The old profile-group database belongs to the old profile.
+        // Español: La base de datos del grupo de perfiles antiguo es del perfil antiguo.
+        if (/^[0-9a-f]{8}\.sqlite/.test(src.leafName)) { continue; }
         try {
           var dst = profDir.clone(); dst.append(src.leafName);
           if (dst.exists()) { dst.remove(true); }
@@ -2061,6 +2069,31 @@ try {
     } catch(e) { seafariBlockerRepairing = false; log("Blocker repair error: " + e); }
   }
 
+  // ---- Old-profile launch notice (Windows) -------------------------------
+  // English: A taskbar pin made by an old build starts Seafari with --profile on
+  // the old folder (%APPDATA%\Seafari): no profiles, no new features. Say so.
+  // Español: Un anclaje de la barra hecho por una build antigua arranca Seafari
+  // con --profile sobre la carpeta antigua (%APPDATA%\Seafari): sin perfiles ni
+  // funciones nuevas. Se avisa.
+  var seafariLegacyNoticeShown = false;
+  function showLegacyProfileNotice(win) {
+    try {
+      if (seafariLegacyNoticeShown || Services.appinfo.OS !== "WINNT") return;
+      var oldDir = Services.dirsvc.get("AppData", Components.interfaces.nsIFile);
+      oldDir.append("Seafari");
+      var cur = Services.dirsvc.get("ProfD", Components.interfaces.nsIFile);
+      if (cur.path.toLowerCase() !== oldDir.path.toLowerCase()) return;
+      var box = win.gBrowser && win.gBrowser.getNotificationBox && win.gBrowser.getNotificationBox();
+      if (!box) return;
+      seafariLegacyNoticeShown = true;
+      box.appendNotification("seafari-legacy-profile", {
+        label: "This Seafari icon opens an old profile, without profiles or the new features. Unpin it from the taskbar, then pin Seafari again from the Start menu.",
+        priority: box.PRIORITY_WARNING_HIGH
+      }, []);
+      log("Legacy profile notice shown");
+    } catch(e) { log("Legacy profile notice failed: " + e); }
+  }
+
   function setupUI(window) {
     log("setupUI called for window: " + (window.location ? window.location.href : "no-location"));
     var document = window.document;
@@ -2072,6 +2105,7 @@ try {
     showProfileBadge(window);
     watchAdaptiveBar(window);
     repairBuiltInBlocker();
+    showLegacyProfileNotice(window);
 
     // English: Attach the tab progress listener here too: at config time there
     // may be no browser window yet, so the early enumeration finds nothing.
@@ -5978,7 +6012,8 @@ WINRESET
 ' Seafari shortcut fixer (Windows)
 ' Only the top level of each folder is read (plus the Seafari Start Menu
 ' folder): the desktop can hold shared folders with thousands of files.
-Dim sh, fso, dirs, d
+Dim sh, fso, dirs, d, fixedAny
+fixedAny = False
 Set sh = CreateObject("WScript.Shell")
 Set fso = CreateObject("Scripting.FileSystemObject")
 dirs = Array( _
@@ -5991,6 +6026,10 @@ On Error Resume Next
 For Each d In dirs
   If fso.FolderExists(d) Then FixFolder fso.GetFolder(d)
 Next
+If fixedAny Then
+  sh.Popup "An old Seafari shortcut opened the old profile. It has been updated." & vbCrLf & vbCrLf & _
+    "If your taskbar icon still opens the old profile, unpin it and pin Seafari again from the Start menu.", 15, "Seafari", 64
+End If
 Sub FixFolder(folder)
   Dim f, lnk, n
   n = 0
@@ -6002,6 +6041,7 @@ Sub FixFolder(folder)
       If LCase(fso.GetFileName(lnk.TargetPath)) = "seafari.exe" And InStr(LCase(lnk.Arguments), "--profile") > 0 Then
         lnk.Arguments = "--name seafari"
         lnk.Save
+        fixedAny = True
       End If
     End If
   Next
