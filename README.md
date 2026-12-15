@@ -8,9 +8,10 @@ Seafari replicates the UI and look of Safari and can be recognized as Safari. Ca
 
 
 
-**Seafari is the default browser of our distro PulsarOS and Alex's PearOS!**
+**Seafari is the default browser of our distro PulsarOS and PearOS!**
 
 
+(here some old demos, i have to update them)
 <p align="center">
   <img src="demo-seafari-v2.6.gif" alt="Seafari demo" width="85%">
 </p>
@@ -19,10 +20,15 @@ Seafari replicates the UI and look of Safari and can be recognized as Safari. Ca
   <img src="demo.png" alt="Seafari demo" width="55%">
 </p>  
 
-## v4: Windows support, good icons and Tor  
-- Now with a package for Microsoft Windows with its own updater built in  
-- Better icons for user agent switch  
-- Tor integration: browse privately and enter onion domains with one click enable and disable, like on brave browser.  
+## v5: Waterfox as base, a lot of new functionality and fixes 
+- Now Seafari uses Waterfox as base: no Mozilla ads/tracking/weird things
+- New! Profiles.
+- Dynamic wallpaper (changes every refresh)
+- RSS feed on NTP and browser
+- A lot of new possibilities
+- UI improvements
+- Important fixes for the Windows beta.
+- Startpage as default search engine and you can choose a lot more! (Google included, but not as default :)
 
 
 
@@ -193,7 +199,15 @@ If you'd like to integrate Seafari into your distribution, we would greatly appr
 Feel free to contact us with any questions. We welcome pull requests and issues.
 
 ## Contribute!  
-Contributions and issues are welcome! You will become a contributor and we will give you appropriate credit for each post. Read more at [https://help.inled.es/help/contribute-to-inled-projects/](https://help.inled.es/help/contribute-to-inled-projects/)
+Contributions and issues are welcome! You will become a contributor and we will give you appropriate credit for each post. Read more at [https://help.inled.es/help/contribute-to-inled-projects/](https://help.inled.es/help/contribute-to-inled-projects/)  
+
+## AI  
+Made by:
+- Freebuff free AI
+- v5 by Claude Sonnet 5.5
+- The human :)
+
+All tested an reviewed, and Windows edition is in beta stage.  
 
 ---
 v2.6
