@@ -1065,9 +1065,9 @@ try {
     var amoPrincipal = Services.scriptSecurityManager.createContentPrincipal(amoUri, {});
     Services.perms.addFromPrincipal(amoPrincipal, "install", Components.interfaces.nsIPermissionManager.ALLOW_ACTION);
   } catch(e) {}
-  if (Services.prefs.prefHasUserValue("seafari.useragent.mode") && Services.prefs.getStringPref("seafari.useragent.mode") === "linux") {
-    // Current user mode is native Linux: do not apply macOS UA
-  } else {
+  // English: the macOS Safari identity is opt-in: only when the user picked it.
+  // Español: la identidad de macOS Safari es opcional: solo si el usuario la eligió.
+  if (Services.prefs.prefHasUserValue("seafari.useragent.mode") && Services.prefs.getStringPref("seafari.useragent.mode") === "macos") {
     $UA_LINE
   }
 } catch (e) {
@@ -2958,7 +2958,7 @@ try {
           return Services.prefs.getStringPref("seafari.useragent.mode");
         }
       } catch(e) {}
-      return "macos";
+      return "linux";
     }
 
     function applyUAMode(mode) {
