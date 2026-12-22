@@ -360,6 +360,30 @@ pref("waterfox.search.suggestions.useProxy", false);
 // y 3% con ambos. Los temporizadores siguen latiendo cada segundo.
 pref("dom.timeout.background_budget_regeneration_rate", 25);
 pref("dom.timeout.background_throttling_max_budget", 20);
+// English: Calls home that Seafari does not need. DNS goes through the system
+// resolver (a router or AdGuard filter keeps working), the country is not looked
+// up at location.services.mozilla.com, and Seafari is not updated from the
+// Waterfox servers: it is updated by installing a Seafari release.
+// Español: Llamadas a casa que Seafari no necesita. El DNS va por el resolutor
+// del sistema (un filtro de router o de AdGuard sigue funcionando), el país no se
+// consulta en location.services.mozilla.com y Seafari no se actualiza desde los
+// servidores de Waterfox: se actualiza instalando una release de Seafari.
+pref("network.trr.mode", 5);
+pref("network.trr.use_ohttp", false);
+pref("network.trr.uri", "");
+pref("network.trr.ohttp.relay_uri", "");
+pref("network.trr.ohttp.config_uri", "");
+pref("network.trr.ohttp.uri", "");
+pref("browser.region.network.url", "");
+pref("browser.region.update.enabled", false);
+pref("app.update.enabled", false);
+pref("app.update.auto", false);
+pref("app.update.service.enabled", false);
+pref("app.update.background.enabled", false);
+pref("app.update.checkInstallTime", false);
+pref("app.update.url.override", "");
+pref("extensions.systemAddon.update.url", "");
+pref("extensions.systemAddon.update.enabled", false);
 EOF
 cat <<EOF > "$FIREFOX_DIR/defaults/pref/autoconfig.js"
 pref("general.config.filename", "seafari.cfg");
@@ -938,10 +962,13 @@ try {
     try { welcomePrefs.setCharPref("seafari.welcome.version", SEAFARI_VERSION); } catch(e) {}
     try { welcomePrefs.setBoolPref("seafari.setup.completed", true); } catch(e) {}
   } else if (welcomeSeen !== SEAFARI_VERSION) {
-    // English: The version page has no setup dialog any more: the search engine
-    // is asked on the new profile page and the language follows the system.
-    // Español: La página de versión ya no tiene diálogo de configuración: el
-    // buscador se pregunta en la página de perfil nuevo y el idioma sigue al sistema.
+    // English: On a brand new first profile the page also asks the UI language
+    // and the search engine (setup=1). It is asked once: the flag is set now, so
+    // closing the tab without answering does not ask again.
+    // Español: En el primer perfil nuevo la página pregunta además el idioma de
+    // la interfaz y el buscador (setup=1). Se pregunta una vez: la marca se pone
+    // ya, así que cerrar la pestaña sin responder no vuelve a preguntar.
+    var setupFirstRun = !setupDone;
     try { welcomePrefs.setBoolPref("seafari.setup.completed", true); } catch(e) {}
     var welcomeFile = Components.classes["@mozilla.org/file/directory_service;1"]
                                 .getService(Components.interfaces.nsIProperties)
@@ -952,7 +979,8 @@ try {
       var welcomeURI = Components.classes["@mozilla.org/network/io-service;1"]
                                  .getService(Components.interfaces.nsIIOService)
                                  .newFileURI(welcomeFile).spec +
-                                 "?v=" + encodeURIComponent(SEAFARI_VERSION);
+                                 "?v=" + encodeURIComponent(SEAFARI_VERSION) +
+                                 (setupFirstRun ? "&setup=1" : "");
       var welcomeOpened = false;
       // English: Keep the timers in script scope so they cannot be collected.
       // Español: Mantener los temporizadores en el ámbito del script para que no se recojan.
@@ -1029,6 +1057,46 @@ try {
   }
 } catch(e) {
   log("Welcome setup failed: " + e);
+}
+
+// English: Calls home that Seafari does not need. These are set on the default
+// branch from here because the Waterfox preference files inside omni.ja load
+// after defaults/pref/seafari.js and would win there. A user value in
+// about:config still wins over them.
+// Español: Llamadas a casa que Seafari no necesita. Se fijan en la rama por
+// defecto desde aquí porque los ficheros de prefs de Waterfox dentro de omni.ja
+// se cargan después de defaults/pref/seafari.js y ganarían allí. Un valor del
+// usuario en about:config sigue ganando a estos.
+try {
+  var privacyDefaults = {
+    "network.trr.mode": 5,
+    "network.trr.use_ohttp": false,
+    "network.trr.uri": "",
+    "network.trr.ohttp.relay_uri": "",
+    "network.trr.ohttp.config_uri": "",
+    "network.trr.ohttp.uri": "",
+    "browser.region.network.url": "",
+    "browser.region.update.enabled": false,
+    "app.update.enabled": false,
+    "app.update.auto": false,
+    "app.update.service.enabled": false,
+    "app.update.background.enabled": false,
+    "app.update.checkInstallTime": false,
+    "app.update.url.override": "",
+    "extensions.systemAddon.update.url": "",
+    "extensions.systemAddon.update.enabled": false
+  };
+  var privacyBranch = Services.prefs.getDefaultBranch("");
+  Object.keys(privacyDefaults).forEach(function(name) {
+    var value = privacyDefaults[name];
+    try {
+      if (typeof value === "number") { privacyBranch.setIntPref(name, value); }
+      else if (typeof value === "boolean") { privacyBranch.setBoolPref(name, value); }
+      else { privacyBranch.setStringPref(name, value); }
+    } catch(e) { log("Privacy default failed for " + name + ": " + e); }
+  });
+} catch(e) {
+  log("Privacy defaults failed: " + e);
 }
 
 try {
