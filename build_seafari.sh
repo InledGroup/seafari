@@ -705,6 +705,12 @@ var applySeafariSetup = function(raw) {
       try { setupPrefs.setCharPref("intl.locale.requested", ""); } catch(e) {}
       try { setupPrefs.setCharPref("intl.accept_languages", "en-US,en"); } catch(e) {}
     }
+    // English: Web push goes through Mozilla's push service, so it is asked.
+    // Español: Las notificaciones push pasan por el servicio de Mozilla, así que se pregunta.
+    if (typeof setupData.push === "boolean") {
+      try { setupPrefs.setBoolPref("dom.push.enabled", setupData.push); } catch(e) {}
+      try { setupPrefs.setBoolPref("dom.push.connection.enabled", setupData.push); } catch(e) {}
+    }
     var setupEngineName = setupData.engine ? String(setupData.engine) : "";
     var searchService = null;
     try {
@@ -969,6 +975,12 @@ try {
     // la interfaz y el buscador (setup=1). Se pregunta una vez: la marca se pone
     // ya, así que cerrar la pestaña sin responder no vuelve a preguntar.
     var setupFirstRun = !setupDone;
+    if (setupFirstRun) {
+      // English: Push stays off until the user says yes in the setup dialog.
+      // Español: El push queda apagado hasta que el usuario diga que sí en el asistente.
+      try { welcomePrefs.setBoolPref("dom.push.enabled", false); } catch(e) {}
+      try { welcomePrefs.setBoolPref("dom.push.connection.enabled", false); } catch(e) {}
+    }
     try { welcomePrefs.setBoolPref("seafari.setup.completed", true); } catch(e) {}
     var welcomeFile = Components.classes["@mozilla.org/file/directory_service;1"]
                                 .getService(Components.interfaces.nsIProperties)
@@ -1084,7 +1096,8 @@ try {
     "app.update.checkInstallTime": false,
     "app.update.url.override": "",
     "extensions.systemAddon.update.url": "",
-    "extensions.systemAddon.update.enabled": false
+    "extensions.systemAddon.update.enabled": false,
+    "security.remote_settings.crlite_filters.enabled": false
   };
   var privacyBranch = Services.prefs.getDefaultBranch("");
   Object.keys(privacyDefaults).forEach(function(name) {
@@ -5336,6 +5349,53 @@ if idx1 != -1 and idx2 != -1:
         echo "Patching Extension.sys.mjs for multilingual branding preservation..."
         perl -pi -e 's|if \(typeof path === "string"\) \{|if (alias === "branding") continue;\n          if (typeof path === "string") {|g' "$ext_sys"
         perl -0777 -pi -e 's|(L10nRegistry\.getInstance\(\)\.registerSources\(fileSources\);)|try {\n      fileSources.push(new L10nFileSource("seafari-brand-" + langpackId, langpackId, this.startupData.languages, "resource:///localization/en-US/"));\n    } catch(e) {}\n    ${1}|g' "$ext_sys"
+    fi
+
+    # English: Remote Settings never talks to Mozilla. Firefox ignores the
+    # services.settings.server preference on release builds, and pointing it away
+    # also turns off the snapshots of the collections shipped in the package, so
+    # instead the remote activity check always says "skip". Collections are then
+    # served from the bundled snapshots and the local database only.
+    # Español: Remote Settings no habla nunca con Mozilla. Firefox ignora la pref
+    # services.settings.server en las builds de release, y desviarla además apaga
+    # las copias de las colecciones que van en el paquete, así que en su lugar la
+    # comprobación de actividad remota responde siempre "omitir". Las colecciones
+    # se sirven solo desde las copias del paquete y la base de datos local.
+    # English: Waterfox keeps most collections offline already and lets only a few
+    # security ones sync (add-on blocklist, certificate revocation, tracking
+    # lists). Seafari empties that list, so nothing syncs or downloads.
+    # Español: Waterfox ya mantiene casi todas las colecciones sin red y deja
+    # sincronizar solo unas pocas de seguridad (lista de bloqueo de extensiones,
+    # revocación de certificados, listas de rastreo). Seafari vacía esa lista, así
+    # que nada se sincroniza ni se descarga.
+    local rs_policy="$temp_dir/modules/services-settings/WaterfoxSettingsPolicy.sys.mjs"
+    if [ -f "$rs_policy" ]; then
+        echo "Patching Waterfox settings policy to sync nothing..."
+        perl -0777 -pi -e 's|new Set\(\["security-state", "blocklists"\]\)|new Set([])|; s|(const NETWORK_COLLECTIONS = new Set\()\[.*?\]\)|${1}[])|s' "$rs_policy"
+        if ! perl -0777 -ne 'exit(!(/NETWORK_BUCKETS = new Set\(\[\]\)/ && /NETWORK_COLLECTIONS = new Set\(\[\]\)/))' "$rs_policy"; then
+            echo "ERROR: could not patch the Waterfox settings policy; Waterfox layout changed"
+            exit 1
+        fi
+    fi
+    # English: Some features call downloadAsBytes directly, past the policy check.
+    # Español: Algunas funciones llaman a downloadAsBytes directamente, saltándose la comprobación de la política.
+    local rs_att="$temp_dir/modules/services-settings/Attachments.sys.mjs"
+    if [ -f "$rs_att" ]; then
+        echo "Patching Remote Settings attachments to stay offline..."
+        perl -0777 -pi -e 's|(async downloadAsBytes\(record, options = \{\}\) \{)|${1}\n    if (!lazy.WaterfoxSettingsPolicy.canDownloadAttachments(this.bucketName, this.collectionName)) {\n      throw new Error("Seafari: attachment downloads are off for this collection");\n    }|' "$rs_att"
+        if ! grep -q 'Seafari: attachment downloads are off' "$rs_att"; then
+            echo "ERROR: could not patch Remote Settings attachments; Waterfox layout changed"
+            exit 1
+        fi
+    fi
+    local rs_utils="$temp_dir/modules/services-settings/Utils.sys.mjs"
+    if [ -f "$rs_utils" ]; then
+        echo "Patching Remote Settings to skip remote activity..."
+        perl -0777 -pi -e 's|(get shouldSkipRemoteActivity\(\) \{)|${1}\n    return true;|' "$rs_utils"
+        if ! perl -0777 -ne 'exit(!/get shouldSkipRemoteActivity\(\) \{\s*return true;/)' "$rs_utils"; then
+            echo "ERROR: could not patch Remote Settings Utils; Waterfox layout changed"
+            exit 1
+        fi
     fi
 
     # English: Replicate Seafari brand.ftl across common locales in omni.ja

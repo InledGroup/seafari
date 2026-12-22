@@ -255,15 +255,11 @@ function renderFavorites() {
     
     const favEl = document.createElement("div");
     favEl.className = "fav-item-wrapper";
-    
-    // We use Google Favicons API
-    const faviconUrl = `https://www.google.com/s2/favicons?sz=64&domain=${domain}`;
 
     favEl.innerHTML = `
       <a class="fav-item" href="${fav.url}">
         <div class="fav-tile">
-          <img class="fav-icon" src="${faviconUrl}">
-          <span class="fav-initial" style="display:none;">${initial}</span>
+          <span class="fav-initial" style="display:block;">${initial}</span>
         </div>
         <span class="fav-label">${fav.name}</span>
       </a>
@@ -318,14 +314,11 @@ function renderHistory() {
     
     const histEl = document.createElement("div");
     histEl.className = "fav-item-wrapper";
-    
-    const faviconUrl = `https://www.google.com/s2/favicons?sz=64&domain=${domain}`;
 
     histEl.innerHTML = `
       <a class="fav-item" href="${hist.url}">
         <div class="fav-tile">
-          <img class="fav-icon" src="${faviconUrl}">
-          <span class="fav-initial" style="display:none;">${initial}</span>
+          <span class="fav-initial" style="display:block;">${initial}</span>
         </div>
         <span class="fav-label">${hist.title}</span>
       </a>
@@ -339,7 +332,6 @@ function renderReadingList() {
 
   state.readingList.forEach((item, index) => {
     const domain = item.domain || getDomain(item.url);
-    const faviconUrl = `https://www.google.com/s2/favicons?sz=32&domain=${domain}`;
 
     const card = document.createElement("div");
     card.className = "read-card-wrapper";
@@ -347,7 +339,7 @@ function renderReadingList() {
       <a class="read-card" href="${item.url}">
         <div class="read-card-header">
           <div class="read-icon-wrapper">
-            <img class="read-card-icon" src="${faviconUrl}">
+            <img class="read-card-icon" src="seafari.png">
           </div>
           <div class="read-info">
             <span class="read-title">${item.title}</span>
@@ -511,7 +503,7 @@ function parseNewsFeed(xml, sourceName, loc) {
       source: source,
       date: date,
       cover: newsCover(node),
-      icon: host ? "https://www.google.com/s2/favicons?sz=32&domain=" + encodeURIComponent(host) : ""
+      icon: ""
     };
   }).filter(function (item) { return item.title && item.url; });
 }

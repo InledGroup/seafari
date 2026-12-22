@@ -353,6 +353,17 @@
     color: var(--text);
   }
 
+  .setup-push {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 14px;
+    color: var(--text-dim);
+    cursor: pointer;
+  }
+
+  .setup-push input { margin-top: 3px; }
+
   .setup-save {
     width: 100%;
     font: inherit;
@@ -422,7 +433,7 @@
   <div class="setup" id="setup" hidden>
     <div class="setup-card" role="dialog" aria-modal="true" aria-labelledby="setup-title">
       <h2 id="setup-title" data-es="Configura Seafari">Set up Seafari</h2>
-      <p class="setup-lede"><span data-es="Dos elecciones rápidas. Puedes cambiarlas después en Ajustes.">Two quick choices. You can change both later in Settings.</span></p>
+      <p class="setup-lede"><span data-es="Unas pocas elecciones rápidas. Puedes cambiarlas después en Ajustes.">A few quick choices. You can change them later in Settings.</span></p>
 
       <div class="setup-block">
         <h3 data-es="Idioma">Language</h3>
@@ -454,6 +465,13 @@
           <label><input type="radio" name="engine" value="Qwant"><span>Qwant</span></label>
           <label><input type="radio" name="engine" value="Startpage" checked><span>Startpage</span></label>
         </div>
+      </div>
+
+      <div class="setup-block">
+        <label class="setup-push">
+          <input type="checkbox" id="setup-push">
+          <span id="setup-push-text" data-es="Permitir notificaciones push de las webs (usa el servicio de Mozilla; apagado = sin conexión con Mozilla)">Allow web push notifications (uses Mozilla's push service; off = no connection to Mozilla)</span>
+        </label>
       </div>
 
       <button class="setup-save" id="setup-save" data-es="Empezar a usar Seafari">Start using Seafari</button>
@@ -504,7 +522,8 @@
         var picked = document.querySelector('input[name="engine"]:checked');
         var payload = JSON.stringify({
           lang: language.value || "",
-          engine: picked ? picked.value : "Startpage"
+          engine: picked ? picked.value : "Startpage",
+          push: !!(document.getElementById("setup-push") || {}).checked
         });
         saveButton.disabled = true;
         // English: Send the choices both as an event (read by the browser

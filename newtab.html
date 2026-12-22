@@ -1362,15 +1362,11 @@
         
         const favEl = document.createElement("div");
         favEl.className = "fav-item-wrapper";
-        
-        // We use Google Favicons API
-        const faviconUrl = `https://www.google.com/s2/favicons?sz=64&domain=${domain}`;
 
         favEl.innerHTML = `
           <a class="fav-item" href="${fav.url}">
             <div class="fav-tile">
-              <img class="fav-icon" src="${faviconUrl}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-              <span class="fav-initial" style="display:none;">${initial}</span>
+              <span class="fav-initial" style="display:block;">${initial}</span>
             </div>
             <span class="fav-label">${fav.name}</span>
           </a>
@@ -1425,14 +1421,11 @@
         
         const histEl = document.createElement("div");
         histEl.className = "fav-item-wrapper";
-        
-        const faviconUrl = `https://www.google.com/s2/favicons?sz=64&domain=${domain}`;
 
         histEl.innerHTML = `
           <a class="fav-item" href="${hist.url}">
             <div class="fav-tile">
-              <img class="fav-icon" src="${faviconUrl}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-              <span class="fav-initial" style="display:none;">${initial}</span>
+              <span class="fav-initial" style="display:block;">${initial}</span>
             </div>
             <span class="fav-label">${hist.title}</span>
           </a>
@@ -1446,7 +1439,6 @@
 
       state.readingList.forEach((item, index) => {
         const domain = item.domain || getDomain(item.url);
-        const faviconUrl = `https://www.google.com/s2/favicons?sz=32&domain=${domain}`;
 
         const card = document.createElement("div");
         card.className = "read-card-wrapper";
@@ -1454,7 +1446,7 @@
           <a class="read-card" href="${item.url}">
             <div class="read-card-header">
               <div class="read-icon-wrapper">
-                <img class="read-card-icon" src="${faviconUrl}" onerror="this.src='seafari.png'">
+                <img class="read-card-icon" src="seafari.png">
               </div>
               <div class="read-info">
                 <span class="read-title">${item.title}</span>
