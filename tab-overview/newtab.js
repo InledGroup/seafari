@@ -255,11 +255,15 @@ function renderFavorites() {
     
     const favEl = document.createElement("div");
     favEl.className = "fav-item-wrapper";
+    
+    // DuckDuckGo favicon service
+    const faviconUrl = `https://icons.duckduckgo.com/ip3/${domain}.ico`;
 
     favEl.innerHTML = `
       <a class="fav-item" href="${fav.url}">
         <div class="fav-tile">
-          <span class="fav-initial" style="display:block;">${initial}</span>
+          <img class="fav-icon" src="${faviconUrl}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+          <span class="fav-initial" style="display:none;">${initial}</span>
         </div>
         <span class="fav-label">${fav.name}</span>
       </a>
@@ -314,11 +318,14 @@ function renderHistory() {
     
     const histEl = document.createElement("div");
     histEl.className = "fav-item-wrapper";
+    
+    const faviconUrl = `https://icons.duckduckgo.com/ip3/${domain}.ico`;
 
     histEl.innerHTML = `
       <a class="fav-item" href="${hist.url}">
         <div class="fav-tile">
-          <span class="fav-initial" style="display:block;">${initial}</span>
+          <img class="fav-icon" src="${faviconUrl}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+          <span class="fav-initial" style="display:none;">${initial}</span>
         </div>
         <span class="fav-label">${hist.title}</span>
       </a>
@@ -332,6 +339,7 @@ function renderReadingList() {
 
   state.readingList.forEach((item, index) => {
     const domain = item.domain || getDomain(item.url);
+    const faviconUrl = `https://icons.duckduckgo.com/ip3/${domain}.ico`;
 
     const card = document.createElement("div");
     card.className = "read-card-wrapper";
@@ -339,7 +347,7 @@ function renderReadingList() {
       <a class="read-card" href="${item.url}">
         <div class="read-card-header">
           <div class="read-icon-wrapper">
-            <img class="read-card-icon" src="seafari.png">
+            <img class="read-card-icon" src="${faviconUrl}">
           </div>
           <div class="read-info">
             <span class="read-title">${item.title}</span>
@@ -503,7 +511,7 @@ function parseNewsFeed(xml, sourceName, loc) {
       source: source,
       date: date,
       cover: newsCover(node),
-      icon: ""
+      icon: host ? "https://icons.duckduckgo.com/ip3/" + encodeURIComponent(host) + ".ico" : ""
     };
   }).filter(function (item) { return item.title && item.url; });
 }
