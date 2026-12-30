@@ -571,7 +571,7 @@ try {
         legacyDir = Components.classes["@mozilla.org/file/directory_service;1"]
                               .getService(Components.interfaces.nsIProperties)
                               .get("AppData", Components.interfaces.nsIFile);
-        legacyDir.append("Sailor");
+        legacyDir.append("Seafari");
       } else {
         legacyDir = Components.classes["@mozilla.org/file/directory_service;1"]
                               .getService(Components.interfaces.nsIProperties)
@@ -2214,7 +2214,7 @@ try {
     try {
       if (seafariLegacyNoticeShown || Services.appinfo.OS !== "WINNT") return;
       var oldDir = Services.dirsvc.get("AppData", Components.interfaces.nsIFile);
-      oldDir.append("Sailor");
+      oldDir.append("Seafari");
       var cur = Services.dirsvc.get("ProfD", Components.interfaces.nsIFile);
       if (cur.path.toLowerCase() !== oldDir.path.toLowerCase()) return;
       var box = win.gBrowser && win.gBrowser.getNotificationBox && win.gBrowser.getNotificationBox();
@@ -6671,6 +6671,17 @@ ${RCEDIT_NSIS}
   WriteRegDWORD HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Seafari" "NoModify" 1
   WriteRegDWORD HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Seafari" "NoRepair" 1
 
+  ; English: Register Sailor's taskbar identity (the id the browser sets on its
+  ; windows) with its name and icon, and drop Seafari's, so Windows never shows
+  ; the old icon for a Sailor window.
+  ; Español: Registrar la identidad de Sailor en la barra de tareas (el id que el
+  ; navegador pone a sus ventanas) con su nombre e icono, y quitar la de Seafari,
+  ; para que Windows no enseñe el icono antiguo en una ventana de Sailor.
+  DeleteRegKey HKCU "Software\\Classes\\AppUserModelId\\InledGroup.Seafari"
+  WriteRegStr HKCU "Software\\Classes\\AppUserModelId\\InledGroup.Sailor" "DisplayName" "Sailor"
+  WriteRegStr HKCU "Software\\Classes\\AppUserModelId\\InledGroup.Sailor" "IconUri" "\$INSTDIR\\sailor.ico"
+  WriteRegStr HKCU "Software\\Classes\\AppUserModelId\\InledGroup.Sailor" "IconBackgroundColor" "FFFFFFFF"
+
   ; ---- Default browser registration (per user, no admin needed) ----------
   ; ProgID for local HTML documents
   WriteRegStr HKCU "Software\\Classes\\SailorHTML" "" "Sailor HTML Document"
@@ -6730,6 +6741,7 @@ Section "Uninstall"
   DeleteRegKey HKCU "Software\\Classes\\Applications\\sailor.exe"
   DeleteRegKey HKCU "Software\\Clients\\StartMenuInternet\\Sailor"
   DeleteRegKey HKCU "Software\\Sailor"
+  DeleteRegKey HKCU "Software\\Classes\\AppUserModelId\\InledGroup.Sailor"
   ; English: User profile (%APPDATA%\\Seafari) is kept on purpose.
 SectionEnd
 EOF
