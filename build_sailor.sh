@@ -6678,6 +6678,33 @@ ${RCEDIT_NSIS}
   ; navegador pone a sus ventanas) con su nombre e icono, y quitar la de Seafari,
   ; para que Windows no enseñe el icono antiguo en una ventana de Sailor.
   DeleteRegKey HKCU "Software\\Classes\\AppUserModelId\\InledGroup.Seafari"
+  ; English: Firefox-based browsers register their taskbar id under this key with
+  ; a display name and icon, and Windows keeps showing them for the window even
+  ; after the browser is renamed ("Seafari Browser", old icon, "pinned Firefox").
+  ; Remove every entry left by Seafari/Waterfox; Sailor registers its own.
+  ; Español: Los navegadores basados en Firefox registran su id de la barra de
+  ; tareas bajo esta clave con nombre e icono, y Windows los sigue mostrando para
+  ; la ventana aunque se renombre el navegador ("Seafari Browser", icono antiguo,
+  ; "ha anclado Firefox"). Se borran todas las entradas de Seafari/Waterfox; Sailor
+  ; registra la suya.
+  StrCpy \$1 0
+  \${Do}
+    EnumRegKey \$2 HKCU "Software\\Classes\\AppUserModelId" \$1
+    \${If} \$2 == ""
+      \${Break}
+    \${EndIf}
+    ReadRegStr \$3 HKCU "Software\\Classes\\AppUserModelId\\\$2" "DisplayName"
+    StrCpy \$4 \$2 7
+    StrCpy \$5 \$3 7
+    \${If} \$4 == "Seafari"
+    \${OrIf} \$5 == "Seafari"
+    \${OrIf} \$4 == "Waterfo"
+    \${OrIf} \$5 == "Waterfo"
+      DeleteRegKey HKCU "Software\\Classes\\AppUserModelId\\\$2"
+    \${Else}
+      IntOp \$1 \$1 + 1
+    \${EndIf}
+  \${Loop}
   WriteRegStr HKCU "Software\\Classes\\AppUserModelId\\InledGroup.Sailor" "DisplayName" "Sailor"
   WriteRegStr HKCU "Software\\Classes\\AppUserModelId\\InledGroup.Sailor" "IconUri" "\$INSTDIR\\sailor.ico"
   WriteRegStr HKCU "Software\\Classes\\AppUserModelId\\InledGroup.Sailor" "IconBackgroundColor" "FFFFFFFF"
