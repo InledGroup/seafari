@@ -51,11 +51,11 @@ EXT_DIR="$DIST_DIR/extensions"
 ROOT_DIR=$(pwd)
 
 # Determine download URLs based on architecture
-# English: Seafari is built from the official Waterfox release. Waterfox keeps
+# English: Sailor is built from the official Waterfox release. Waterfox keeps
 # Firefox's layout (application.ini, omni.ja, browser/omni.ja), so the same
 # patch-and-repack step works. Linux ships a .tar.bz2; Windows ships a 7-Zip SFX
 # installer whose core/ directory is the same tree.
-# Español: Seafari se construye desde la release oficial de Waterfox. Waterfox
+# Español: Sailor se construye desde la release oficial de Waterfox. Waterfox
 # conserva la estructura de Firefox (application.ini, omni.ja, browser/omni.ja),
 # así que el mismo paso de parcheo y recompresión funciona. Linux publica un
 # .tar.bz2; Windows publica un instalador SFX de 7-Zip cuyo core/ es el mismo árbol.
@@ -69,7 +69,7 @@ if [ -z "${WATERFOX_VERSION:-}" ]; then
 fi
 WATERFOX_VERSION="${WATERFOX_VERSION#v}"
 WF_BASE_URL="https://cdn.waterfox.com/waterfox/releases/$WATERFOX_VERSION"
-echo "Using Waterfox $WATERFOX_VERSION as Seafari base"
+echo "Using Waterfox $WATERFOX_VERSION as Sailor base"
 
 if [ "$TARGET_OS" == "windows" ]; then
     case "$ARCH_TYPE" in
@@ -98,8 +98,8 @@ else
     exit 1
 fi
 
-# English: Cache the downloaded Seafari base tarball and extensions to speed up repeated builds
-# Español: Cachear el tarball de Seafari base descargado y las extensiones para acelerar compilaciones repetidas
+# English: Cache the downloaded Sailor base tarball and extensions to speed up repeated builds
+# Español: Cachear el tarball de Sailor base descargado y las extensiones para acelerar compilaciones repetidas
 CACHE_DIR="$ROOT_DIR/build_cache_$ARCH_TYPE"
 mkdir -p "$CACHE_DIR"
 
@@ -175,32 +175,32 @@ if [ "$TARGET_OS" == "windows" ]; then
         exit 1
     fi
     if ! check_7z "$CACHE_DIR/$BASE_ARCHIVE"; then
-        echo "Downloading fresh Seafari base for Windows ($WIN_ARCH $WATERFOX_VERSION)..."
+        echo "Downloading fresh Sailor base for Windows ($WIN_ARCH $WATERFOX_VERSION)..."
         rm -f "$CACHE_DIR/$BASE_ARCHIVE" "$CACHE_DIR/$BASE_ARCHIVE.tmp"
         wget -L -O "$CACHE_DIR/$BASE_ARCHIVE.tmp" "$FF_URL"
         if check_7z "$CACHE_DIR/$BASE_ARCHIVE.tmp"; then
             mv "$CACHE_DIR/$BASE_ARCHIVE.tmp" "$CACHE_DIR/$BASE_ARCHIVE"
         else
-            echo "ERROR: Downloaded Windows Seafari base is corrupt or incomplete!"
+            echo "ERROR: Downloaded Windows Sailor base is corrupt or incomplete!"
             rm -f "$CACHE_DIR/$BASE_ARCHIVE.tmp"
             exit 1
         fi
     else
-        echo "Using cached Windows Seafari base from $CACHE_DIR/$BASE_ARCHIVE"
+        echo "Using cached Windows Sailor base from $CACHE_DIR/$BASE_ARCHIVE"
     fi
 elif ! check_tarball "$CACHE_DIR/$BASE_ARCHIVE"; then
-    echo "Downloading fresh Seafari base ($ARCH_TYPE)..."
+    echo "Downloading fresh Sailor base ($ARCH_TYPE)..."
     rm -f "$CACHE_DIR/$BASE_ARCHIVE" "$CACHE_DIR/$BASE_ARCHIVE.tmp"
     wget -L -O "$CACHE_DIR/$BASE_ARCHIVE.tmp" "$FF_URL"
     if check_tarball "$CACHE_DIR/$BASE_ARCHIVE.tmp"; then
         mv "$CACHE_DIR/$BASE_ARCHIVE.tmp" "$CACHE_DIR/$BASE_ARCHIVE"
     else
-        echo "ERROR: Downloaded Seafari base tarball is corrupt or incomplete!"
+        echo "ERROR: Downloaded Sailor base tarball is corrupt or incomplete!"
         rm -f "$CACHE_DIR/$BASE_ARCHIVE.tmp"
         exit 1
     fi
 else
-    echo "Using cached Seafari base tarball from $CACHE_DIR/$BASE_ARCHIVE"
+    echo "Using cached Sailor base tarball from $CACHE_DIR/$BASE_ARCHIVE"
 fi
 
 if ! check_xpi "$CACHE_DIR/adaptive_tab_bar_colour.xpi"; then
@@ -212,12 +212,12 @@ fi
 cp "$CACHE_DIR/$BASE_ARCHIVE" "$WORKSPACE/$BASE_ARCHIVE"
 cp "$CACHE_DIR/adaptive_tab_bar_colour.xpi" "$WORKSPACE/adaptive_tab_bar_colour.xpi"
 
-# English: uBlock Origin is gone: Waterfox ships its own blocker, so Seafari
+# English: uBlock Origin is gone: Waterfox ships its own blocker, so Sailor
 # only bundles Adaptive Tab Bar Colour.
 # Español: uBlock Origin desaparece: Waterfox trae su propio bloqueador, así
-# que Seafari solo empaqueta Adaptive Tab Bar Colour.
+# que Sailor solo empaqueta Adaptive Tab Bar Colour.
 if [ "$TARGET_OS" == "windows" ]; then
-    echo "Extracting Windows Seafari base (7z SFX)..."
+    echo "Extracting Windows Sailor base (7z SFX)..."
     mkdir -p "$WORKSPACE/win_extract"
     7z x -y -o"$WORKSPACE/win_extract" "$WORKSPACE/$BASE_ARCHIVE" >/dev/null
     if [ ! -d "$WORKSPACE/win_extract/core" ]; then
@@ -227,7 +227,7 @@ if [ "$TARGET_OS" == "windows" ]; then
     mv "$WORKSPACE/win_extract/core" "$WORKSPACE/firefox"
     rm -rf "$WORKSPACE/win_extract"
 else
-    echo "Extracting Seafari base..."
+    echo "Extracting Sailor base..."
     mkdir -p "$WORKSPACE/extract"
     tar xf "$WORKSPACE/$BASE_ARCHIVE" -C "$WORKSPACE/extract"
     # English: The tarball top folder is named waterfox-<version>; normalise it
@@ -243,8 +243,8 @@ else
     rm -rf "$WORKSPACE/extract"
 fi
 
-if [ ! -f "seafari.png" ]; then
-    echo "ERROR: seafari.png not found in root directory!"
+if [ ! -f "sailor.png" ]; then
+    echo "ERROR: sailor.png not found in root directory!"
     exit 1
 fi
 
@@ -328,7 +328,7 @@ EOF
 
 echo "Setting up Autoconfig..."
 mkdir -p "$FIREFOX_DIR/defaults/pref"
-cat <<'EOF' > "$FIREFOX_DIR/defaults/pref/seafari.js"
+cat <<'EOF' > "$FIREFOX_DIR/defaults/pref/sailor.js"
 // English: Waterfox copies defaults/pref into every new profile, so these
 // values reach profiles created later too, not only the first one.
 // Español: Waterfox copia defaults/pref en cada perfil nuevo, así que estos
@@ -360,14 +360,14 @@ pref("waterfox.search.suggestions.useProxy", false);
 // y 3% con ambos. Los temporizadores siguen latiendo cada segundo.
 pref("dom.timeout.background_budget_regeneration_rate", 25);
 pref("dom.timeout.background_throttling_max_budget", 20);
-// English: Calls home that Seafari does not need. DNS goes through the system
+// English: Calls home that Sailor does not need. DNS goes through the system
 // resolver (a router or AdGuard filter keeps working), the country is not looked
-// up at location.services.mozilla.com, and Seafari is not updated from the
-// Waterfox servers: it is updated by installing a Seafari release.
-// Español: Llamadas a casa que Seafari no necesita. El DNS va por el resolutor
+// up at location.services.mozilla.com, and Sailor is not updated from the
+// Waterfox servers: it is updated by installing a Sailor release.
+// Español: Llamadas a casa que Sailor no necesita. El DNS va por el resolutor
 // del sistema (un filtro de router o de AdGuard sigue funcionando), el país no se
-// consulta en location.services.mozilla.com y Seafari no se actualiza desde los
-// servidores de Waterfox: se actualiza instalando una release de Seafari.
+// consulta en location.services.mozilla.com y Sailor no se actualiza desde los
+// servidores de Waterfox: se actualiza instalando una release de Sailor.
 pref("network.trr.mode", 5);
 pref("network.trr.use_ohttp", false);
 pref("network.trr.uri", "");
@@ -386,11 +386,11 @@ pref("extensions.systemAddon.update.url", "");
 pref("extensions.systemAddon.update.enabled", false);
 EOF
 cat <<EOF > "$FIREFOX_DIR/defaults/pref/autoconfig.js"
-pref("general.config.filename", "seafari.cfg");
+pref("general.config.filename", "sailor.cfg");
 pref("general.config.obscure_value", 0);
 pref("general.config.sandbox_enabled", false);
 EOF
-cat <<EOF > "$FIREFOX_DIR/seafari.cfg"
+cat <<EOF > "$FIREFOX_DIR/sailor.cfg"
 // seafari configuration
 var Services = typeof Services !== "undefined" ? Services : (typeof globalThis !== "undefined" ? globalThis.Services : null);
 var ChromeUtils = typeof ChromeUtils !== "undefined" ? ChromeUtils : (typeof globalThis !== "undefined" ? globalThis.ChromeUtils : null);
@@ -398,12 +398,12 @@ var logFile = null;
 function log(msg) {
   try {
     try {
-      dump("[Seafari Config] " + msg + "\n");
+      dump("[Sailor Config] " + msg + "\n");
     } catch(e) {}
     try {
       Components.classes["@mozilla.org/consoleservice;1"]
                 .getService(Components.interfaces.nsIConsoleService)
-                .logStringMessage("[Seafari Config] " + msg);
+                .logStringMessage("[Sailor Config] " + msg);
     } catch(e) {}
     if (!logFile) {
       logFile = Components.classes["@mozilla.org/file/directory_service;1"]
@@ -426,13 +426,13 @@ function log(msg) {
 // Español: Versión grabada en el build; la usan Acerca de y el actualizador.
 var SEAFARI_VERSION = "$VERSION";
 
-log("Seafari Autoconfig initialization started (version " + SEAFARI_VERSION + ")");
+log("Sailor Autoconfig initialization started (version " + SEAFARI_VERSION + ")");
 
-// English: Copy the Seafari theme into this profile. Waterfox copies
+// English: Copy the Sailor theme into this profile. Waterfox copies
 // defaults/profile only when it creates a profile, so existing profiles and
 // profiles created before an update need this refresh. The version marker
 // avoids copying the theme on every start.
-// Español: Copiar el tema de Seafari a este perfil. Waterfox copia
+// Español: Copiar el tema de Sailor a este perfil. Waterfox copia
 // defaults/profile solo al crear un perfil, así que los perfiles existentes y
 // los creados antes de una actualización necesitan este refresco. El marcador
 // de versión evita copiar el tema en cada arranque.
@@ -512,11 +512,11 @@ try {
       firstDir.initWithPath(firstPath);
     } catch(e) { firstDir = null; }
     // English: A stale marker only makes this profile the first one when it is
-    // the only Seafari profile left. If other profiles exist, this one was
+    // the only Sailor profile left. If other profiles exist, this one was
     // created later (the profile manager) and stays "additional"; otherwise a
     // deleted first profile made every new profile repeat the welcome flow.
     // Español: Un marcador caducado solo convierte este perfil en el primero si
-    // es el único perfil de Seafari que queda. Si hay otros, este se creó
+    // es el único perfil de Sailor que queda. Si hay otros, este se creó
     // después (gestor de perfiles) y sigue siendo "adicional"; si no, borrar el
     // primer perfil hacía que cada perfil nuevo repitiera el flujo de bienvenida.
     var otherProfiles = 0;
@@ -552,9 +552,9 @@ try {
 }
 log("Additional profile: " + seafariIsAdditionalProfile);
 
-// English: On the first start, offer to bring the previous Seafari profile
+// English: On the first start, offer to bring the previous Sailor profile
 // over. The answer is asked once and the old profile is never deleted.
-// Español: En el primer arranque, ofrecer traer el perfil anterior de Seafari.
+// Español: En el primer arranque, ofrecer traer el perfil anterior de Sailor.
 // Se pregunta una sola vez y el perfil antiguo nunca se borra.
 try {
   var migratePrefs = Components.classes["@mozilla.org/preferences-service;1"]
@@ -571,7 +571,7 @@ try {
         legacyDir = Components.classes["@mozilla.org/file/directory_service;1"]
                               .getService(Components.interfaces.nsIProperties)
                               .get("AppData", Components.interfaces.nsIFile);
-        legacyDir.append("Seafari");
+        legacyDir.append("Sailor");
       } else {
         legacyDir = Components.classes["@mozilla.org/file/directory_service;1"]
                               .getService(Components.interfaces.nsIProperties)
@@ -593,10 +593,10 @@ try {
   var seafariMigrateCopy = function() {
     // English: Copy the whole old profile (bookmarks, history, cookies,
     // passwords, extensions) except settings and caches, so the new profile
-    // keeps Seafari's own prefs and theme.
+    // keeps Sailor's own prefs and theme.
     // Español: Copiar el perfil antiguo entero (marcadores, historial, cookies,
     // contraseñas, extensiones) salvo ajustes y cachés, para que el perfil
-    // nuevo conserve las prefs y el tema de Seafari.
+    // nuevo conserve las prefs y el tema de Sailor.
     var skipNames = ["prefs.js", "user.js", "chrome", "compatibility.ini",
                      "cache2", "startupCache", "shader-cache", "crashes",
                      "datareporting", "sessionstore-backups", "lock",
@@ -643,8 +643,8 @@ try {
             Services.obs.removeObserver(migrateObserver, "sessionstore-windows-restored");
             var choice = Services.prompt.confirm(
               null,
-              "Seafari",
-              "Seafari found the profile of the previous version:\n\n" + legacyDir.path +
+              "Sailor",
+              "Sailor found the profile of the previous version:\n\n" + legacyDir.path +
               "\n\nCopy its bookmarks, history, cookies and passwords into this profile?\n" +
               "The old profile is kept untouched."
             );
@@ -655,8 +655,8 @@ try {
               // de datos cerradas. Hasta entonces no se toca el perfil antiguo.
               try { migratePrefs.setBoolPref("seafari.migrate.pending", true); } catch(e) {}
               try {
-                Services.prompt.alert(null, "Seafari",
-                  "Your data will be copied at the next start.\nRestart Seafari to finish.\n\nThe old profile was kept at:\n" + legacyDir.path);
+                Services.prompt.alert(null, "Sailor",
+                  "Your data will be copied at the next start.\nRestart Sailor to finish.\n\nThe old profile was kept at:\n" + legacyDir.path);
               } catch(e) {}
             }
           } catch(e) { log("Migration prompt failed: " + e); }
@@ -684,7 +684,7 @@ try {
 // Español: Aplicar las decisiones del primer arranque (idioma y buscador) que
 // envía welcome.html. Se llama desde un escuchador puesto en la propia página,
 // porque los eventos del contenido no siempre llegan a la ventana del chrome.
-var applySeafariSetup = function(raw) {
+var applySailorSetup = function(raw) {
   try {
     var setupData = raw ? JSON.parse(String(raw)) : {};
     var setupPrefs = Components.classes["@mozilla.org/preferences-service;1"]
@@ -785,7 +785,7 @@ var applySeafariSetup = function(raw) {
     setupPrefs.setBoolPref("seafari.setup.completed", true);
     log("Setup saved: lang=" + setupLang + " engine=" + setupEngineName);
   } catch(e) {
-    log("applySeafariSetup error: " + e);
+    log("applySailorSetup error: " + e);
   }
 };
 
@@ -831,9 +831,9 @@ var readGlobalBlockerStats = function() {
 };
 
 // English: The feeds the user subscribed to in Waterfox's Feeds reader. The new
-// tab shows news from them and Seafari adds none of its own.
+// tab shows news from them and Sailor adds none of its own.
 // Español: Los feeds a los que el usuario se suscribió en el lector de Feeds de
-// Waterfox. La nueva pestaña muestra noticias de ellos y Seafari no añade ninguno.
+// Waterfox. La nueva pestaña muestra noticias de ellos y Sailor no añade ninguno.
 // English: Private windows search with the engine the user chose for normal
 // windows, not a separate one. Applied once, so the user can still turn the
 // separate private engine back on in Settings.
@@ -1071,13 +1071,13 @@ try {
   log("Welcome setup failed: " + e);
 }
 
-// English: Calls home that Seafari does not need. These are set on the default
+// English: Calls home that Sailor does not need. These are set on the default
 // branch from here because the Waterfox preference files inside omni.ja load
-// after defaults/pref/seafari.js and would win there. A user value in
+// after defaults/pref/sailor.js and would win there. A user value in
 // about:config still wins over them.
-// Español: Llamadas a casa que Seafari no necesita. Se fijan en la rama por
+// Español: Llamadas a casa que Sailor no necesita. Se fijan en la rama por
 // defecto desde aquí porque los ficheros de prefs de Waterfox dentro de omni.ja
-// se cargan después de defaults/pref/seafari.js y ganarían allí. Un valor del
+// se cargan después de defaults/pref/sailor.js y ganarían allí. Un valor del
 // usuario en about:config sigue ganando a estos.
 try {
   var privacyDefaults = {
@@ -1200,7 +1200,7 @@ try {
 
   // ---- User state bridge (newtab <-> profile JSON) ----------------------
   // The newtab page saves its full state (including large background videos,
-  // which exceed localStorage quota) via the SeafariSaveData custom event.
+  // which exceed localStorage quota) via the SailorSaveData custom event.
   // Chrome persists it to a JSON file in the profile and injects it back on
   // load as realUserState.
   function stateFilePath() {
@@ -1281,9 +1281,9 @@ try {
       log("Injected data variables into NTP contentWindow");
 
       var evt = doc.createEvent("CustomEvent");
-      evt.initCustomEvent("SeafariDataReady", true, true, null);
+      evt.initCustomEvent("SailorDataReady", true, true, null);
       doc.dispatchEvent(evt);
-      log("Dispatched SeafariDataReady custom event");
+      log("Dispatched SailorDataReady custom event");
     } catch(e) {
       log("Error in injectDataIntoNTP: " + e);
     }
@@ -1293,7 +1293,7 @@ try {
   // English: The new tab page stores a "hideWindowControls" flag in the
   // extension's storage, for desktop themes that draw their own titlebar (Wac
   // OS, macOS skins...). Mirror it into an attribute on the browser window so
-  // userChrome.css can hide Seafari's traffic lights.
+  // userChrome.css can hide Sailor's traffic lights.
   // Español: La página de nueva pestaña guarda un ajuste "hideWindowControls"
   // en el almacenamiento de la extensión, para temas de escritorio que dibujan
   // su propia barra de título (Wac OS, skins de macOS...). Se refleja en un
@@ -1388,12 +1388,12 @@ try {
   // English: Windows identifies taskbar buttons and pins by the window's
   // AppUserModelID. Firefox derives it from the install path under its own
   // "Firefox" registration, which makes Windows offer to pin Firefox instead.
-  // Force Seafari's own id so the running window is offered as Seafari.
+  // Force Sailor's own id so the running window is offered as Sailor.
   // Español: Windows identifica los botones y anclajes de la taskbar por el
   // AppUserModelID de la ventana. Firefox lo deriva de la ruta de instalación
   // bajo su registro "Firefox", por lo que Windows ofrece anclar Firefox.
-  // Forzar un id propio de Seafari para que la ventana aparezca como Seafari.
-  function applySeafariTaskbarIdentity(win) {
+  // Forzar un id propio de Sailor para que la ventana aparezca como Sailor.
+  function applySailorTaskbarIdentity(win) {
     if (win._seafariTaskbarIdentity) return;
     try {
       if (Services.appinfo.OS !== "WINNT") return;
@@ -1403,7 +1403,7 @@ try {
       if (PrivateBrowsingUtils.isWindowPrivate(win)) return;
       var taskbar = Components.classes["@mozilla.org/windows-taskbar;1"]
         .getService(Components.interfaces.nsIWinTaskbar);
-      taskbar.setGroupIdForWindow(win, "InledGroup.Seafari");
+      taskbar.setGroupIdForWindow(win, "InledGroup.Sailor");
       win._seafariTaskbarIdentity = true;
     } catch(e) {
       log("Taskbar identity could not be set: " + e);
@@ -1422,7 +1422,7 @@ try {
     try { syncWindowControlsFromExtension(win); } catch(e) {}
     try {
       win.setInterval(function() {
-        applySeafariTaskbarIdentity(win);
+        applySailorTaskbarIdentity(win);
         syncWindowControlsFromExtension(win);
       }, 700);
     } catch(e) {}
@@ -1735,7 +1735,7 @@ try {
     log("Tor: failed: " + reason);
     torRefreshButtons();
     torNotifyAll("Tor: " + reason, "PRIORITY_CRITICAL_MEDIUM");
-    if (!quiet) torAlert(win, "Seafari could not connect to the Tor network.\n\n" + reason);
+    if (!quiet) torAlert(win, "Sailor could not connect to the Tor network.\n\n" + reason);
   }
 
   function torStart(win, quiet) {
@@ -1927,7 +1927,7 @@ try {
         Services.prompt.BUTTON_POS_1 * Services.prompt.BUTTON_TITLE_CANCEL +
         Services.prompt.BUTTON_POS_1_DEFAULT;
       var choice = Services.prompt.confirmEx(win, "Enable Tor mode",
-        "Seafari will route all traffic through the Tor network.\n\n" +
+        "Sailor will route all traffic through the Tor network.\n\n" +
         "This is Tor routing, not Tor Browser: WebRTC, DoH and QUIC are disabled while it is on, " +
         "but your logins, window size and browsing habits can still identify you.\n\n" +
         "Tor may be blocked on some networks. Continue?",
@@ -2104,13 +2104,13 @@ try {
   // English: While uBlock Origin was installed next to Waterfox's blocker,
   // Waterfox switched its own blocker off (waterfox.blocker.enabled=false) and
   // that stayed in the profile after uBlock was gone, so the shield vanished
-  // from the toolbar. Seafari does not ship uBlock, so once per profile, when
+  // from the toolbar. Sailor does not ship uBlock, so once per profile, when
   // no other ad blocker add-on is enabled, switch the built-in one back on,
   // show its management UI and put its button back on the toolbar.
   // Español: Mientras uBlock Origin estaba instalado junto al bloqueador de
   // Waterfox, Waterfox apagó el suyo (waterfox.blocker.enabled=false) y eso se
   // quedó en el perfil al desaparecer uBlock, así que el escudo desapareció de
-  // la barra. Seafari no incluye uBlock: una vez por perfil, si no queda otro
+  // la barra. Sailor no incluye uBlock: una vez por perfil, si no queda otro
   // bloqueador activo, se reactiva el integrado, se muestra su interfaz y se
   // devuelve su botón a la barra.
   var seafariBlockerRepairing = false;
@@ -2121,11 +2121,11 @@ try {
       seafariBlockerRepairing = true;
       var AM = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs").AddonManager;
       AM.getAddonsByTypes(["extension"]).then(function(addons) {
-        // English: Older Seafari builds bundled uBlock Origin, and importing the
-        // old profile copied it over. Seafari uses Waterfox's own blocker, so
+        // English: Older Sailor builds bundled uBlock Origin, and importing the
+        // old profile copied it over. Sailor uses Waterfox's own blocker, so
         // uninstall it once per profile (a later manual reinstall is respected).
         // Español: Las builds antiguas empaquetaban uBlock Origin y al importar
-        // el perfil viejo se copiaba. Seafari usa el bloqueador de Waterfox, así
+        // el perfil viejo se copiaba. Sailor usa el bloqueador de Waterfox, así
         // que se desinstala una vez por perfil (una reinstalación manual
         // posterior se respeta).
         var ubo = addons.filter(function(a) { return a.id === "uBlock0@raymondhill.net"; });
@@ -2164,9 +2164,9 @@ try {
   }
 
   // ---- Old-profile launch notice (Windows) -------------------------------
-  // English: A taskbar pin made by an old build starts Seafari with --profile on
+  // English: A taskbar pin made by an old build starts Sailor with --profile on
   // the old folder (%APPDATA%\Seafari): no profiles, no new features. Say so.
-  // Español: Un anclaje de la barra hecho por una build antigua arranca Seafari
+  // Español: Un anclaje de la barra hecho por una build antigua arranca Sailor
   // con --profile sobre la carpeta antigua (%APPDATA%\Seafari): sin perfiles ni
   // funciones nuevas. Se avisa.
   var seafariLegacyNoticeShown = false;
@@ -2174,14 +2174,14 @@ try {
     try {
       if (seafariLegacyNoticeShown || Services.appinfo.OS !== "WINNT") return;
       var oldDir = Services.dirsvc.get("AppData", Components.interfaces.nsIFile);
-      oldDir.append("Seafari");
+      oldDir.append("Sailor");
       var cur = Services.dirsvc.get("ProfD", Components.interfaces.nsIFile);
       if (cur.path.toLowerCase() !== oldDir.path.toLowerCase()) return;
       var box = win.gBrowser && win.gBrowser.getNotificationBox && win.gBrowser.getNotificationBox();
       if (!box) return;
       seafariLegacyNoticeShown = true;
       box.appendNotification("seafari-legacy-profile", {
-        label: "This Seafari icon opens an old profile, without profiles or the new features. Unpin it from the taskbar, then pin Seafari again from the Start menu.",
+        label: "This Sailor icon opens an old profile, without profiles or the new features. Unpin it from the taskbar, then pin Sailor again from the Start menu.",
         priority: box.PRIORITY_WARNING_HIGH
       }, []);
       log("Legacy profile notice shown");
@@ -2262,7 +2262,7 @@ try {
     var navBar = document.getElementById("nav-bar-customization-target");
     if (!navBar) return;
 
-    applySeafariTaskbarIdentity(window);
+    applySailorTaskbarIdentity(window);
     watchWindowControls(window);
     showProfileBadge(window);
     watchAdaptiveBar(window);
@@ -2281,7 +2281,7 @@ try {
     if (!window._seafariFrameScriptLoaded) {
       window._seafariFrameScriptLoaded = true;
       try {
-        window.Services.mm.loadFrameScript("chrome://browser/content/seafari-content.js", true);
+        window.Services.mm.loadFrameScript("chrome://browser/content/sailor-content.js", true);
         log("Privacy frame script loaded");
       } catch(e) {
         log("Privacy frame script failed: " + e);
@@ -2327,7 +2327,7 @@ try {
               if (!statWin.gBrowser) { continue; }
               for (var statTab of statWin.gBrowser.tabs) {
                 try {
-                  statTab.linkedBrowser.messageManager.sendAsyncMessage("Seafari:PrivacyStats", privacyData);
+                  statTab.linkedBrowser.messageManager.sendAsyncMessage("Sailor:PrivacyStats", privacyData);
                 } catch(e) {}
               }
             }
@@ -2366,7 +2366,7 @@ try {
       try {
         if (!seafariStatsListenerAdded) {
         seafariStatsListenerAdded = true;
-        window.Services.mm.addMessageListener("Seafari:RequestStats", {
+        window.Services.mm.addMessageListener("Sailor:RequestStats", {
           receiveMessage: function(msg) {
             try {
               var reply = {
@@ -2378,7 +2378,7 @@ try {
               if (seafariStatsRequests <= 3) {
                 log("New tab asked for data: blocked=" + reply.totalBlocked + " feeds=" + reply.feeds.length);
               }
-              msg.target.messageManager.sendAsyncMessage("Seafari:PrivacyStats", reply);
+              msg.target.messageManager.sendAsyncMessage("Sailor:PrivacyStats", reply);
             } catch(e) { log("Stats reply failed: " + e); }
           }
         });
@@ -2390,7 +2390,7 @@ try {
       try {
         if (!window.Services.mm._seafariEngineListener) {
           window.Services.mm._seafariEngineListener = true;
-          window.Services.mm.addMessageListener("Seafari:SetEngine", {
+          window.Services.mm.addMessageListener("Sailor:SetEngine", {
             receiveMessage: function(msg) {
               try {
                 var engineName = String((msg.data && msg.data.engine) || "");
@@ -2398,7 +2398,7 @@ try {
                 var lang = "";
                 try { lang = Services.prefs.getCharPref("intl.locale.requested", ""); } catch(e) {}
                 log("New profile engine chosen: " + engineName);
-                applySeafariSetup(JSON.stringify({ lang: lang, engine: engineName }));
+                applySailorSetup(JSON.stringify({ lang: lang, engine: engineName }));
               } catch(e) { log("Set engine failed: " + e); }
             }
           });
@@ -2717,7 +2717,7 @@ try {
           // --- Help ---
           var helpMenu = gMenu("Help", "?");
           var helpPopup = gMenuPopup();
-          helpPopup.appendChild(gMenuItem("About Seafari", null, "Help:About"));
+          helpPopup.appendChild(gMenuItem("About Sailor", null, "Help:About"));
           helpMenu.appendChild(helpPopup);
           menubar.appendChild(helpMenu);
 
@@ -3125,24 +3125,24 @@ try {
 
     if (window.gBrowser) {
       if (!window._seafariRequestListenerAdded) {
-        window.gBrowser.addEventListener("SeafariRequestData", function(event) {
+        window.gBrowser.addEventListener("SailorRequestData", function(event) {
           var doc = event.target;
           if (doc) {
             injectDataIntoNTP(doc);
           }
         }, true);
-        window.gBrowser.addEventListener("SeafariSaveData", function(event) {
+        window.gBrowser.addEventListener("SailorSaveData", function(event) {
           try {
             var json = (event.detail && String(event.detail)) || "";
             if (json) writeUserState(json);
           } catch(e) {
-            log("SeafariSaveData handler error: " + e);
+            log("SailorSaveData handler error: " + e);
           }
         }, true);
         // English: First-run setup from welcome.html: language and search engine.
         // Español: Configuración inicial desde welcome.html: idioma y buscador.
-        window.gBrowser.addEventListener("SeafariSaveSetup", function(event) {
-          applySeafariSetup(event.detail);
+        window.gBrowser.addEventListener("SailorSaveSetup", function(event) {
+          applySailorSetup(event.detail);
         }, true);
         window._seafariRequestListenerAdded = true;
       }
@@ -3217,8 +3217,8 @@ try {
     });
   } catch(e) {}
 
-  // Language & langpack observer: ensure Seafari branding source stays registered
-  var ensureSeafariBranding = function() {
+  // Language & langpack observer: ensure Sailor branding source stays registered
+  var ensureSailorBranding = function() {
     try {
       var { L10nRegistry, L10nFileSource } = ChromeUtils.importESModule("resource://gre/modules/L10nRegistry.sys.mjs");
       var locales = Services.locale.appLocalesAsBCP47;
@@ -3227,8 +3227,8 @@ try {
     } catch(e) {}
   };
   try {
-    observerService.addObserver(ensureSeafariBranding, "intl:app-locales-changed", false);
-    observerService.addObserver(ensureSeafariBranding, "webextension-langpack-startup", false);
+    observerService.addObserver(ensureSailorBranding, "intl:app-locales-changed", false);
+    observerService.addObserver(ensureSailorBranding, "webextension-langpack-startup", false);
   } catch(e) {}
 
   // 1. Progress listener: redirect about:newtab AND inject data into NTP
@@ -3246,8 +3246,8 @@ try {
             }
             if (doc.location.href.indexOf("welcome.html") !== -1 && !doc._seafariSetupListener) {
               doc._seafariSetupListener = true;
-              doc.addEventListener("SeafariSaveSetup", function(setupEvent) {
-                applySeafariSetup(setupEvent.detail);
+              doc.addEventListener("SailorSaveSetup", function(setupEvent) {
+                applySailorSetup(setupEvent.detail);
               }, true);
             }
           }
@@ -3308,7 +3308,7 @@ try {
         if (url && url.indexOf("newtab.html") !== -1 && !aBrowser._seafariFrameScriptLoaded) {
           aBrowser._seafariFrameScriptLoaded = true;
           try {
-            aBrowser.messageManager.loadFrameScript("chrome://browser/content/seafari-content.js", false);
+            aBrowser.messageManager.loadFrameScript("chrome://browser/content/sailor-content.js", false);
             log("Frame script attached to new tab page");
           } catch(e) {
             log("Frame script attach failed: " + e);
@@ -3350,7 +3350,7 @@ try {
         if (url === "about:newprofile" && !aBrowser._seafariProfileFrame) {
           aBrowser._seafariProfileFrame = true;
           try {
-            aBrowser.messageManager.loadFrameScript("chrome://browser/content/seafari-content.js", false);
+            aBrowser.messageManager.loadFrameScript("chrome://browser/content/sailor-content.js", false);
             log("Frame script attached to the new profile page");
           } catch(e) { log("Profile frame script failed: " + e); }
         }
@@ -3362,7 +3362,7 @@ try {
         if (url && url.indexOf("welcome.html") !== -1 && url.indexOf("apply=") !== -1) {
           try {
             var applyRaw = url.split("apply=")[1].split("&")[0];
-            applySeafariSetup(decodeURIComponent(applyRaw));
+            applySailorSetup(decodeURIComponent(applyRaw));
             var cleanWelcome = url.split("?")[0] + "?v=" + encodeURIComponent(SEAFARI_VERSION) + "&done=1";
             aBrowser.loadURI(Services.io.newURI(cleanWelcome), {
               triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal()
@@ -3419,7 +3419,7 @@ try {
 }
 
 // ============================================================
-// Seafari overlay: Safari-like scroll auto-hide and adaptive UI.
+// Sailor overlay: Safari-like scroll auto-hide and adaptive UI.
 // ------------------------------------------------------------
 // DESIGN:
 //   - At rest the toolbox is in flow (position: static, margin-top: 0).
@@ -3527,25 +3527,25 @@ try {
     }
   }
 
-  // --- Seafari About popup ------------------------------------------------
+  // --- Sailor About popup ------------------------------------------------
   // English: Replaces Firefox's stock About dialog with a small in-window panel
-  // showing the Seafari/Firefox versions and the community links. A standalone
+  // showing the Sailor/Firefox versions and the community links. A standalone
   // chrome window cannot render a file:// HTML page (it shows up blank), so the
   // popup is built with XUL elements inside the browser chrome.
   // Español: Sustituye el diálogo Acerca de Firefox por un panel dentro de la
-  // ventana con las versiones de Seafari/Firefox y los enlaces. Una ventana
+  // ventana con las versiones de Sailor/Firefox y los enlaces. Una ventana
   // chrome suelta no puede pintar un HTML file:// (sale en blanco), así que el
   // popup se construye con elementos XUL dentro del chrome del navegador.
   function seafariAboutLogoURI() {
     var f = Services.dirsvc.get("ProfD", Components.interfaces.nsIFile);
     f.append("chrome");
-    f.append("seafari.png");
+    f.append("sailor.png");
     return Services.io.newFileURI(f).spec;
   }
 
   var seafariAboutOpenedAt = 0;
 
-  function openSeafariAbout(win) {
+  function openSailorAbout(win) {
     try {
       if (!win || !win.document) {
         var wm = Components.classes["@mozilla.org/appshell/window-mediator;1"]
@@ -3583,7 +3583,7 @@ try {
       root.appendChild(logo);
 
       var name = xul("label");
-      name.setAttribute("value", "Seafari");
+      name.setAttribute("value", "Sailor");
       name.style.cssText = "font-size:21px;font-weight:700;";
       root.appendChild(name);
 
@@ -3627,7 +3627,7 @@ try {
           try {
             if (typeof win.openTrustedLinkIn === "function") win.openTrustedLinkIn(def[1], "tab");
             else win.openWebLinkIn(def[1], "tab");
-          } catch(e) { log("openSeafariAbout link error: " + e); }
+          } catch(e) { log("openSailorAbout link error: " + e); }
         }, true);
         links.appendChild(link);
       });
@@ -3683,14 +3683,14 @@ try {
         upOpenLog.className = "text-link";
         upOpenLog.setAttribute("value", "Open update log");
         upOpenLog.style.cssText = "color:#0a84ff;cursor:pointer;font-size:11px;";
-        upOpenLog.addEventListener("click", function() { openSeafariUpdateLog(win); }, true);
+        upOpenLog.addEventListener("click", function() { openSailorUpdateLog(win); }, true);
         upLogLinks.appendChild(upOpenLog);
         var upCopyLog = xul("label");
         upCopyLog.className = "text-link";
         upCopyLog.setAttribute("value", "Copy log");
         upCopyLog.style.cssText = "color:#0a84ff;cursor:pointer;font-size:11px;";
         upCopyLog.addEventListener("click", function() {
-          copySeafariUpdateLog(win);
+          copySailorUpdateLog(win);
           upCopyLog.setAttribute("value", "Copied");
         }, true);
         upLogLinks.appendChild(upCopyLog);
@@ -3748,7 +3748,7 @@ try {
             return;
           }
           if (upBtn._seafariUpdateUrl) {
-            downloadSeafariUpdate(win, upBtn._seafariUpdateUrl, upBtn._seafariUpdateVersion).catch(function(err) {
+            downloadSailorUpdate(win, upBtn._seafariUpdateUrl, upBtn._seafariUpdateVersion).catch(function(err) {
               updateLog("About download failed: " + err);
             });
             return;
@@ -3764,7 +3764,7 @@ try {
               return;
             }
             if (!isNewerVersion(info.version, SEAFARI_VERSION)) {
-              upBtn.setAttribute("label", "Seafari is up to date (" + SEAFARI_VERSION + ")");
+              upBtn.setAttribute("label", "Sailor is up to date (" + SEAFARI_VERSION + ")");
               return;
             }
             if (!/\.exe(\?|$)/i.test(info.assetUrl || "")) {
@@ -3813,25 +3813,25 @@ try {
           false
         );
       }
-      log("About Seafari panel opened");
+      log("About Sailor panel opened");
     } catch(e) {
-      log("openSeafariAbout error: " + e);
+      log("openSailorAbout error: " + e);
     }
   }
 
-  function patchSeafariAbout(win) {
+  function patchSailorAbout(win) {
     // English: Both the menubar item and the Help:About command end up calling
     // openAboutDialog(), so overriding it covers every entry point.
     // Español: Tanto el menú como el comando Help:About acaban llamando a
     // openAboutDialog(), así que sobrescribirlo cubre todas las entradas.
     try {
-      win.openAboutDialog = function() { openSeafariAbout(win); };
+      win.openAboutDialog = function() { openSailorAbout(win); };
     } catch(e) {
-      log("patchSeafariAbout error: " + e);
+      log("patchSailorAbout error: " + e);
     }
   }
 
-  // --- Seafari updater (Windows only) -------------------------------------
+  // --- Sailor updater (Windows only) -------------------------------------
   // English: One minute after the first browser window opens, ask GitHub for the
   // latest release and offer a one-click update.
   // Español: Un minuto después de abrir la primera ventana, pregunta a GitHub
@@ -3902,7 +3902,7 @@ try {
   function seafariUpdateLogFile() {
     try {
       var dir = Services.dirsvc.get("LocalAppData", Components.interfaces.nsIFile);
-      dir.append("Seafari");
+      dir.append("Sailor");
       if (!dir.exists()) dir.create(Components.interfaces.nsIFile.DIRECTORY_TYPE, 0o755);
       dir.append("seafari-update.log");
       return dir;
@@ -3934,7 +3934,7 @@ try {
     }
   }
 
-  function openSeafariUpdateLog(win) {
+  function openSailorUpdateLog(win) {
     try {
       var file = seafariUpdateLogFile();
       if (!file || !file.exists()) return;
@@ -3956,10 +3956,10 @@ try {
         proc.init(opener);
       }
       proc.run(false, args, args.length);
-    } catch(e) { log("openSeafariUpdateLog error: " + e); }
+    } catch(e) { log("openSailorUpdateLog error: " + e); }
   }
 
-  function copySeafariUpdateLog(win) {
+  function copySailorUpdateLog(win) {
     try {
       var file = seafariUpdateLogFile();
       if (!file || !file.exists()) return;
@@ -3971,7 +3971,7 @@ try {
       Components.classes["@mozilla.org/widget/clipboardhelper;1"]
                 .getService(Components.interfaces.nsIClipboardHelper)
                 .copyString(text);
-    } catch(e) { log("copySeafariUpdateLog error: " + e); }
+    } catch(e) { log("copySailorUpdateLog error: " + e); }
   }
 
   function NetUtilText(stream) {
@@ -4006,7 +4006,7 @@ try {
       try { if (Services.prefs.getBoolPref("seafari.update.disabled", false)) return; } catch(e) {}
       if (updateCheckScheduled) return;
       updateCheckScheduled = true;
-      later(function() { checkSeafariUpdate(win); }, 60000);
+      later(function() { checkSailorUpdate(win); }, 60000);
       log("Update check scheduled in 60s");
     } catch(e) { log("scheduleUpdateCheck error: " + e); }
   }
@@ -4050,7 +4050,7 @@ try {
             callback({
               version: version,
               assetUrl: "https://github.com/InledGroup/seafari/releases/download/v" + version +
-                        "/Seafari-" + version + "-windows-x64-setup.exe"
+                        "/Sailor-" + version + "-windows-x64-setup.exe"
             });
           } catch(e) { log("Update fallback error: " + e); callback(null); }
         }
@@ -4094,7 +4094,7 @@ try {
           }
           if (!assetUrl) {
             assetUrl = "https://github.com/InledGroup/seafari/releases/download/v" + latest +
-                       "/Seafari-" + latest + "-windows-x64-setup.exe";
+                       "/Sailor-" + latest + "-windows-x64-setup.exe";
           }
           updateLog("API ok: latest=" + latest + " asset=" + assetUrl);
           done({ version: latest, assetUrl: assetUrl });
@@ -4109,7 +4109,7 @@ try {
     }
   }
 
-  function checkSeafariUpdate(win) {
+  function checkSailorUpdate(win) {
     try {
       if (!win || win.closed) { updateCheckScheduled = false; return; }
       fetchUpdateInfo(win, function(info) {
@@ -4121,9 +4121,9 @@ try {
           }
           updateLog("Update available: " + info.version);
           showUpdateNotice(win, info.version, info.assetUrl);
-        } catch(e) { log("checkSeafariUpdate error: " + e); }
+        } catch(e) { log("checkSailorUpdate error: " + e); }
       });
-    } catch(e) { log("checkSeafariUpdate error: " + e); }
+    } catch(e) { log("checkSailorUpdate error: " + e); }
   }
 
   function showUpdateNotice(win, version, assetUrl) {
@@ -4139,7 +4139,7 @@ try {
       bar.style.cssText = "display:-moz-box;-moz-box-align:center;padding:6px 12px;background:linear-gradient(90deg,#0a63d6 0%,#0a84ff 100%);color:#fff;";
 
       var label = doc.createXULElement ? doc.createXULElement("label") : doc.createElement("label");
-      label.setAttribute("value", "Seafari " + version + " is available. You are on " + SEAFARI_VERSION + ".");
+      label.setAttribute("value", "Sailor " + version + " is available. You are on " + SEAFARI_VERSION + ".");
       label.style.cssText = "color:#fff;font-size:12.5px;-moz-box-flex:1;";
       bar.appendChild(label);
 
@@ -4161,8 +4161,8 @@ try {
           return;
         }
         if (seafariUpdateState.phase === "downloading") return;
-        downloadSeafariUpdate(win, assetUrl, version).catch(function(err) {
-          log("downloadSeafariUpdate error: " + err);
+        downloadSailorUpdate(win, assetUrl, version).catch(function(err) {
+          log("downloadSailorUpdate error: " + err);
         });
       }, true);
       bar.appendChild(updateBtn);
@@ -4213,7 +4213,7 @@ try {
     } catch(e) { log("openUpdatePage error: " + e); }
   }
 
-  function downloadSeafariUpdate(win, url, version) {
+  function downloadSailorUpdate(win, url, version) {
     // English: Stream the installer to %TEMP% on the privileged network stack,
     // then run it and quit so the setup can replace the locked files. The old
     // fetch+arrayBuffer path buffered ~120 MB in chrome and failed on Windows.
@@ -4238,7 +4238,7 @@ try {
         var NetUtil = seafariNetUtil();
         var tmp = Services.dirsvc.get("TmpD", Components.interfaces.nsIFile);
         var dest = tmp.clone();
-        dest.append("Seafari-" + version + "-windows-x64-setup.exe");
+        dest.append("Sailor-" + version + "-windows-x64-setup.exe");
         updateLog("Download start v" + version + " -> " + dest.path);
         updateLog("Download url " + url);
 
@@ -4316,7 +4316,7 @@ try {
               if (size < 20 * 1024 * 1024) { fail("incomplete " + size + " bytes"); return; }
               updateLog("Download ok: " + dest.path + " (" + size + " bytes)");
               seafariUpdateSet({ phase: "ready", received: size, total: size });
-              launchSeafariInstaller(dest);
+              launchSailorInstaller(dest);
               resolve();
             } catch(e) {
               updateLog("Download finish error: " + e);
@@ -4340,7 +4340,7 @@ try {
     return promise;
   }
 
-  function launchSeafariInstaller(file) {
+  function launchSailorInstaller(file) {
     try {
       var proc = Components.classes["@mozilla.org/process/util;1"]
                            .createInstance(Components.interfaces.nsIProcess);
@@ -4352,13 +4352,13 @@ try {
       later(function() {
         try { Services.startup.quit(Components.interfaces.nsIAppStartup.eAttemptQuit); } catch(e) {}
       }, 2500);
-    } catch(e) { log("launchSeafariInstaller error: " + e); }
+    } catch(e) { log("launchSailorInstaller error: " + e); }
   }
 
   function setupOverlayUI(win) {
     try {
       var doc = win.document;
-      patchSeafariAbout(win);
+      patchSailorAbout(win);
       scheduleUpdateCheck(win);
       var toolbox = doc.getElementById("navigator-toolbox");
       if (!toolbox || win._seafariOverlayAdded) return;
@@ -4551,9 +4551,9 @@ try {
   overlayObsSvc.addObserver(overlayObs, "domwindowopened", false);
 
   // English: Safety net: if Firefox's native About dialog opens anyway (other
-  // build/locale), close it and show the Seafari window instead.
+  // build/locale), close it and show the Sailor window instead.
   // Español: Red de seguridad: si el diálogo Acerca de nativo se abre de todas
-  // formas (otra build/idioma), ciérralo y muestra la ventana de Seafari.
+  // formas (otra build/idioma), ciérralo y muestra la ventana de Sailor.
   overlayObsSvc.addObserver({
     observe: function(aSubject) {
       var w = aSubject;
@@ -4564,7 +4564,7 @@ try {
           try { w.close(); } catch(e) {}
           if (Date.now() - seafariAboutOpenedAt > 3000) {
             var parent = w.opener;
-            openSeafariAbout(parent && parent.document ? parent : null);
+            openSailorAbout(parent && parent.document ? parent : null);
           }
         } catch(e) {}
       }, { once: true });
@@ -4589,7 +4589,7 @@ echo "Preparing Theme Folder..."
 THEME_DIR="$FIREFOX_DIR/seafari-theme"
 mkdir -p "$THEME_DIR"
 cp -r MacTahoe icons userChrome.css userContent.css customChrome.css newtab.html welcome.html "$THEME_DIR/"
-cp "seafari.png" "$THEME_DIR/seafari.png"
+cp "sailor.png" "$THEME_DIR/sailor.png"
 
 # English: Bake the build target into the new tab pages. The Safari user-agent
 # override hides the real OS from JS, so the Windows PulsarOS promo cannot rely
@@ -4651,7 +4651,7 @@ cat <<EOF >> "$THEME_DIR/userContent.css"
         margin-bottom: 20px !important;
     }
     .logo {
-        background: url("seafari.png") no-repeat center !important;
+        background: url("sailor.png") no-repeat center !important;
         background-size: contain !important;
         width: 120px !important;
         height: 120px !important;
@@ -4689,7 +4689,7 @@ cat <<EOF >> "$THEME_DIR/userContent.css"
     .highlights .card-title { color: white !important; padding: 10px !important; }
     .highlights .card-context { display: none !important; }
 }
-@-moz-document url-prefix("about:") { .brand-logo, .logo { background: url("seafari.png") no-repeat center !important; background-size: contain !important; } }
+@-moz-document url-prefix("about:") { .brand-logo, .logo { background: url("sailor.png") no-repeat center !important; background-size: contain !important; } }
 
 /* English: Hide enterprise policy / managed warnings and organization updates notice in preferences */
 /* Español: Ocultar advertencias de directiva empresarial / administración y aviso de actualizaciones de la organización en preferencias */
@@ -4707,9 +4707,9 @@ cat <<EOF >> "$THEME_DIR/userContent.css"
     }
 }
 
-/* English: Hide Waterfox's own theme controls. Seafari fixes the theme through
+/* English: Hide Waterfox's own theme controls. Sailor fixes the theme through
    policies, so letting the user change it would only break the look. */
-/* Español: Ocultar los controles de tema de Waterfox. Seafari fija el tema con
+/* Español: Ocultar los controles de tema de Waterfox. Sailor fija el tema con
    políticas, así que dejar que el usuario lo cambie solo rompería el aspecto. */
 @-moz-document url-prefix("about:preferences") {
     setting-group[groupid="waterfoxBrowserStyle"],
@@ -4850,8 +4850,8 @@ patch_ja() {
     local temp_dir
     temp_dir=$(mktemp -d)
     local SEAFARI_PNG_B64=""
-    if [ -f "$ROOT_DIR/seafari.png" ]; then
-        SEAFARI_PNG_B64=$(base64 -w 0 "$ROOT_DIR/seafari.png" 2>/dev/null || true)
+    if [ -f "$ROOT_DIR/sailor.png" ]; then
+        SEAFARI_PNG_B64=$(base64 -w 0 "$ROOT_DIR/sailor.png" 2>/dev/null || true)
     fi
 
     # English: Extract the omni.ja file to a temporary directory using unzip. Ignore warnings (unzip exits with 1 or 2 for extra bytes) but verify files were actually extracted.
@@ -4862,37 +4862,37 @@ patch_ja() {
         exit 1
     fi
 
-    # English: Replace specific brand configurations to match Seafari and Inled Group in brand.properties (all locales)
-    # Español: Reemplazar configuraciones de marca específicas para coincidir con Seafari e Inled Group en brand.properties (todos los idiomas)
+    # English: Replace specific brand configurations to match Sailor and Inled Group in brand.properties (all locales)
+    # Español: Reemplazar configuraciones de marca específicas para coincidir con Sailor e Inled Group en brand.properties (todos los idiomas)
     find "$temp_dir" -name "brand.properties" -exec sed -i -E '
-        s/^brandShortName[[:space:]]*=[[:space:]]*.*/brandShortName=Seafari/g;
-        s/^brandFullName[[:space:]]*=[[:space:]]*.*/brandFullName=Seafari Browser/g;
+        s/^brandShortName[[:space:]]*=[[:space:]]*.*/brandShortName=Sailor/g;
+        s/^brandFullName[[:space:]]*=[[:space:]]*.*/brandFullName=Sailor Browser/g;
         s/^vendorShortName[[:space:]]*=[[:space:]]*.*/vendorShortName=Inled Group/g
     ' {} + 2>/dev/null || true
 
-    # English: Replace specific brand entity declarations to match Seafari and Inled Group in brand.dtd (all locales)
-    # Español: Reemplazar declaraciones de entidad de marca específicas para coincidir con Seafari e Inled Group en brand.dtd (todos los idiomas)
+    # English: Replace specific brand entity declarations to match Sailor and Inled Group in brand.dtd (all locales)
+    # Español: Reemplazar declaraciones de entidad de marca específicas para coincidir con Sailor e Inled Group en brand.dtd (todos los idiomas)
     find "$temp_dir" -name "brand.dtd" -exec sed -i -E '
-        s/<!ENTITY[[:space:]]+brandShortName[[:space:]]+"[^"]*"[[:space:]]*>/<!ENTITY brandShortName        "Seafari">/g;
-        s/<!ENTITY[[:space:]]+brandFullName[[:space:]]+"[^"]*"[[:space:]]*>/<!ENTITY brandFullName         "Seafari Browser">/g;
+        s/<!ENTITY[[:space:]]+brandShortName[[:space:]]+"[^"]*"[[:space:]]*>/<!ENTITY brandShortName        "Sailor">/g;
+        s/<!ENTITY[[:space:]]+brandFullName[[:space:]]+"[^"]*"[[:space:]]*>/<!ENTITY brandFullName         "Sailor Browser">/g;
         s/<!ENTITY[[:space:]]+vendorShortName[[:space:]]+"[^"]*"[[:space:]]*>/<!ENTITY vendorShortName       "Inled Group">/g
     ' {} + 2>/dev/null || true
 
-    # English: Replace specific brand configurations to match Seafari and Inled Group in brand.ftl (all locales)
-    # Español: Reemplazar configuraciones de marca específicas para coincidir con Seafari e Inled Group en brand.ftl (todos los idiomas)
+    # English: Replace specific brand configurations to match Sailor and Inled Group in brand.ftl (all locales)
+    # Español: Reemplazar configuraciones de marca específicas para coincidir con Sailor e Inled Group en brand.ftl (todos los idiomas)
     find "$temp_dir" -name "brand.ftl" -exec sed -i -E '
-        s/^-brand-shorter-name[[:space:]]*=[[:space:]]*.*/-brand-shorter-name = Seafari/g;
-        s/^-brand-short-name[[:space:]]*=[[:space:]]*.*/-brand-short-name = Seafari/g;
-        s/^-brand-shortcut-name[[:space:]]*=[[:space:]]*.*/-brand-shortcut-name = Seafari/g;
-        s/^-brand-full-name[[:space:]]*=[[:space:]]*.*/-brand-full-name = Seafari Browser/g;
-        s/^-brand-product-name[[:space:]]*=[[:space:]]*.*/-brand-product-name = Seafari/g;
+        s/^-brand-shorter-name[[:space:]]*=[[:space:]]*.*/-brand-shorter-name = Sailor/g;
+        s/^-brand-short-name[[:space:]]*=[[:space:]]*.*/-brand-short-name = Sailor/g;
+        s/^-brand-shortcut-name[[:space:]]*=[[:space:]]*.*/-brand-shortcut-name = Sailor/g;
+        s/^-brand-full-name[[:space:]]*=[[:space:]]*.*/-brand-full-name = Sailor Browser/g;
+        s/^-brand-product-name[[:space:]]*=[[:space:]]*.*/-brand-product-name = Sailor/g;
         s/^-vendor-short-name[[:space:]]*=[[:space:]]*.*/-vendor-short-name = Inled Group/g
     ' {} + 2>/dev/null || true
 
-    # English: Waterfox ships search partner ads enabled; Seafari disables them
+    # English: Waterfox ships search partner ads enabled; Sailor disables them
     # in the shipped defaults so the value is false even before policies load.
     # Español: Waterfox trae activados los anuncios de socios de búsqueda;
-    # Seafari los desactiva en los defaults para que el valor sea false incluso
+    # Sailor los desactiva en los defaults para que el valor sea false incluso
     # antes de cargar las políticas.
     find "$temp_dir" -name "02-privacy.js" -exec perl -pi -e 's/(waterfox\.blocker\.allowSearchPartnerAds",\s*)true/${1}false/' {} + 2>/dev/null || true
 
@@ -4902,20 +4902,20 @@ patch_ja() {
     # Español: Eliminar los textos y marcas de Waterfox. Solo se tocan recursos
     # de texto: reemplazar en .js/.mjs rompería identificadores como
     # WaterfoxBlockerService, WaterfoxTheme o el topic del observador.
-    find "$temp_dir" -type f \( -name "*.properties" -o -name "*.dtd" -o -name "*.ftl" -o -name "*.json" -o -name "*.xhtml" -o -name "*.xml" -o -name "*.html" -o -name "*.css" -o -name "*.txt" \) -exec perl -pi -e 's|Waterfox|Seafari|g; s|BrowserWorks|Inled Group|g' {} + 2>/dev/null || true
+    find "$temp_dir" -type f \( -name "*.properties" -o -name "*.dtd" -o -name "*.ftl" -o -name "*.json" -o -name "*.xhtml" -o -name "*.xml" -o -name "*.html" -o -name "*.css" -o -name "*.txt" \) -exec perl -pi -e 's|Waterfox|Sailor|g; s|BrowserWorks|Inled Group|g' {} + 2>/dev/null || true
 
     # English: Three product surfaces are removed or fixed at the source:
     # - No default bookmarks: Waterfox ships its own links, and the automatic
     #   rename left invalid URLs.
     # - Profile colour picker kept, with no random theme: the first option
     #   keeps Adaptive Bar Colour; any other fixes a colour for that profile.
-    # - No "Search partner ads" setting: Seafari always blocks them.
+    # - No "Search partner ads" setting: Sailor always blocks them.
     # Español: Se quitan o corrigen tres cosas en el origen:
     # - Sin marcadores predeterminados: Waterfox trae enlaces propios y el
     #   renombrado automático dejaba URLs rotas.
     # - Selector de color de perfil conservado, sin tema aleatorio: la primera
     #   opción mantiene Adaptive Bar Colour; otra fija un color para ese perfil.
-    # - Sin ajuste «Search partner ads»: Seafari siempre los bloquea.
+    # - Sin ajuste «Search partner ads»: Sailor siempre los bloquea.
     python3 - "$temp_dir" <<'PYEOF_PROFILE_FIXES'
 import os, re, sys
 root = sys.argv[1]
@@ -4958,12 +4958,12 @@ for dirpath, _, filenames in os.walk(root):
   seafariSendEngine() {
     try {
       document.dispatchEvent(
-        new CustomEvent("SeafariSetEngine", { bubbles: true, detail: this.seafariEngine })
+        new CustomEvent("SailorSetEngine", { bubbles: true, detail: this.seafariEngine })
       );
     } catch (e) {}
   }
 
-  onSeafariEngine(name) {
+  onSailorEngine(name) {
     this.seafariEngine = name;
     this.seafariSendEngine();
     this.requestUpdate();
@@ -4986,7 +4986,7 @@ for dirpath, _, filenames in os.walk(root):
                 name="seafari-engine"
                 .value=${name}
                 ?checked=${name === this.seafariEngine}
-                @change=${() => this.onSeafariEngine(name)}
+                @change=${() => this.onSailorEngine(name)}
               />
               <span>${name}</span>
             </label>`
@@ -5031,7 +5031,7 @@ for dirpath, _, filenames in os.walk(root):
         marker = "    return html`<moz-visual-picker\n      type=\"listbox\"\n      id=\"themes\""
         hint = (
             "    return html`<p class=\"seafari-theme-hint\" style=\"margin:0 0 8px;opacity:.75;font-size:13px\">"
-            "Leave it on <b>System</b> if you want Seafari&rsquo;s adaptive colour, which follows each page. "
+            "Leave it on <b>System</b> if you want Sailor&rsquo;s adaptive colour, which follows each page. "
             "Picking any other colour fixes this profile&rsquo;s colour and turns adaptive colour off.</p><moz-visual-picker\n"
             "      type=\"listbox\"\n      id=\"themes\""
         )
@@ -5065,14 +5065,14 @@ for dirpath, _, filenames in os.walk(root):
         print("Removed search partner ads setting from " + path)
 PYEOF_PROFILE_FIXES
 
-    # English: Overwrite Firefox branding images and wordmarks with Seafari versions if branding directory exists
-    # Español: Sobrescribir las imágenes y marcas de texto de Firefox con las versiones de Seafari si existe el directorio de branding
+    # English: Overwrite Firefox branding images and wordmarks with Sailor versions if branding directory exists
+    # Español: Sobrescribir las imágenes y marcas de texto de Firefox con las versiones de Sailor si existe el directorio de branding
     local branding_dir="$temp_dir/chrome/browser/content/branding"
     if [ -d "$branding_dir" ]; then
-        echo "Replacing Firefox branding images with Seafari..."
+        echo "Replacing Firefox branding images with Sailor..."
         for icon in icon16.png icon32.png icon48.png icon64.png icon128.png about.png about-logo.png about-logo@2x.png about-logo-private.png about-logo-private@2x.png; do
             if [ -f "$branding_dir/$icon" ]; then
-                cp "$ROOT_DIR/seafari.png" "$branding_dir/$icon"
+                cp "$ROOT_DIR/sailor.png" "$branding_dir/$icon"
             fi
         done
         if [ -f "$branding_dir/about-logo.svg" ]; then
@@ -5085,14 +5085,14 @@ EOF
         if [ -f "$branding_dir/firefox-wordmark.svg" ]; then
             cat <<EOF > "$branding_dir/firefox-wordmark.svg"
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 30" width="120" height="30">
-  <text x="0" y="22" font-family="system-ui, sans-serif" font-size="20" font-weight="bold" fill="white">Seafari</text>
+  <text x="0" y="22" font-family="system-ui, sans-serif" font-size="20" font-weight="bold" fill="white">Sailor</text>
 </svg>
 EOF
         fi
         if [ -f "$branding_dir/about-wordmark.svg" ]; then
             cat <<EOF > "$branding_dir/about-wordmark.svg"
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 30" width="120" height="30">
-  <text x="0" y="22" font-family="system-ui, sans-serif" font-size="20" font-weight="bold" fill="white">Seafari</text>
+  <text x="0" y="22" font-family="system-ui, sans-serif" font-size="20" font-weight="bold" fill="white">Sailor</text>
 </svg>
 EOF
         fi
@@ -5192,15 +5192,15 @@ EOF_STARTPAGE_SVG
     # English: Copy the frame script that feeds the new tab blocker numbers.
     # Español: Copiar el frame script que da a la nueva pestaña los números del
     # bloqueador.
-    if [ -f "$ROOT_DIR/seafari-content.js" ]; then
+    if [ -f "$ROOT_DIR/sailor-content.js" ]; then
         mkdir -p "$temp_dir/chrome/browser/content/browser"
-        cp "$ROOT_DIR/seafari-content.js" "$temp_dir/chrome/browser/content/browser/seafari-content.js"
+        cp "$ROOT_DIR/sailor-content.js" "$temp_dir/chrome/browser/content/browser/sailor-content.js"
     fi
 
-    # English: Replace splash-logo.svg with Seafari logo and smooth breathing pulse
-    # Español: Reemplazar splash-logo.svg con el logo de Seafari y pulso suave
+    # English: Replace splash-logo.svg with Sailor logo and smooth breathing pulse
+    # Español: Reemplazar splash-logo.svg con el logo de Sailor y pulso suave
     find "$temp_dir" -name "splash-logo.svg" 2>/dev/null | while read -r splash_file; do
-        echo "Replacing splash-logo.svg with Seafari breathing logo: $splash_file"
+        echo "Replacing splash-logo.svg with Sailor breathing logo: $splash_file"
         cat <<EOF_SPLASH > "$splash_file"
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="500" height="500">
   <defs>
@@ -5253,10 +5253,10 @@ EOF_ILL
         echo -e "\n.image-container { display: none !important; }\n:host { --addons-promo-image-size: 0px !important; }" >> "$apc_file"
     done
 
-    # English: Replace all fox branding logos with Seafari compass logo
-    # Español: Reemplazar todos los logos de marca del zorro con el logo de Seafari
+    # English: Replace all fox branding logos with Sailor compass logo
+    # Español: Reemplazar todos los logos de marca del zorro con el logo de Sailor
     find "$temp_dir" -type f \( -iname "*share*firefox*.svg" -o -iname "*window*firefox*.svg" -o -iname "*avatar*fox*.svg" -o -iname "*aboutdebugging*firefox*.svg" -o -iname "*aboutdebugging*firefox*logo*.svg" -o -iname "*sidebar*firefox*.svg" -o -iname "*pbm-logo.svg" \) 2>/dev/null | while read -r file; do
-        echo "Replacing fox branding with Seafari logo: $file"
+        echo "Replacing fox branding with Sailor logo: $file"
         cat <<EOF_LOGO > "$file"
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
   <image href="data:image/png;base64,${SEAFARI_PNG_B64}" x="0" y="0" width="128" height="128"/>
@@ -5284,7 +5284,7 @@ EOF
     fi
     local splash_sys="$temp_dir/modules/asrouter/PreonboardingSplash.sys.mjs"
     if [ -f "$splash_sys" ]; then
-        echo "Configuring PreonboardingSplash for Seafari breathing logo..."
+        echo "Configuring PreonboardingSplash for Sailor breathing logo..."
         python3 -c "
 with open('$splash_sys', 'r') as f:
     c = f.read()
@@ -5339,11 +5339,11 @@ if idx1 != -1 and idx2 != -1:
     # Español: Evitar que CustomizableUI elimine new-tab-button al cambiar a pestañas verticales
     find "$temp_dir" -name "CustomizableUI.sys.mjs" 2>/dev/null | while read -r cui_file; do
         echo "Preserving new-tab-button in $cui_file..."
-        perl -pi -e 's|this\.removeWidgetFromArea\("new-tab-button"\);|// this.removeWidgetFromArea("new-tab-button"); // Preserved by Seafari|g' "$cui_file"
+        perl -pi -e 's|this\.removeWidgetFromArea\("new-tab-button"\);|// this.removeWidgetFromArea("new-tab-button"); // Preserved by Sailor|g' "$cui_file"
     done
 
-    # English: Preserve Seafari branding when language packs are installed
-    # Español: Preservar la marca Seafari cuando se instalan paquetes de idioma
+    # English: Preserve Sailor branding when language packs are installed
+    # Español: Preservar la marca Sailor cuando se instalan paquetes de idioma
     local ext_sys="$temp_dir/modules/Extension.sys.mjs"
     if [ -f "$ext_sys" ]; then
         echo "Patching Extension.sys.mjs for multilingual branding preservation..."
@@ -5363,10 +5363,10 @@ if idx1 != -1 and idx2 != -1:
     # se sirven solo desde las copias del paquete y la base de datos local.
     # English: Waterfox keeps most collections offline already and lets only a few
     # security ones sync (add-on blocklist, certificate revocation, tracking
-    # lists). Seafari empties that list, so nothing syncs or downloads.
+    # lists). Sailor empties that list, so nothing syncs or downloads.
     # Español: Waterfox ya mantiene casi todas las colecciones sin red y deja
     # sincronizar solo unas pocas de seguridad (lista de bloqueo de extensiones,
-    # revocación de certificados, listas de rastreo). Seafari vacía esa lista, así
+    # revocación de certificados, listas de rastreo). Sailor vacía esa lista, así
     # que nada se sincroniza ni se descarga.
     local rs_policy="$temp_dir/modules/services-settings/WaterfoxSettingsPolicy.sys.mjs"
     if [ -f "$rs_policy" ]; then
@@ -5382,8 +5382,8 @@ if idx1 != -1 and idx2 != -1:
     local rs_att="$temp_dir/modules/services-settings/Attachments.sys.mjs"
     if [ -f "$rs_att" ]; then
         echo "Patching Remote Settings attachments to stay offline..."
-        perl -0777 -pi -e 's|(async downloadAsBytes\(record, options = \{\}\) \{)|${1}\n    if (!lazy.WaterfoxSettingsPolicy.canDownloadAttachments(this.bucketName, this.collectionName)) {\n      throw new Error("Seafari: attachment downloads are off for this collection");\n    }|' "$rs_att"
-        if ! grep -q 'Seafari: attachment downloads are off' "$rs_att"; then
+        perl -0777 -pi -e 's|(async downloadAsBytes\(record, options = \{\}\) \{)|${1}\n    if (!lazy.WaterfoxSettingsPolicy.canDownloadAttachments(this.bucketName, this.collectionName)) {\n      throw new Error("Sailor: attachment downloads are off for this collection");\n    }|' "$rs_att"
+        if ! grep -q 'Sailor: attachment downloads are off' "$rs_att"; then
             echo "ERROR: could not patch Remote Settings attachments; Waterfox layout changed"
             exit 1
         fi
@@ -5398,11 +5398,11 @@ if idx1 != -1 and idx2 != -1:
         fi
     fi
 
-    # English: Replicate Seafari brand.ftl across common locales in omni.ja
-    # Español: Replicar brand.ftl de Seafari en idiomas comunes en omni.ja
+    # English: Replicate Sailor brand.ftl across common locales in omni.ja
+    # Español: Replicar brand.ftl de Sailor en idiomas comunes en omni.ja
     local us_branding="$temp_dir/localization/en-US/branding"
     if [ -d "$us_branding" ]; then
-        echo "Replicating Seafari brand.ftl across common locales in omni.ja..."
+        echo "Replicating Sailor brand.ftl across common locales in omni.ja..."
         for loc in es-ES es-AR es-CL es-MX fr de it pt-BR pt-PT ca gl eu ru zh-CN ja pl nl; do
             local loc_dir="$temp_dir/localization/$loc/branding"
             mkdir -p "$loc_dir"
@@ -5475,7 +5475,7 @@ EOF_SHIELD
     find "$temp_dir" -name "waterfoxBlockerPanel.css" 2>/dev/null | while read -r shield_css; do
         cat >> "$shield_css" <<'EOF_SHIELD_CSS'
 
-/* Seafari: the blocker icon is a monochrome shield that follows the text
+/* Sailor: the blocker icon is a monochrome shield that follows the text
    colour of the toolbar. */
 #waterfox-blocker-toolbar-button {
   -moz-context-properties: fill;
@@ -5783,7 +5783,7 @@ EOF
         fi
     done
 
-    find "$temp_dir" -type f \( -name "*.properties" -o -name "*.dtd" -o -name "*.ftl" -o -name "*.json" -o -name "*.js" -o -name "*.sys.mjs" -o -name "*.xhtml" -o -name "*.xml" -o -name "*.html" -o -name "*.css" \) -exec perl -pi -e 's|(?<!/)\bFirefox\b|Seafari|g' {} + 2>/dev/null || true
+    find "$temp_dir" -type f \( -name "*.properties" -o -name "*.dtd" -o -name "*.ftl" -o -name "*.json" -o -name "*.js" -o -name "*.sys.mjs" -o -name "*.xhtml" -o -name "*.xml" -o -name "*.html" -o -name "*.css" \) -exec perl -pi -e 's|(?<!/)\bFirefox\b|Sailor|g' {} + 2>/dev/null || true
 
     # English: Re-compress the files back into the original omni.ja location
     # Español: Volver a comprimir los archivos en la ubicación del omni.ja original
@@ -5804,11 +5804,11 @@ patch_application_ini() {
     if [ -f "$ini_path" ]; then
         echo "Patching $ini_path..."
         sed -i 's/^Vendor=.*/Vendor=Inled Group/' "$ini_path"
-        sed -i 's/^Name=.*/Name=Seafari/' "$ini_path"
-        sed -i 's/^RemotingName=.*/RemotingName=seafari/' "$ini_path"
+        sed -i 's/^Name=.*/Name=Sailor/' "$ini_path"
+        sed -i 's/^RemotingName=.*/RemotingName=sailor/' "$ini_path"
         sed -i 's/^ID=.*/ID=seafari@inledgroup/' "$ini_path"
         if ! grep -q "CodeName=" "$ini_path"; then
-            sed -i '/^\[App\]/a CodeName=Seafari' "$ini_path"
+            sed -i '/^\[App\]/a CodeName=Sailor' "$ini_path"
         fi
     fi
 }
@@ -5818,11 +5818,11 @@ patch_application_ini "$FIREFOX_DIR/browser/application.ini"
 # English: The product name and the profile root are compiled into the binary;
 # application.ini is not used for them. Rewrite the two NUL-terminated strings
 # in place (same length or shorter, padded with NULs) and verify the result.
-# This is what makes --version say Seafari and the profile live in ~/.seafari.
+# This is what makes --version say Sailor and the profile live in ~/.seafari.
 # Español: El nombre de producto y la raíz de perfiles están compilados en el
 # binario; application.ini no se usa para eso. Se reescriben las dos cadenas
 # terminadas en NUL en el mismo sitio (igual longitud o menor, rellenando con
-# NUL) y se verifica el resultado. Esto hace que --version diga Seafari y que
+# NUL) y se verifica el resultado. Esto hace que --version diga Sailor y que
 # el perfil viva en ~/.seafari.
 patch_binary_strings() {
     python3 - "$@" <<'PYEOF_BIN'
@@ -5863,16 +5863,16 @@ PYEOF_BIN
 if [ "$TARGET_OS" != "windows" ]; then
     echo "Renaming and patching the browser binaries..."
     if [ -f "$FIREFOX_DIR/waterfox-bin" ]; then
-        mv "$FIREFOX_DIR/waterfox-bin" "$FIREFOX_DIR/seafari-bin"
+        mv "$FIREFOX_DIR/waterfox-bin" "$FIREFOX_DIR/sailor-bin"
     fi
     if [ -f "$FIREFOX_DIR/waterfox" ]; then
-        mv "$FIREFOX_DIR/waterfox" "$FIREFOX_DIR/seafari"
+        mv "$FIREFOX_DIR/waterfox" "$FIREFOX_DIR/sailor"
     fi
-    if [ -f "$FIREFOX_DIR/seafari-bin" ]; then
-        patch_binary_strings "$FIREFOX_DIR/seafari-bin" "Waterfox=Seafari" "BrowserWorks=Inled Group" "waterfox=seafari"
-        rm -f "$FIREFOX_DIR/seafari-bin.sig" "$FIREFOX_DIR/waterfox-bin.sig"
-        rm -f "$FIREFOX_DIR/waterfox.sig" "$FIREFOX_DIR/seafari.sig"
-        echo "  $( "$FIREFOX_DIR/seafari-bin" --version 2>/dev/null | head -n1 )"
+    if [ -f "$FIREFOX_DIR/sailor-bin" ]; then
+        patch_binary_strings "$FIREFOX_DIR/sailor-bin" "Waterfox=Seafari" "BrowserWorks=Inled Group" "waterfox=seafari"
+        rm -f "$FIREFOX_DIR/sailor-bin.sig" "$FIREFOX_DIR/waterfox-bin.sig"
+        rm -f "$FIREFOX_DIR/waterfox.sig" "$FIREFOX_DIR/sailor.sig"
+        echo "  $( "$FIREFOX_DIR/sailor-bin" --version 2>/dev/null | head -n1 )"
     else
         echo "ERROR: waterfox-bin not found in the Linux tree"
         exit 1
@@ -5905,7 +5905,7 @@ TORSH
         cat > "$FIREFOX_DIR/tor/README.txt" <<'TORTXT'
 Tor Expert Bundle, (c) The Tor Project, Inc.
 Licensed under the BSD 3-Clause license: https://www.torproject.org/
-Bundled unmodified to let Seafari route traffic through the Tor network.
+Bundled unmodified to let Sailor route traffic through the Tor network.
 TORTXT
         echo "Tor bundled: $(du -sh "$FIREFOX_DIR/tor" | cut -f1)"
     else
@@ -5925,10 +5925,10 @@ if [ "$TARGET_OS" == "windows" ]; then
         echo "ERROR: waterfox.exe not found in the Windows tree"
         exit 1
     fi
-    # English: Rename the executable so the process/shortcut reads as Seafari.
-    # The embedded icon can only be changed by signing tools, so shortcuts use seafari.ico.
-    mv "$FIREFOX_DIR/waterfox.exe" "$FIREFOX_DIR/seafari.exe"
-    rm -f "$FIREFOX_DIR/seafari.exe.sig" "$FIREFOX_DIR/waterfox.exe.sig"
+    # English: Rename the executable so the process/shortcut reads as Sailor.
+    # The embedded icon can only be changed by signing tools, so shortcuts use sailor.ico.
+    mv "$FIREFOX_DIR/waterfox.exe" "$FIREFOX_DIR/sailor.exe"
+    rm -f "$FIREFOX_DIR/sailor.exe.sig" "$FIREFOX_DIR/waterfox.exe.sig"
 
     # English: Waterfox keeps its product name and profile root as UTF-16 strings
     # inside the exe and xul.dll. Rewrite them so %APPDATA%\Seafari is used and
@@ -5936,7 +5936,7 @@ if [ "$TARGET_OS" == "windows" ]; then
     # Español: Waterfox guarda el nombre de producto y la raíz de perfiles como
     # cadenas UTF-16 en el exe y en xul.dll. Se reescriben para usar
     # %APPDATA%\Seafari y no dejar el nombre Waterfox en los binarios.
-    for wf_bin in "$FIREFOX_DIR/seafari.exe" "$FIREFOX_DIR/xul.dll"; do
+    for wf_bin in "$FIREFOX_DIR/sailor.exe" "$FIREFOX_DIR/xul.dll"; do
         if [ -f "$wf_bin" ]; then
             python3 - "$wf_bin" <<'PYEOF_WINSTR'
 import sys
@@ -5949,9 +5949,9 @@ changed = 0
 # NUL: rutas de registro, ProgIDs e IDs de notificación llevan el nombre dentro
 # de textos más largos.
 for old, new in (
-    ("Waterfox", "Seafari"),
+    ("Waterfox", "Sailor"),
     ("BrowserWorks", "Inled Group"),
-    ("waterfox.exe", "seafari.exe"),
+    ("waterfox.exe", "sailor.exe"),
 ):
     o = old.encode("utf-16-le")
     n = new.encode("utf-16-le")
@@ -5978,15 +5978,15 @@ PYEOF_WINSTR
     # en el exe: el nombre de producto y la raíz de perfiles. Sin esto la carpeta de
     # datos es %APPDATA%\Waterfox\Profiles en vez de %APPDATA%\Seafari\Profiles.
     # Solo se reescriben cadenas completas delimitadas por NUL, como en Linux.
-    patch_binary_strings "$FIREFOX_DIR/seafari.exe" "Waterfox=Seafari" || echo "WARNING: Waterfox name not patched in seafari.exe"
-    patch_binary_strings "$FIREFOX_DIR/seafari.exe" "BrowserWorks=Inled Group" || echo "WARNING: vendor not patched in seafari.exe"
+    patch_binary_strings "$FIREFOX_DIR/sailor.exe" "Waterfox=Seafari" || echo "WARNING: Waterfox name not patched in sailor.exe"
+    patch_binary_strings "$FIREFOX_DIR/sailor.exe" "BrowserWorks=Inled Group" || echo "WARNING: vendor not patched in sailor.exe"
 
     # English: Remove every Waterfox leftover: Start-menu tile manifests,
-    # private-browsing helper, its own updater and uninstaller. Seafari ships its
+    # private-browsing helper, its own updater and uninstaller. Sailor ships its
     # own installer and updater.
     # Español: Quitar todos los restos de Waterfox: manifiestos del mosaico del
     # menú Inicio, el ayudante de navegación privada, su actualizador y su
-    # desinstalador. Seafari trae su propio instalador y actualizador.
+    # desinstalador. Sailor trae su propio instalador y actualizador.
     rm -f "$FIREFOX_DIR/waterfox.VisualElementsManifest.xml"
     rm -f "$FIREFOX_DIR/private_browsing.VisualElementsManifest.xml"
     rm -rf "$FIREFOX_DIR/browser/VisualElements"
@@ -5998,31 +5998,31 @@ PYEOF_WINSTR
     # English: The renamed binary still carries Firefox's VERSIONINFO (used by
     # the taskbar and the pin dialog) until rcedit runs at install time. If that
     # download fails, Windows keeps offering "Firefox"; rewrite the same-length
-    # UTF-16 strings now so the shipped binary already identifies as Seafari.
+    # UTF-16 strings now so the shipped binary already identifies as Sailor.
     # Español: El binario renombrado aún lleva el VERSIONINFO de Firefox (lo usan
     # la taskbar y el diálogo de anclaje) hasta que rcedit se ejecuta al instalar.
     # Si esa descarga falla, Windows sigue ofreciendo "Firefox"; se reescriben ya
-    # esas cadenas UTF-16 (misma longitud) para que el binario sea Seafari.
-    perl -0777 -pi -e 's/F\x00i\x00r\x00e\x00f\x00o\x00x\x00/S\x00e\x00a\x00f\x00a\x00r\x00i\x00/g' "$FIREFOX_DIR/seafari.exe"
-    perl -0777 -pi -e 's/f\x00i\x00r\x00e\x00f\x00o\x00x\x00\.\x00e\x00x\x00e\x00/s\x00e\x00a\x00f\x00a\x00r\x00i\x00\.\x00e\x00x\x00e\x00/g' "$FIREFOX_DIR/seafari.exe"
+    # esas cadenas UTF-16 (misma longitud) para que el binario sea Sailor.
+    perl -0777 -pi -e 's/F\x00i\x00r\x00e\x00f\x00o\x00x\x00/S\x00e\x00a\x00f\x00a\x00r\x00i\x00/g' "$FIREFOX_DIR/sailor.exe"
+    perl -0777 -pi -e 's/f\x00i\x00r\x00e\x00f\x00o\x00x\x00\.\x00e\x00x\x00e\x00/s\x00e\x00a\x00f\x00a\x00r\x00i\x00\.\x00e\x00x\x00e\x00/g' "$FIREFOX_DIR/sailor.exe"
 
     # English: Remove the two Firefox leftovers that keep nagging after install:
     # the Start-menu tile manifest (keyed to firefox.exe, already renamed) and the
     # default-browser agent, which prompts to pin/restore "Firefox" and points at
-    # Mozilla's identity. Seafari doesn't need either.
+    # Mozilla's identity. Sailor doesn't need either.
     # Español: Quitar los dos restos de Firefox que siguen dando la lata tras
     # instalar: el manifiesto del mosaico del menú Inicio (ligado a firefox.exe,
     # ya renombrado) y el agente de navegador predeterminado, que pide anclar o
-    # restaurar "Firefox" y apunta a la identidad de Mozilla. Seafari no usa ninguno.
+    # restaurar "Firefox" y apunta a la identidad de Mozilla. Sailor no usa ninguno.
     rm -f "$FIREFOX_DIR/firefox.VisualElementsManifest.xml"
     rm -f "$FIREFOX_DIR/default-browser-agent.exe"
 
     # English: Keep the stock "set as default browser" prompt off: on Windows it
-    # opens a small extra window with unthemed Firefox chrome on launch. Seafari
+    # opens a small extra window with unthemed Firefox chrome on launch. Sailor
     # is still registered as a browser, the user can pick it in Windows Settings.
     # Español: Mantener apagado el aviso de "navegador predeterminado": en Windows
     # abre una ventana pequeña con el chrome de Firefox sin tema al arrancar.
-    # Seafari sigue registrado como navegador, se elige desde Ajustes de Windows.
+    # Sailor sigue registrado como navegador, se elige desde Ajustes de Windows.
     sed -i 's/"browser.shell.checkDefaultBrowser": true/"browser.shell.checkDefaultBrowser": false/' "$DIST_DIR/policies.json"
 
     # English: Same preference defaults the Linux wrapper writes. Firefox only
@@ -6031,7 +6031,7 @@ PYEOF_WINSTR
     # Español: Los mismos defaults que escribe el wrapper de Linux. Firefox solo
     # lee user.js al arrancar, así que debe estar completo: un archivo parcial
     # (o ausente) es lo que hacía que arranques posteriores perdieran estilos.
-    cat <<'WINPREFS' > "$FIREFOX_DIR/seafari-prefs.js"
+    cat <<'WINPREFS' > "$FIREFOX_DIR/sailor-prefs.js"
 user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
 user_pref("keyword.enabled", true);
 user_pref("browser.search.suggest.enabled", true);
@@ -6055,10 +6055,10 @@ user_pref("browser.shell.checkDefaultBrowser", false);
 user_pref("browser.startup.windowsLaunchOnLogin", false);
 // English: Firefox's startup promos silently pin/default the browser via shell
 // actions that resolve the Firefox identity: on this renamed build they end up
-// pinning an unpatched Firefox. Seafari pins itself from the installer instead.
+// pinning an unpatched Firefox. Sailor pins itself from the installer instead.
 // Español: Los avisos de arranque de Firefox anclan/predeterminan el navegador
 // con acciones que resuelven la identidad de Firefox: en esta build renombrada
-// acaban anclando un Firefox sin parchear. Seafari se ancla desde el instalador.
+// acaban anclando un Firefox sin parchear. Sailor se ancla desde el instalador.
 user_pref("browser.bypassAutoTriggerActions", true);
 WINPREFS
 
@@ -6069,7 +6069,7 @@ WINPREFS
     mkdir -p "$FIREFOX_DIR/defaults/profile/chrome"
     cp -r "$THEME_DIR/." "$FIREFOX_DIR/defaults/profile/chrome/"
     echo "$VERSION" > "$FIREFOX_DIR/defaults/profile/chrome/.seafari-theme-version"
-    cp "$FIREFOX_DIR/seafari-prefs.js" "$FIREFOX_DIR/defaults/profile/user.js"
+    cp "$FIREFOX_DIR/sailor-prefs.js" "$FIREFOX_DIR/defaults/profile/user.js"
 
     # English: Windows titlebar: macOS traffic lights on the left, in reserved
     # space so they never sit on top of the back/forward buttons.
@@ -6151,8 +6151,8 @@ WINPREFS
 WINCSS
 
     # English: Launcher: creates an isolated profile in %APPDATA%\Seafari,
-    # syncs the theme and prefs on every start, then launches Seafari.
-    cat <<'WINCMD' > "$FIREFOX_DIR/Seafari.cmd"
+    # syncs the theme and prefs on every start, then launches Sailor.
+    cat <<'WINCMD' > "$FIREFOX_DIR/Sailor.cmd"
 @echo off
 setlocal
 set "ROOT=%~dp0"
@@ -6166,56 +6166,56 @@ if not exist "%APPDATA%\Seafari" mkdir "%APPDATA%\Seafari" >nul 2>&1
 rem English: Show the welcome/beta notice only on the very first launch.
 rem Español: Mostrar la bienvenida/aviso de beta solo en el primer arranque.
 if not exist "%APPDATA%\Seafari\seafari-first-run.done" (
-    wscript //nologo "%ROOT%SeafariWelcome.vbs"
+    wscript //nologo "%ROOT%SailorWelcome.vbs"
     echo done> "%APPDATA%\Seafari\seafari-first-run.done"
 )
 rem No -no-remote: links opened from Windows must hand off to the running instance.
-start "" "%ROOT%seafari.exe" --name seafari %*
+start "" "%ROOT%sailor.exe" --name sailor %*
 endlocal
 WINCMD
 
     # English: Silent launcher for shortcuts (no console window flash).
-    cat <<'WINVBS' > "$FIREFOX_DIR/Seafari.vbs"
+    cat <<'WINVBS' > "$FIREFOX_DIR/Sailor.vbs"
 Set fso = CreateObject("Scripting.FileSystemObject")
 root = fso.GetParentFolderName(WScript.ScriptFullName)
 args = ""
 For Each a In WScript.Arguments
   args = args & " " & Chr(34) & a & Chr(34)
 Next
-CreateObject("WScript.Shell").Run Chr(34) & root & "\Seafari.cmd" & Chr(34) & args, 0, False
+CreateObject("WScript.Shell").Run Chr(34) & root & "\Sailor.cmd" & Chr(34) & args, 0, False
 WINVBS
 
     # English: First-run welcome dialog with the beta warning.
     # Español: Diálogo de bienvenida del primer arranque con el aviso de beta.
-    cat <<'WINWELCOME' > "$FIREFOX_DIR/SeafariWelcome.vbs"
-' Seafari first-run welcome (Windows)
+    cat <<'WINWELCOME' > "$FIREFOX_DIR/SailorWelcome.vbs"
+' Sailor first-run welcome (Windows)
 Dim message
-message = "Welcome to Seafari!" & vbCrLf & vbCrLf & _
-  "Seafari is currently in beta: some features may still change or break." & vbCrLf & _
+message = "Welcome to Sailor!" & vbCrLf & vbCrLf & _
+  "Sailor is currently in beta: some features may still change or break." & vbCrLf & _
   "Thanks for trying it out. Report issues and follow the project on Discord, Telegram or GitHub." & vbCrLf & vbCrLf & _
   "Enjoy the browser!"
-MsgBox message, vbInformation, "Welcome to Seafari (Beta)"
+MsgBox message, vbInformation, "Welcome to Sailor (Beta)"
 WINWELCOME
 
     # English: Profile reset helper for clean testing (Start Menu shortcut).
     # Español: Ayuda para borrar el perfil y probar desde cero (acceso en Inicio).
-    cat <<'WINRESET' > "$FIREFOX_DIR/SeafariReset.vbs"
-' Seafari profile reset (Windows)
+    cat <<'WINRESET' > "$FIREFOX_DIR/SailorReset.vbs"
+' Sailor profile reset (Windows)
 Dim sh, fso, profile, answer
 Set sh = CreateObject("WScript.Shell")
 Set fso = CreateObject("Scripting.FileSystemObject")
 profile = sh.ExpandEnvironmentStrings("%APPDATA%") & "\Seafari"
-answer = MsgBox("This closes Seafari and deletes your whole Seafari profile " & _
+answer = MsgBox("This closes Sailor and deletes your whole Sailor profile " & _
   "(settings, history, cached theme files):" & vbCrLf & profile & vbCrLf & vbCrLf & _
-  "Continue?", vbQuestion + vbYesNo + vbDefaultButton2, "Reset Seafari")
+  "Continue?", vbQuestion + vbYesNo + vbDefaultButton2, "Reset Sailor")
 If answer = vbYes Then
-  sh.Run "taskkill /IM seafari.exe /F", 0, True
+  sh.Run "taskkill /IM sailor.exe /F", 0, True
   On Error Resume Next
   If fso.FolderExists(profile) Then fso.DeleteFolder profile, True
   If Err.Number <> 0 Then
-    MsgBox "Could not delete the profile. Close Seafari completely and try again.", vbExclamation, "Seafari"
+    MsgBox "Could not delete the profile. Close Sailor completely and try again.", vbExclamation, "Sailor"
   Else
-    MsgBox "Profile deleted. Seafari will start fresh next time.", vbInformation, "Seafari"
+    MsgBox "Profile deleted. Sailor will start fresh next time.", vbInformation, "Sailor"
   End If
 End If
 WINRESET
@@ -6229,9 +6229,9 @@ WINRESET
     # carpeta de perfil antigua, lo que se salta el sistema de perfiles de
     # Waterfox. Reescribe solo esos argumentos, en su sitio, para que Windows
     # mantenga el anclaje donde está.
-    cat <<'WINFIXLNK' > "$FIREFOX_DIR/SeafariFixShortcuts.vbs"
-' Seafari shortcut fixer (Windows)
-' Only the top level of each folder is read (plus the Seafari Start Menu
+    cat <<'WINFIXLNK' > "$FIREFOX_DIR/SailorFixShortcuts.vbs"
+' Sailor shortcut fixer (Windows)
+' Only the top level of each folder is read (plus the Sailor Start Menu
 ' folder): the desktop can hold shared folders with thousands of files.
 Dim sh, fso, dirs, d, fixedAny
 fixedAny = False
@@ -6240,7 +6240,7 @@ Set fso = CreateObject("Scripting.FileSystemObject")
 dirs = Array( _
   sh.ExpandEnvironmentStrings("%APPDATA%") & "\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar", _
   sh.ExpandEnvironmentStrings("%APPDATA%") & "\Microsoft\Windows\Start Menu\Programs", _
-  sh.ExpandEnvironmentStrings("%APPDATA%") & "\Microsoft\Windows\Start Menu\Programs\Seafari", _
+  sh.ExpandEnvironmentStrings("%APPDATA%") & "\Microsoft\Windows\Start Menu\Programs\Sailor", _
   sh.SpecialFolders("Desktop"), _
   sh.SpecialFolders("AllUsersDesktop"))
 On Error Resume Next
@@ -6248,8 +6248,8 @@ For Each d In dirs
   If fso.FolderExists(d) Then FixFolder fso.GetFolder(d)
 Next
 If fixedAny Then
-  sh.Popup "An old Seafari shortcut opened the old profile. It has been updated." & vbCrLf & vbCrLf & _
-    "If your taskbar icon still opens the old profile, unpin it and pin Seafari again from the Start menu.", 15, "Seafari", 64
+  sh.Popup "An old Sailor shortcut opened the old profile. It has been updated." & vbCrLf & vbCrLf & _
+    "If your taskbar icon still opens the old profile, unpin it and pin Sailor again from the Start menu.", 15, "Sailor", 64
 End If
 Sub FixFolder(folder)
   Dim f, lnk, n
@@ -6257,10 +6257,10 @@ Sub FixFolder(folder)
   For Each f In folder.Files
     n = n + 1
     If n > 200 Then Exit For
-    If LCase(fso.GetExtensionName(f.Name)) = "lnk" And LCase(Left(f.Name, 7)) = "seafari" Then
+    If LCase(fso.GetExtensionName(f.Name)) = "lnk" And (LCase(Left(f.Name, 7)) = "seafari" Or LCase(Left(f.Name, 6)) = "sailor") Then
       Set lnk = sh.CreateShortcut(f.Path)
-      If LCase(fso.GetFileName(lnk.TargetPath)) = "seafari.exe" And InStr(LCase(lnk.Arguments), "--profile") > 0 Then
-        lnk.Arguments = "--name seafari"
+      If (LCase(fso.GetFileName(lnk.TargetPath)) = "sailor.exe" Or LCase(fso.GetFileName(lnk.TargetPath)) = "seafari.exe") And InStr(LCase(lnk.Arguments), "--profile") > 0 Then
+        lnk.Arguments = "--name sailor"
         lnk.Save
         fixedAny = True
       End If
@@ -6270,11 +6270,11 @@ End Sub
 WINFIXLNK
 
     cat <<'WINTXT' > "$FIREFOX_DIR/LEEME.txt"
-Seafari para Windows
+Sailor para Windows
 =====================
 
-Seafari.cmd     Arranca Seafari con su propio perfil en %APPDATA%\Seafari.
-Seafari.vbs     Lo mismo, sin abrir una ventana de consola (accesos directos).
+Sailor.cmd     Arranca Sailor con su propio perfil en %APPDATA%\Seafari.
+Sailor.vbs     Lo mismo, sin abrir una ventana de consola (accesos directos).
 
 Themes/updates: this is a portable tree generated from Mozilla Firefox.
 Uninstall: delete this folder and %APPDATA%\Seafari.
@@ -6282,21 +6282,21 @@ WINTXT
 
     # English: Generate a proper .ico for shortcuts/installer when ImageMagick is available.
     ICON_DEFINES=""
-    WIN_ICON_PATH='$INSTDIR\seafari.exe'
+    WIN_ICON_PATH='$INSTDIR\sailor.exe'
     if command -v convert >/dev/null 2>&1; then
-        convert "$ROOT_DIR/seafari.png" -define icon:auto-resize=256,128,64,48,32,16 "$WORKSPACE/seafari.ico"
-        cp "$WORKSPACE/seafari.ico" "$FIREFOX_DIR/seafari.ico"
-        WIN_ICON_PATH='$INSTDIR\seafari.ico'
-        ICON_DEFINES="!define MUI_ICON \"$WORKSPACE/seafari.ico\"
-!define MUI_UNICON \"$WORKSPACE/seafari.ico\""
+        convert "$ROOT_DIR/sailor.png" -define icon:auto-resize=256,128,64,48,32,16 "$WORKSPACE/sailor.ico"
+        cp "$WORKSPACE/sailor.ico" "$FIREFOX_DIR/sailor.ico"
+        WIN_ICON_PATH='$INSTDIR\sailor.ico'
+        ICON_DEFINES="!define MUI_ICON \"$WORKSPACE/sailor.ico\"
+!define MUI_UNICON \"$WORKSPACE/sailor.ico\""
     fi
 
     # English: rcedit rewrites the icon and metadata of the renamed binary at
-    # install time, so the taskbar, Alt-Tab and Task Manager show Seafari instead
+    # install time, so the taskbar, Alt-Tab and Task Manager show Sailor instead
     # of Firefox. It runs on the target Windows machine, so no Wine is needed.
     # Español: rcedit reescribe el icono y los metadatos del binario renombrado
     # durante la instalación, para que la barra de tareas, Alt-Tab y el
-    # Administrador de tareas muestren Seafari y no Firefox. Se ejecuta en el
+    # Administrador de tareas muestren Sailor y no Firefox. Se ejecuta en el
     # Windows de destino, así que no hace falta Wine.
     WIN_RCEDIT="$WORKSPACE/rcedit-x64.exe"
     RCEDIT_URL="https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe"
@@ -6326,30 +6326,30 @@ WINTXT
 
     # English: Install-time exe patch (icon + product metadata).
     RCEDIT_NSIS=""
-    if [ -f "$WIN_RCEDIT" ] && [ -f "$FIREFOX_DIR/seafari.ico" ]; then
+    if [ -f "$WIN_RCEDIT" ] && [ -f "$FIREFOX_DIR/sailor.ico" ]; then
         RCEDIT_NSIS="  InitPluginsDir
   SetOutPath \"\$PLUGINSDIR\"
   File \"$WIN_RCEDIT\"
-  ExecWait '\"\$PLUGINSDIR\\rcedit-x64.exe\" \"\$INSTDIR\\seafari.exe\" --set-icon \"\$INSTDIR\\seafari.ico\" --set-version-string ProductName Seafari --set-version-string FileDescription \"Seafari browser\" --set-version-string CompanyName \"Inled Group\" --set-version-string LegalCopyright \"Inled Group\" --set-version-string OriginalFilename seafari.exe --set-file-version $VERSION --set-product-version $VERSION'
+  ExecWait '\"\$PLUGINSDIR\\rcedit-x64.exe\" \"\$INSTDIR\\sailor.exe\" --set-icon \"\$INSTDIR\\sailor.ico\" --set-version-string ProductName Sailor --set-version-string FileDescription \"Sailor browser\" --set-version-string CompanyName \"Inled Group\" --set-version-string LegalCopyright \"Inled Group\" --set-version-string OriginalFilename sailor.exe --set-file-version $VERSION --set-product-version $VERSION'
   Delete \"\$PLUGINSDIR\\rcedit-x64.exe\"
   SetOutPath \"\$INSTDIR\""
     fi
 
     if command -v makensis >/dev/null 2>&1; then
         echo "Building NSIS installer..."
-        WIN_INSTALLER="$ROOT_DIR/Seafari-${VERSION}-windows-${WIN_PKG_ARCH}-setup.exe"
-        cat <<EOF > "$WORKSPACE/seafari.nsi"
+        WIN_INSTALLER="$ROOT_DIR/Sailor-${VERSION}-windows-${WIN_PKG_ARCH}-setup.exe"
+        cat <<EOF > "$WORKSPACE/sailor.nsi"
 Unicode true
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
-Name "Seafari"
+Name "Sailor"
 OutFile "$WIN_INSTALLER"
 InstallDir "\$LOCALAPPDATA\\Programs\\Seafari"
 InstallDirRegKey HKCU "Software\\Seafari" "InstallDir"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 SetCompressorDictSize 64
-BrandingText "Seafari - Inled Group"
+BrandingText "Sailor - Inled Group"
 ${ICON_DEFINES}
 ${INSTALLER_ART_DEFINES}
 
@@ -6366,7 +6366,7 @@ Function .onInit
   ReadRegStr \$INSTALLED_VERSION HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Seafari" "DisplayVersion"
   ReadRegStr \$0 HKCU "Software\\Seafari" "InstallDir"
   \${If} \$0 != ""
-  \${AndIf} \${FileExists} "\$0\\seafari.exe"
+  \${AndIf} \${FileExists} "\$0\\sailor.exe"
     StrCpy \$IS_UPDATE "1"
     StrCpy \$INSTDIR \$0
   \${Else}
@@ -6386,17 +6386,17 @@ FunctionEnd
 
 Function InstallPageShow
   \${If} \$IS_UPDATE == "1"
-    !insertmacro MUI_HEADER_TEXT "Updating Seafari" "Closing the running browser and updating Seafari to ${VERSION}."
+    !insertmacro MUI_HEADER_TEXT "Updating Sailor" "Closing the running browser and updating Sailor to ${VERSION}."
   \${Else}
-    !insertmacro MUI_HEADER_TEXT "Installing Seafari" "Setup is installing Seafari ${VERSION} on your computer."
+    !insertmacro MUI_HEADER_TEXT "Installing Sailor" "Setup is installing Sailor ${VERSION} on your computer."
   \${EndIf}
 FunctionEnd
 
-!define MUI_WELCOMEPAGE_TITLE "Welcome to Seafari"
-!define MUI_WELCOMEPAGE_TEXT "Seafari is a macOS-style browser built on Firefox.$\r$\n$\r$\nIt installs for your user only, so no administrator rights are needed.$\r$\n$\r$\nSeafari will be installed in:$\r$\n%LOCALAPPDATA%\\Programs\\Seafari"
+!define MUI_WELCOMEPAGE_TITLE "Welcome to Sailor"
+!define MUI_WELCOMEPAGE_TEXT "Sailor is a macOS-style browser built on Firefox.$\r$\n$\r$\nIt installs for your user only, so no administrator rights are needed.$\r$\n$\r$\nSailor will be installed in:$\r$\n%LOCALAPPDATA%\\Programs\\Seafari"
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW WelcomePageShow
 !insertmacro MUI_PAGE_WELCOME
-!define MUI_DIRECTORYPAGE_TEXT_TOP "Setup will install Seafari in the following folder. Click Next to continue."
+!define MUI_DIRECTORYPAGE_TEXT_TOP "Setup will install Sailor in the following folder. Click Next to continue."
 !define MUI_PAGE_CUSTOMFUNCTION_PRE DirectoryPagePre
 !insertmacro MUI_PAGE_DIRECTORY
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW InstallPageShow
@@ -6406,15 +6406,15 @@ FunctionEnd
 ; Español: Exec no puede iniciar un .vbs directamente, así que la página final
 ; llama a una función que lo lanza con wscript.exe.
 !define MUI_FINISHPAGE_RUN
-!define MUI_FINISHPAGE_RUN_TEXT "Launch Seafari"
-!define MUI_FINISHPAGE_RUN_FUNCTION "LaunchSeafari"
+!define MUI_FINISHPAGE_RUN_TEXT "Launch Sailor"
+!define MUI_FINISHPAGE_RUN_FUNCTION "LaunchSailor"
 ; English: Windows 10+ blocks programmatic default-browser changes (UserChoice
 ; hash). Correct flow: register the app, then open Settings so the user picks it.
 ; Español: Windows 10+ bloquea cambiar el navegador predeterminado por código
 ; (hash de UserChoice). Lo correcto: registrar la app y abrir Ajustes para que
 ; la persona la elija.
 !define MUI_FINISHPAGE_SHOWREADME "ms-settings:defaultapps"
-!define MUI_FINISHPAGE_SHOWREADME_TEXT "Set Seafari as my default browser"
+!define MUI_FINISHPAGE_SHOWREADME_TEXT "Set Sailor as my default browser"
 !define MUI_FINISHPAGE_SHOWREADME_NOTCHECKED
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_LANGUAGE "English"
@@ -6427,44 +6427,44 @@ FunctionEnd
 ; de las páginas a propósito: ahí es donde MUI2 declara $mui.WelcomePage.*.
 Function WelcomePageShow
   \${If} \$IS_UPDATE == "1"
-    SendMessage \$mui.WelcomePage.Title \${WM_SETTEXT} 0 "STR:Update Seafari"
-    StrCpy \$0 "Seafari"
+    SendMessage \$mui.WelcomePage.Title \${WM_SETTEXT} 0 "STR:Update Sailor"
+    StrCpy \$0 "Sailor"
     \${If} \$INSTALLED_VERSION != ""
-      StrCpy \$0 "Seafari \$INSTALLED_VERSION"
+      StrCpy \$0 "Sailor \$INSTALLED_VERSION"
     \${EndIf}
-    StrCpy \$1 " is already installed, so Setup will update it to ${VERSION} in place.$\r$\n$\r$\nAny running Seafari window is closed when you click Next, and your profile, settings and tabs are kept.$\r$\n$\r$\nNo administrator rights are needed."
+    StrCpy \$1 " is already installed, so Setup will update it to ${VERSION} in place.$\r$\n$\r$\nAny running Sailor window is closed when you click Next, and your profile, settings and tabs are kept.$\r$\n$\r$\nNo administrator rights are needed."
     StrCpy \$0 "\$0\$1"
     SendMessage \$mui.WelcomePage.Text \${WM_SETTEXT} 0 "STR:\$0"
   \${EndIf}
 FunctionEnd
 
-Function LaunchSeafari
-  Exec '"\$SYSDIR\\wscript.exe" "\$INSTDIR\\Seafari.vbs"'
+Function LaunchSailor
+  Exec '"\$SYSDIR\\wscript.exe" "\$INSTDIR\\Sailor.vbs"'
 FunctionEnd
 
 Section "Install"
   SectionIn RO
   SetShellVarContext current
 
-  ; English: A running Seafari keeps its own files locked. Close it as soon as
+  ; English: A running Sailor keeps its own files locked. Close it as soon as
   ; the user clicks Next; /T is intentionally not used because the installer is
   ; launched by the browser and would kill itself.
-  ; Español: Un Seafari abierto mantiene bloqueados sus propios archivos. Se
+  ; Español: Un Sailor abierto mantiene bloqueados sus propios archivos. Se
   ; cierra en cuanto se pulsa Siguiente; no se usa /T a propósito porque el
   ; instalador lo lanza el navegador y se mataría a sí mismo.
-  nsExec::ExecToLog '"\$SYSDIR\taskkill.exe" /IM seafari.exe /F'
+  nsExec::ExecToLog '"\$SYSDIR\taskkill.exe" /IM sailor.exe /F'
   Pop \$0
   Sleep 1500
 
   SetOutPath "\$INSTDIR"
   File /r "$ROOT_DIR/$FIREFOX_DIR/*"
 
-  ; English: Older Seafari builds kept Mozilla's firefox.exe inside this folder,
+  ; English: Older Sailor builds kept Mozilla's firefox.exe inside this folder,
   ; and Windows (or Firefox's own pin action) ended up pinning that unpatched
-  ; binary. Drop the leftovers so only seafari.exe remains.
-  ; Español: Builds antiguas de Seafari dejaban el firefox.exe de Mozilla en esta
+  ; binary. Drop the leftovers so only sailor.exe remains.
+  ; Español: Builds antiguas de Sailor dejaban el firefox.exe de Mozilla en esta
   ; carpeta, y Windows (o la acción de anclar de Firefox) acababa anclando ese
-  ; binario sin parchear. Se borran los restos para que solo quede seafari.exe.
+  ; binario sin parchear. Se borran los restos para que solo quede sailor.exe.
   Delete "\$INSTDIR\\firefox.exe"
   Delete "\$INSTDIR\\firefox.exe.sig"
   Delete "\$INSTDIR\\firefox.ico"
@@ -6479,49 +6479,49 @@ Section "Install"
   Delete "\$INSTDIR\\distribution\\extensions\\uBlock0@raymondhill.net.xpi"
 ${RCEDIT_NSIS}
   WriteUninstaller "\$INSTDIR\\Uninstall.exe"
-  CreateDirectory "\$SMPROGRAMS\\Seafari"
+  CreateDirectory "\$SMPROGRAMS\\Sailor"
   ; English: Point the Start Menu/Desktop shortcuts at the exe (not the VBS
   ; helper): Windows can only pin a real application, and a wscript target was
   ; what made the pin dialog look like Firefox.
   ; Español: Apuntar los accesos de Inicio/Escritorio al exe (no al VBS):
   ; Windows solo puede anclar una aplicación real, y un destino wscript era lo
   ; que hacía que el diálogo de anclaje pareciera Firefox.
-  CreateShortcut "\$SMPROGRAMS\\Seafari\\Seafari.lnk" "\$INSTDIR\\seafari.exe" '--name seafari' "${WIN_ICON_PATH}" 0
-  CreateShortcut "\$SMPROGRAMS\\Seafari\\Reset Seafari.lnk" "\$INSTDIR\\SeafariReset.vbs" "" "${WIN_ICON_PATH}" 0
-  CreateShortcut "\$DESKTOP\\Seafari.lnk" "\$INSTDIR\\seafari.exe" '--name seafari' "${WIN_ICON_PATH}" 0
+  CreateShortcut "\$SMPROGRAMS\\Sailor\\Sailor.lnk" "\$INSTDIR\\sailor.exe" '--name sailor' "${WIN_ICON_PATH}" 0
+  CreateShortcut "\$SMPROGRAMS\\Sailor\\Reset Sailor.lnk" "\$INSTDIR\\SailorReset.vbs" "" "${WIN_ICON_PATH}" 0
+  CreateShortcut "\$DESKTOP\\Sailor.lnk" "\$INSTDIR\\sailor.exe" '--name sailor' "${WIN_ICON_PATH}" 0
 
   ; English: Windows blocks the shell "pin to taskbar" verb for installers, so a
   ; fresh install drops a shortcut in the pinned-taskbar folder instead. It
-  ; points at seafari.exe with Seafari's own profile, so the pin opens Seafari
+  ; points at sailor.exe with Sailor's own profile, so the pin opens Sailor
   ; (not a stray Firefox) and groups correctly in the taskbar.
   ; Español: Windows bloquea la acción "anclar a la barra de tareas" para
   ; instaladores, así que una instalación nueva deja un acceso en la carpeta de
-  ; anclados. Apunta a seafari.exe con el perfil de Seafari, así el anclaje abre
-  ; Seafari (y no un Firefox suelto) y se agrupa bien en la barra.
+  ; anclados. Apunta a sailor.exe con el perfil de Sailor, así el anclaje abre
+  ; Sailor (y no un Firefox suelto) y se agrupa bien en la barra.
   ; English: Refresh it on updates too: an update used to skip this, so the
-  ; only pin left was the manual one, which launches seafari.exe without
+  ; only pin left was the manual one, which launches sailor.exe without
   ; --profile and ends up looking like a stock Firefox.
   ; Español: Refrescarlo también en actualizaciones: antes se saltaba, así que
-  ; el único anclaje era el manual, que lanza seafari.exe sin --profile y acaba
+  ; el único anclaje era el manual, que lanza sailor.exe sin --profile y acaba
   ; pareciendo un Firefox sin configurar.
   CreateDirectory "\$APPDATA\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar"
-  CreateShortcut "\$APPDATA\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\Seafari.lnk" "\$INSTDIR\\seafari.exe" '--name seafari' "${WIN_ICON_PATH}" 0
+  CreateShortcut "\$APPDATA\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\Sailor.lnk" "\$INSTDIR\\sailor.exe" '--name sailor' "${WIN_ICON_PATH}" 0
   ; English: Fix older shortcuts and pins that still force --profile.
   ; Español: Reparar accesos y anclajes antiguos que aún fuerzan --profile.
   ; English: Not waited for, and capped at 20 s, so it can never stall the installer.
   ; Español: No se espera y se limita a 20 s, para que nunca bloquee el instalador.
-  Exec '"\$SYSDIR\\wscript.exe" //nologo //T:20 "\$INSTDIR\\SeafariFixShortcuts.vbs"'
+  Exec '"\$SYSDIR\\wscript.exe" //nologo //T:20 "\$INSTDIR\\SailorFixShortcuts.vbs"'
 
-  ; English: A taskbar pin created from the live window runs seafari.exe with no
+  ; English: A taskbar pin created from the live window runs sailor.exe with no
   ; arguments. Waterfox derives its profiles root from the patched product name,
-  ; so that launch opens the user's Seafari profile (%APPDATA%\Seafari) and the
+  ; so that launch opens the user's Sailor profile (%APPDATA%\Seafari) and the
   ; autoconfig copies the theme into every profile it finds.
-  ; Español: Un anclaje creado desde la ventana ejecuta seafari.exe sin
+  ; Español: Un anclaje creado desde la ventana ejecuta sailor.exe sin
   ; argumentos. Waterfox deriva la raíz de perfiles del nombre de producto
-  ; parcheado, así que ese arranque abre el perfil de Seafari (%APPDATA%\Seafari)
+  ; parcheado, así que ese arranque abre el perfil de Sailor (%APPDATA%\Seafari)
   ; y el autoconfig copia el tema en cada perfil que encuentra.
   WriteRegStr HKCU "Software\\Seafari" "InstallDir" "\$INSTDIR"
-  WriteRegStr HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Seafari" "DisplayName" "Seafari"
+  WriteRegStr HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Seafari" "DisplayName" "Sailor"
   WriteRegStr HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Seafari" "DisplayVersion" "$VERSION"
   WriteRegStr HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Seafari" "Publisher" "Inled Group"
   WriteRegStr HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Seafari" "DisplayIcon" "${WIN_ICON_PATH}"
@@ -6531,71 +6531,71 @@ ${RCEDIT_NSIS}
 
   ; ---- Default browser registration (per user, no admin needed) ----------
   ; ProgID for local HTML documents
-  WriteRegStr HKCU "Software\\Classes\\SeafariHTML" "" "Seafari HTML Document"
-  WriteRegStr HKCU "Software\\Classes\\SeafariHTML" "FriendlyTypeName" "Seafari HTML Document"
-  WriteRegStr HKCU "Software\\Classes\\SeafariHTML\\DefaultIcon" "" '"\$INSTDIR\\seafari.ico",0'
-  WriteRegStr HKCU "Software\\Classes\\SeafariHTML\\shell\\open\\command" "" '"\$INSTDIR\\seafari.exe" --name seafari -url "%1"'
+  WriteRegStr HKCU "Software\\Classes\\SailorHTML" "" "Sailor HTML Document"
+  WriteRegStr HKCU "Software\\Classes\\SailorHTML" "FriendlyTypeName" "Sailor HTML Document"
+  WriteRegStr HKCU "Software\\Classes\\SailorHTML\\DefaultIcon" "" '"\$INSTDIR\\sailor.ico",0'
+  WriteRegStr HKCU "Software\\Classes\\SailorHTML\\shell\\open\\command" "" '"\$INSTDIR\\sailor.exe" --name sailor -url "%1"'
   ; ProgID for URL protocols (http/https)
-  WriteRegStr HKCU "Software\\Classes\\SeafariURL" "" "Seafari URL"
-  WriteRegStr HKCU "Software\\Classes\\SeafariURL" "FriendlyTypeName" "Seafari URL"
-  WriteRegStr HKCU "Software\\Classes\\SeafariURL\\DefaultIcon" "" '"\$INSTDIR\\seafari.ico",0'
-  WriteRegStr HKCU "Software\\Classes\\SeafariURL\\shell\\open\\command" "" '"\$INSTDIR\\seafari.exe" --name seafari -url "%1"'
+  WriteRegStr HKCU "Software\\Classes\\SailorURL" "" "Sailor URL"
+  WriteRegStr HKCU "Software\\Classes\\SailorURL" "FriendlyTypeName" "Sailor URL"
+  WriteRegStr HKCU "Software\\Classes\\SailorURL\\DefaultIcon" "" '"\$INSTDIR\\sailor.ico",0'
+  WriteRegStr HKCU "Software\\Classes\\SailorURL\\shell\\open\\command" "" '"\$INSTDIR\\sailor.exe" --name sailor -url "%1"'
   ; "Open with" entries
-  WriteRegStr HKCU "Software\\Classes\\.html\\OpenWithProgids" "SeafariHTML" ""
-  WriteRegStr HKCU "Software\\Classes\\.htm\\OpenWithProgids" "SeafariHTML" ""
-  WriteRegStr HKCU "Software\\Classes\\.xhtml\\OpenWithProgids" "SeafariHTML" ""
-  WriteRegStr HKCU "Software\\Classes\\.shtml\\OpenWithProgids" "SeafariHTML" ""
+  WriteRegStr HKCU "Software\\Classes\\.html\\OpenWithProgids" "SailorHTML" ""
+  WriteRegStr HKCU "Software\\Classes\\.htm\\OpenWithProgids" "SailorHTML" ""
+  WriteRegStr HKCU "Software\\Classes\\.xhtml\\OpenWithProgids" "SailorHTML" ""
+  WriteRegStr HKCU "Software\\Classes\\.shtml\\OpenWithProgids" "SailorHTML" ""
   ; Capabilities: this is what Settings > Default apps reads
-  WriteRegStr HKCU "Software\\Seafari\\Capabilities" "ApplicationName" "Seafari"
-  WriteRegStr HKCU "Software\\Seafari\\Capabilities" "ApplicationDescription" "A macOS-style browser built on Firefox"
-  WriteRegStr HKCU "Software\\Seafari\\Capabilities" "ApplicationIcon" "\$INSTDIR\\seafari.ico"
-  WriteRegStr HKCU "Software\\Seafari\\Capabilities\\URLAssociations" "http" "SeafariURL"
-  WriteRegStr HKCU "Software\\Seafari\\Capabilities\\URLAssociations" "https" "SeafariURL"
-  WriteRegStr HKCU "Software\\Seafari\\Capabilities\\FileAssociations" ".html" "SeafariHTML"
-  WriteRegStr HKCU "Software\\Seafari\\Capabilities\\FileAssociations" ".htm" "SeafariHTML"
-  WriteRegStr HKCU "Software\\Seafari\\Capabilities\\FileAssociations" ".xhtml" "SeafariHTML"
-  WriteRegStr HKCU "Software\\Seafari\\Capabilities\\FileAssociations" ".shtml" "SeafariHTML"
-  WriteRegStr HKCU "Software\\RegisteredApplications" "Seafari" "Software\\Seafari\\Capabilities"
+  WriteRegStr HKCU "Software\\Sailor\\Capabilities" "ApplicationName" "Sailor"
+  WriteRegStr HKCU "Software\\Sailor\\Capabilities" "ApplicationDescription" "A macOS-style browser built on Firefox"
+  WriteRegStr HKCU "Software\\Sailor\\Capabilities" "ApplicationIcon" "\$INSTDIR\\sailor.ico"
+  WriteRegStr HKCU "Software\\Sailor\\Capabilities\\URLAssociations" "http" "SailorURL"
+  WriteRegStr HKCU "Software\\Sailor\\Capabilities\\URLAssociations" "https" "SailorURL"
+  WriteRegStr HKCU "Software\\Sailor\\Capabilities\\FileAssociations" ".html" "SailorHTML"
+  WriteRegStr HKCU "Software\\Sailor\\Capabilities\\FileAssociations" ".htm" "SailorHTML"
+  WriteRegStr HKCU "Software\\Sailor\\Capabilities\\FileAssociations" ".xhtml" "SailorHTML"
+  WriteRegStr HKCU "Software\\Sailor\\Capabilities\\FileAssociations" ".shtml" "SailorHTML"
+  WriteRegStr HKCU "Software\\RegisteredApplications" "Sailor" "Software\\Sailor\\Capabilities"
   ; Classic registration, used by older dialogs and some installers
-  WriteRegStr HKCU "Software\\Clients\\StartMenuInternet\\Seafari" "" "Seafari"
-  WriteRegStr HKCU "Software\\Clients\\StartMenuInternet\\Seafari\\Capabilities" "ApplicationName" "Seafari"
-  WriteRegStr HKCU "Software\\Clients\\StartMenuInternet\\Seafari\\Capabilities" "ApplicationDescription" "A macOS-style browser built on Firefox"
-  WriteRegStr HKCU "Software\\Clients\\StartMenuInternet\\Seafari\\Capabilities" "ApplicationIcon" "\$INSTDIR\\seafari.ico"
-  WriteRegStr HKCU "Software\\Clients\\StartMenuInternet\\Seafari\\Capabilities\\URLAssociations" "http" "SeafariURL"
-  WriteRegStr HKCU "Software\\Clients\\StartMenuInternet\\Seafari\\Capabilities\\URLAssociations" "https" "SeafariURL"
-  WriteRegStr HKCU "Software\\Clients\\StartMenuInternet\\Seafari\\DefaultIcon" "" '"\$INSTDIR\\seafari.ico",0'
-  WriteRegStr HKCU "Software\\Clients\\StartMenuInternet\\Seafari\\shell\\open\\command" "" '"\$INSTDIR\\seafari.exe" --name seafari'
-  ; English: The "Open with" list shows the exe's own entry: name it Seafari.
-  ; Español: La lista "Abrir con" muestra la entrada propia del exe: se llama Seafari.
-  WriteRegStr HKCU "Software\\Classes\\Applications\\seafari.exe" "FriendlyAppName" "Seafari"
-  WriteRegStr HKCU "Software\\Classes\\Applications\\seafari.exe\\shell\\open\\command" "" '"\$INSTDIR\\seafari.exe" --name seafari -url "%1"'
+  WriteRegStr HKCU "Software\\Clients\\StartMenuInternet\\Sailor" "" "Sailor"
+  WriteRegStr HKCU "Software\\Clients\\StartMenuInternet\\Sailor\\Capabilities" "ApplicationName" "Sailor"
+  WriteRegStr HKCU "Software\\Clients\\StartMenuInternet\\Sailor\\Capabilities" "ApplicationDescription" "A macOS-style browser built on Firefox"
+  WriteRegStr HKCU "Software\\Clients\\StartMenuInternet\\Sailor\\Capabilities" "ApplicationIcon" "\$INSTDIR\\sailor.ico"
+  WriteRegStr HKCU "Software\\Clients\\StartMenuInternet\\Sailor\\Capabilities\\URLAssociations" "http" "SailorURL"
+  WriteRegStr HKCU "Software\\Clients\\StartMenuInternet\\Sailor\\Capabilities\\URLAssociations" "https" "SailorURL"
+  WriteRegStr HKCU "Software\\Clients\\StartMenuInternet\\Sailor\\DefaultIcon" "" '"\$INSTDIR\\sailor.ico",0'
+  WriteRegStr HKCU "Software\\Clients\\StartMenuInternet\\Sailor\\shell\\open\\command" "" '"\$INSTDIR\\sailor.exe" --name sailor'
+  ; English: The "Open with" list shows the exe's own entry: name it Sailor.
+  ; Español: La lista "Abrir con" muestra la entrada propia del exe: se llama Sailor.
+  WriteRegStr HKCU "Software\\Classes\\Applications\\sailor.exe" "FriendlyAppName" "Sailor"
+  WriteRegStr HKCU "Software\\Classes\\Applications\\sailor.exe\\shell\\open\\command" "" '"\$INSTDIR\\sailor.exe" --name sailor -url "%1"'
 SectionEnd
 
 Section "Uninstall"
   SetShellVarContext current
-  Delete "\$DESKTOP\\Seafari.lnk"
-  Delete "\$APPDATA\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\Seafari.lnk"
-  RMDir /r "\$SMPROGRAMS\\Seafari"
+  Delete "\$DESKTOP\\Sailor.lnk"
+  Delete "\$APPDATA\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\Sailor.lnk"
+  RMDir /r "\$SMPROGRAMS\\Sailor"
   RMDir /r "\$INSTDIR"
   DeleteRegKey HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Seafari"
-  DeleteRegValue HKCU "Software\\RegisteredApplications" "Seafari"
-  DeleteRegValue HKCU "Software\\Classes\\.html\\OpenWithProgids" "SeafariHTML"
-  DeleteRegValue HKCU "Software\\Classes\\.htm\\OpenWithProgids" "SeafariHTML"
-  DeleteRegValue HKCU "Software\\Classes\\.xhtml\\OpenWithProgids" "SeafariHTML"
-  DeleteRegValue HKCU "Software\\Classes\\.shtml\\OpenWithProgids" "SeafariHTML"
-  DeleteRegKey HKCU "Software\\Classes\\SeafariHTML"
-  DeleteRegKey HKCU "Software\\Classes\\SeafariURL"
-  DeleteRegKey HKCU "Software\\Classes\\Applications\\seafari.exe"
-  DeleteRegKey HKCU "Software\\Clients\\StartMenuInternet\\Seafari"
-  DeleteRegKey HKCU "Software\\Seafari"
+  DeleteRegValue HKCU "Software\\RegisteredApplications" "Sailor"
+  DeleteRegValue HKCU "Software\\Classes\\.html\\OpenWithProgids" "SailorHTML"
+  DeleteRegValue HKCU "Software\\Classes\\.htm\\OpenWithProgids" "SailorHTML"
+  DeleteRegValue HKCU "Software\\Classes\\.xhtml\\OpenWithProgids" "SailorHTML"
+  DeleteRegValue HKCU "Software\\Classes\\.shtml\\OpenWithProgids" "SailorHTML"
+  DeleteRegKey HKCU "Software\\Classes\\SailorHTML"
+  DeleteRegKey HKCU "Software\\Classes\\SailorURL"
+  DeleteRegKey HKCU "Software\\Classes\\Applications\\sailor.exe"
+  DeleteRegKey HKCU "Software\\Clients\\StartMenuInternet\\Sailor"
+  DeleteRegKey HKCU "Software\\Sailor"
   ; English: User profile (%APPDATA%\\Seafari) is kept on purpose.
 SectionEnd
 EOF
-        makensis -NOCD "$WORKSPACE/seafari.nsi"
+        makensis -NOCD "$WORKSPACE/sailor.nsi"
         echo "Windows installer ready: $WIN_INSTALLER"
     else
         echo "WARNING: makensis not found; packaging a portable ZIP instead (install nsis for the installer)"
-        WIN_ZIP="$ROOT_DIR/Seafari-${VERSION}-windows-${WIN_PKG_ARCH}.zip"
+        WIN_ZIP="$ROOT_DIR/Sailor-${VERSION}-windows-${WIN_PKG_ARCH}.zip"
         rm -f "$WIN_ZIP"
         (cd "$WORKSPACE" && zip -q -r -9 "$WIN_ZIP" firefox)
         echo "Windows portable package ready: $WIN_ZIP"
@@ -6605,7 +6605,7 @@ EOF
 fi
 
 echo "Creating Wrapper Script..."
-cat <<'EOF' > "$WORKSPACE/seafari.sh"
+cat <<'EOF' > "$WORKSPACE/sailor.sh"
 #!/bin/bash
 HERE=$(dirname $(readlink -f $0))
 if [ -d "$HERE/firefox" ]; then LIB_DIR="$HERE/firefox"; elif [ -d "$HERE/usr/lib/seafari" ]; then LIB_DIR="$HERE/usr/lib/seafari"; elif [ -d "/usr/lib/seafari" ]; then LIB_DIR="/usr/lib/seafari"; else LIB_DIR="$HERE/firefox"; fi
@@ -6618,21 +6618,21 @@ if [ -d "$HERE/firefox" ]; then LIB_DIR="$HERE/firefox"; elif [ -d "$HERE/usr/li
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/seafari"
 mkdir -p "$STATE_DIR"
 CRASH_LOG="$STATE_DIR/seafari_crash.log"
-echo "=== Seafari Session Start: $(date) ===" > "$CRASH_LOG"
+echo "=== Sailor Session Start: $(date) ===" > "$CRASH_LOG"
 
 export MOZ_CRASHREPORTER_DISABLE=1
 # English: No -no-remote: a second launch must hand off to the running
 # instance instead of fighting over the profile.
 # Español: Sin -no-remote: un segundo arranque debe entregar la URL a la
 # instancia abierta en vez de pelearse por el perfil.
-"$LIB_DIR/seafari" --name "seafari" --class "seafari" "$@" 2>&1 | tee -a "$CRASH_LOG"
+"$LIB_DIR/sailor" --name "sailor" --class "sailor" "$@" 2>&1 | tee -a "$CRASH_LOG"
 EXIT_CODE=${PIPESTATUS[0]}
 
-echo "=== Seafari Session End with exit code $EXIT_CODE ===" >> "$CRASH_LOG"
+echo "=== Sailor Session End with exit code $EXIT_CODE ===" >> "$CRASH_LOG"
 
 # Check if exited with crash signals (anything > 128 indicating a signal exit, except SIGINT/130 and SIGTERM/143)
 if [ $EXIT_CODE -gt 128 ] && [ $EXIT_CODE -ne 130 ] && [ $EXIT_CODE -ne 143 ]; then
-    echo "Seafari crashed (Exit Code: $EXIT_CODE). Launching custom crash handler..." >> "$CRASH_LOG"
+    echo "Sailor crashed (Exit Code: $EXIT_CODE). Launching custom crash handler..." >> "$CRASH_LOG"
     if command -v zenity &> /dev/null; then
         # Try to copy to clipboard in background
         CLIPBOARD_MSG=""
@@ -6646,8 +6646,8 @@ if [ $EXIT_CODE -gt 128 ] && [ $EXIT_CODE -ne 130 ] && [ $EXIT_CODE -ne 143 ]; t
 
         # First alert the user and ask to open GitHub
         zenity --question \
-            --title="Seafari Crash Handler" \
-            --text="Seafari has closed unexpectedly (Exit Code: $EXIT_CODE).\n\nWould you like to open our GitHub issues page to report this crash?$CLIPBOARD_MSG\n\n(You can copy and view the crash logs on the next screen)" \
+            --title="Sailor Crash Handler" \
+            --text="Sailor has closed unexpectedly (Exit Code: $EXIT_CODE).\n\nWould you like to open our GitHub issues page to report this crash?$CLIPBOARD_MSG\n\n(You can copy and view the crash logs on the next screen)" \
             --ok-label="Open GitHub & View Logs" \
             --cancel-label="Close" \
             --width=500 --height=180
@@ -6658,7 +6658,7 @@ if [ $EXIT_CODE -gt 128 ] && [ $EXIT_CODE -ne 130 ] && [ $EXIT_CODE -ne 143 ]; t
             
             # Show the crash log to let them inspect/copy it
             zenity --text-info \
-                --title="Seafari Crash Log" \
+                --title="Sailor Crash Log" \
                 --filename="$CRASH_LOG" \
                 --ok-label="Close" \
                 --width=700 \
@@ -6675,10 +6675,16 @@ fi
 
 exit $EXIT_CODE
 EOF
-chmod +x "$WORKSPACE/seafari.sh"
+chmod +x "$WORKSPACE/sailor.sh"
 
 echo "Packaging .deb for $ARCH_TYPE..."
 DEB_ROOT="$WORKSPACE/deb"
+# English: The install dir stays /usr/lib/seafari ON PURPOSE: Firefox derives the
+# installs.ini hash from it, and a new path would hide the default profile of
+# existing users. Same for the compiled profile root (~/.seafari).
+# Español: El directorio de instalación sigue siendo /usr/lib/seafari A PROPÓSITO:
+# Firefox saca de él el hash de installs.ini, y otra ruta ocultaría el perfil por
+# defecto de quien ya lo usa. Igual con la raíz de perfiles compilada (~/.seafari).
 mkdir -p "$DEB_ROOT/usr/bin" "$DEB_ROOT/usr/lib/seafari" "$DEB_ROOT/usr/share/applications" "$DEB_ROOT/DEBIAN" \
     "$DEB_ROOT/usr/share/icons/hicolor/scalable/apps" \
     "$DEB_ROOT/usr/share/icons/hicolor/16x16/apps" \
@@ -6688,13 +6694,15 @@ mkdir -p "$DEB_ROOT/usr/bin" "$DEB_ROOT/usr/lib/seafari" "$DEB_ROOT/usr/share/ap
     "$DEB_ROOT/usr/share/icons/hicolor/128x128/apps" \
     "$DEB_ROOT/usr/share/icons/hicolor/256x256/apps"
 cp -r "$FIREFOX_DIR/"* "$DEB_ROOT/usr/lib/seafari/"
-cp "$WORKSPACE/seafari.sh" "$DEB_ROOT/usr/bin/seafari"
-# English: Install the Seafari icon in the standard hicolor locations so every
+cp "$WORKSPACE/sailor.sh" "$DEB_ROOT/usr/bin/sailor"
+# Compat: the old command keeps working for scripts and launchers made for Seafari.
+ln -sf sailor "$DEB_ROOT/usr/bin/seafari"
+# English: Install the Sailor icon in the standard hicolor locations so every
 # desktop environment (GNOME, KDE Plasma, XFCE...) can find it. The PNG is placed
 # both in scalable/apps (GTK fallback) and in fixed size dirs (preferred by KDE).
 # If ImageMagick is available, generate proper resized copies; otherwise reuse the
 # original PNG as a fallback.
-# Español: Instalar el icono de Seafari en las ubicaciones hicolor estándar para
+# Español: Instalar el icono de Sailor en las ubicaciones hicolor estándar para
 # que todos los entornos de escritorio (GNOME, KDE Plasma, XFCE...) puedan encontrarlo.
 # El PNG se coloca tanto en scalable/apps (respaldo GTK) como en directorios de
 # tamaño fijo (preferido por KDE). Si ImageMagick está disponible, se generan copias
@@ -6702,38 +6710,41 @@ cp "$WORKSPACE/seafari.sh" "$DEB_ROOT/usr/bin/seafari"
 ICON_DIR="$DEB_ROOT/usr/share/icons/hicolor"
 for SIZE in 16 32 48 64 128 256; do
     if command -v convert &> /dev/null; then
-        convert "$ROOT_DIR/seafari.png" -resize "${SIZE}x${SIZE}" "$ICON_DIR/${SIZE}x${SIZE}/apps/seafari.png"
+        convert "$ROOT_DIR/sailor.png" -resize "${SIZE}x${SIZE}" "$ICON_DIR/${SIZE}x${SIZE}/apps/sailor.png"
     else
-        cp "$ROOT_DIR/seafari.png" "$ICON_DIR/${SIZE}x${SIZE}/apps/seafari.png"
+        cp "$ROOT_DIR/sailor.png" "$ICON_DIR/${SIZE}x${SIZE}/apps/sailor.png"
     fi
 done
-cp "$ROOT_DIR/seafari.png" "$ICON_DIR/scalable/apps/seafari.png"
-cat <<EOF > "$DEB_ROOT/usr/share/applications/seafari.desktop"
+cp "$ROOT_DIR/sailor.png" "$ICON_DIR/scalable/apps/sailor.png"
+cat <<EOF > "$DEB_ROOT/usr/share/applications/sailor.desktop"
 [Desktop Entry]
-Name=Seafari
-Exec=seafari %u
-Icon=seafari
+Name=Sailor
+Exec=sailor %u
+Icon=sailor
 Terminal=false
 Type=Application
 Categories=Network;WebBrowser;
 MimeType=text/html;text/xml;application/xhtml+xml;application/x-www-form-urlencoded;x-scheme-handler/http;x-scheme-handler/https;
-StartupWMClass=seafari
+StartupWMClass=sailor
 EOF
 cat <<EOF > "$DEB_ROOT/DEBIAN/control"
-Package: seafari
+Package: sailor
+Replaces: seafari
+Conflicts: seafari
+Provides: seafari
 Version: $VERSION
 Architecture: $DEB_ARCH
-Maintainer: Seafari Team
-Description: Seafari - Safari styled browser.
+Maintainer: Sailor Team
+Description: Sailor - Safari styled browser.
 EOF
 # English: Post-install script shared by the .deb, .rpm and pacman packages.
-# It regenerates the icon and desktop-file caches so the Seafari logo appears
+# It regenerates the icon and desktop-file caches so the Sailor logo appears
 # right after installation (fpm pacman/rpm packages do not refresh them by default).
 # Español: Script post-instalación compartido por los paquetes .deb, .rpm y pacman.
-# Regenera las cachés de iconos y archivos .desktop para que el logo de Seafari
+# Regenera las cachés de iconos y archivos .desktop para que el logo de Sailor
 # aparezca justo después de la instalación (los paquetes pacman/rpm de fpm no las
 # refrescan por defecto).
-POSTINSTALL="$WORKSPACE/seafari.postinst"
+POSTINSTALL="$WORKSPACE/sailor.postinst"
 cat <<'EOF' > "$POSTINSTALL"
 #!/bin/sh
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then
@@ -6742,22 +6753,22 @@ fi
 if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database >/dev/null 2>&1 || true
 fi
-# Register Seafari as a browser so the OS offers it for web links.
+# Register Sailor as a browser so the OS offers it for web links.
 # Only become the default if the user has not chosen another browser yet.
 if command -v xdg-settings >/dev/null 2>&1; then
     CURRENT_DEFAULT="$(xdg-settings get default-web-browser 2>/dev/null || true)"
-    if [ -z "$CURRENT_DEFAULT" ] || [ "$CURRENT_DEFAULT" = "unknown" ] || [ "$CURRENT_DEFAULT" = "firefox.desktop" ]; then
-        xdg-settings set default-web-browser seafari.desktop >/dev/null 2>&1 || true
+    if [ -z "$CURRENT_DEFAULT" ] || [ "$CURRENT_DEFAULT" = "unknown" ] || [ "$CURRENT_DEFAULT" = "firefox.desktop" ] || [ "$CURRENT_DEFAULT" = "seafari.desktop" ]; then
+        xdg-settings set default-web-browser sailor.desktop >/dev/null 2>&1 || true
     fi
 fi
 if command -v xdg-mime >/dev/null 2>&1; then
-    xdg-mime default seafari.desktop text/html text/xml application/xhtml+xml x-scheme-handler/http x-scheme-handler/https >/dev/null 2>&1 || true
+    xdg-mime default sailor.desktop text/html text/xml application/xhtml+xml x-scheme-handler/http x-scheme-handler/https >/dev/null 2>&1 || true
 fi
 exit 0
 EOF
 chmod +x "$POSTINSTALL"
 cp "$POSTINSTALL" "$DEB_ROOT/DEBIAN/postinst"
-dpkg-deb --build --root-owner-group "$DEB_ROOT" "seafari_${VERSION}_${DEB_ARCH}.deb"
+dpkg-deb --build --root-owner-group "$DEB_ROOT" "sailor_${VERSION}_${DEB_ARCH}.deb"
 
 if [ "$SKIP_RPM" == "true" ]; then
     echo "Skipping RPM and Arch Linux (pacman) packaging (--skip-rpm)..."
@@ -6776,9 +6787,12 @@ else
     PKG_SIZE=$(du -sk "$PKG_ROOT" | cut -f1)
     PKG_DATE=$(date -u +%s)
     cat > "$PKG_ROOT/.PKGINFO" <<EOF
-pkgname = seafari
+pkgname = sailor
+replaces = seafari
+conflict = seafari
+provides = seafari
 pkgver = ${VERSION}-1
-pkgdesc = Seafari - Safari styled browser.
+pkgdesc = Sailor - Safari styled browser.
 url =
 builddate = ${PKG_DATE}
 packager = Unknown Packager
@@ -6796,12 +6810,12 @@ post_install() {
     fi
     if command -v xdg-settings >/dev/null 2>&1; then
         CURRENT_DEFAULT="$(xdg-settings get default-web-browser 2>/dev/null || true)"
-        if [ -z "$CURRENT_DEFAULT" ] || [ "$CURRENT_DEFAULT" = "unknown" ] || [ "$CURRENT_DEFAULT" = "firefox.desktop" ]; then
-            xdg-settings set default-web-browser seafari.desktop >/dev/null 2>&1 || true
+        if [ -z "$CURRENT_DEFAULT" ] || [ "$CURRENT_DEFAULT" = "unknown" ] || [ "$CURRENT_DEFAULT" = "firefox.desktop" ] || [ "$CURRENT_DEFAULT" = "seafari.desktop" ]; then
+            xdg-settings set default-web-browser sailor.desktop >/dev/null 2>&1 || true
         fi
     fi
     if command -v xdg-mime >/dev/null 2>&1; then
-        xdg-mime default seafari.desktop text/html text/xml application/xhtml+xml x-scheme-handler/http x-scheme-handler/https >/dev/null 2>&1 || true
+        xdg-mime default sailor.desktop text/html text/xml application/xhtml+xml x-scheme-handler/http x-scheme-handler/https >/dev/null 2>&1 || true
     fi
 }
 post_upgrade() {
@@ -6816,8 +6830,8 @@ post_remove() {
     fi
 }
 EOF
-    ( cd "$PKG_ROOT" && bsdtar -cf - .PKGINFO .INSTALL usr ) | zstd -c -z -q -T0 -19 - > "seafari-${VERSION}-1-${RPM_ARCH}.pkg.tar.zst"
-    echo "Created seafari-${VERSION}-1-${RPM_ARCH}.pkg.tar.zst"
+    ( cd "$PKG_ROOT" && bsdtar -cf - .PKGINFO .INSTALL usr ) | zstd -c -z -q -T0 -19 - > "sailor-${VERSION}-1-${RPM_ARCH}.pkg.tar.zst"
+    echo "Created sailor-${VERSION}-1-${RPM_ARCH}.pkg.tar.zst"
 
     # English: RPM package built with rpmbuild (no fpm needed).
     # Español: Paquete RPM construido con rpmbuild (sin necesidad de fpm).
@@ -6826,19 +6840,22 @@ EOF
         rm -rf "$RPMBUILD_DIR"
         mkdir -p "$RPMBUILD_DIR"/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
         DEB_ROOT_ABS="$(readlink -f "$DEB_ROOT")"
-        SPEC="$RPMBUILD_DIR/SPECS/seafari.spec"
+        SPEC="$RPMBUILD_DIR/SPECS/sailor.spec"
         cat > "$SPEC" <<EOF
-Name:           seafari
+Name:           sailor
+Obsoletes:      seafari
+Provides:       seafari
+Conflicts:      seafari
 Version:        $VERSION
 Release:        1
-Summary:        Seafari - Safari styled browser
+Summary:        Sailor - Safari styled browser
 License:        MPL-2.0
 URL:            https://github.com/InledGroup/seafari
 AutoReqProv:    no
 %global __os_install_post %{nil}
 
 %description
-Seafari - Safari styled browser.
+Sailor - Safari styled browser.
 
 %install
 rm -rf %{buildroot}
@@ -6854,12 +6871,12 @@ if command -v update-desktop-database >/dev/null 2>&1; then
 fi
 if command -v xdg-settings >/dev/null 2>&1; then
     CURRENT_DEFAULT="\$(xdg-settings get default-web-browser 2>/dev/null || true)"
-    if [ -z "\$CURRENT_DEFAULT" ] || [ "\$CURRENT_DEFAULT" = "unknown" ] || [ "\$CURRENT_DEFAULT" = "firefox.desktop" ]; then
-        xdg-settings set default-web-browser seafari.desktop >/dev/null 2>&1 || true
+    if [ -z "\$CURRENT_DEFAULT" ] || [ "\$CURRENT_DEFAULT" = "unknown" ] || [ "\$CURRENT_DEFAULT" = "firefox.desktop" ] || [ "\$CURRENT_DEFAULT" = "seafari.desktop" ]; then
+        xdg-settings set default-web-browser sailor.desktop >/dev/null 2>&1 || true
     fi
 fi
 if command -v xdg-mime >/dev/null 2>&1; then
-    xdg-mime default seafari.desktop text/html text/xml application/xhtml+xml x-scheme-handler/http x-scheme-handler/https >/dev/null 2>&1 || true
+    xdg-mime default sailor.desktop text/html text/xml application/xhtml+xml x-scheme-handler/http x-scheme-handler/https >/dev/null 2>&1 || true
 fi
 exit 0
 
@@ -6876,8 +6893,8 @@ exit 0
 EOF
         ( cd "$DEB_ROOT" && find usr -type f -print -o -type l -print | sed 's|^|/|' ) >> "$SPEC"
         rpmbuild --define "_topdir $RPMBUILD_DIR" --target "$RPM_ARCH" -bb "$SPEC"
-        cp "$RPMBUILD_DIR/RPMS/$RPM_ARCH/seafari-${VERSION}-1.${RPM_ARCH}.rpm" .
-        echo "Created seafari-${VERSION}-1.${RPM_ARCH}.rpm"
+        cp "$RPMBUILD_DIR/RPMS/$RPM_ARCH/sailor-${VERSION}-1.${RPM_ARCH}.rpm" .
+        echo "Created sailor-${VERSION}-1.${RPM_ARCH}.rpm"
     else
         echo "WARNING: rpmbuild not found. Skipping RPM packaging."
     fi
@@ -6889,16 +6906,16 @@ if [ "$ARCH_TYPE" == "amd64" ]; then
     wget -O appimagetool "$APPIMAGE_TOOL_URL"
     chmod +x appimagetool
 
-    APPDIR="$WORKSPACE/Seafari.AppDir"
+    APPDIR="$WORKSPACE/Sailor.AppDir"
     mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/lib/seafari"
     cp -r "$FIREFOX_DIR/"* "$APPDIR/usr/lib/seafari/"
-    cp "$WORKSPACE/seafari.sh" "$APPDIR/AppRun"
+    cp "$WORKSPACE/sailor.sh" "$APPDIR/AppRun"
     chmod +x "$APPDIR/AppRun"
-    cp "seafari.png" "$APPDIR/seafari.png"
-    cp "$DEB_ROOT/usr/share/applications/seafari.desktop" "$APPDIR/"
-    ln -sf seafari.png "$APPDIR/.DirIcon"
+    cp "sailor.png" "$APPDIR/sailor.png"
+    cp "$DEB_ROOT/usr/share/applications/sailor.desktop" "$APPDIR/"
+    ln -sf sailor.png "$APPDIR/.DirIcon"
 
-    ARCH="x86_64" ./appimagetool --appimage-extract-and-run "$APPDIR" "Seafari-x86_64.AppImage"
+    ARCH="x86_64" ./appimagetool --appimage-extract-and-run "$APPDIR" "Sailor-x86_64.AppImage"
 else
     echo "Skipping AppImage for $ARCH_TYPE (AMD64 only)."
 fi

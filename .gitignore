@@ -4,12 +4,14 @@
 *.rpm
 *.pkg.tar.zst
 Seafari-*-windows-*-setup.exe
+Sailor-*-windows-*-setup.exe
 Seafari-*-windows-*.zip
+Sailor-*-windows-*.zip
 appimagetool
 build_workspace/
 tmp_ja*/
 
-# Seafari temporary files
+# Sailor temporary files
 *.ja.bak
 
 # OS files

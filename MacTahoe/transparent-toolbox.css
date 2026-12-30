@@ -1,7 +1,7 @@
 /* ============================================================
-   Seafari - Safari-like scroll auto-hide toolbox
+   Sailor - Safari-like scroll auto-hide toolbox
    ------------------------------------------------------------
-   DESIGN (paired with the overlay JS in seafari.cfg):
+   DESIGN (paired with the overlay JS in sailor.cfg):
      - At REST the toolbox stays in flow at the top of the window.
        The page uses its original viewport height. The toolbar
        paints the visited page's background color (adaptive from

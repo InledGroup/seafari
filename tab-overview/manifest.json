@@ -1,11 +1,11 @@
 {
   "manifest_version": 2,
-  "name": "Seafari",
+  "name": "Sailor",
   "version": "1.0",
-  "description": "Seafari start page, favorites, and tab overview.",
+  "description": "Sailor start page, favorites, and tab overview.",
   "icons": {
-    "48": "seafari.png",
-    "96": "seafari.png"
+    "48": "sailor.png",
+    "96": "sailor.png"
   },
   "applications": {
     "gecko": {
@@ -24,6 +24,6 @@
   },
   "browser_action": {
     "default_title": "Tab Overview",
-    "default_icon": "seafari.png"
+    "default_icon": "sailor.png"
   }
 }

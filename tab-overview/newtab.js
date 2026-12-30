@@ -26,9 +26,9 @@ const state = {
   background: "aurora", 
   customBgData: "",
   videoBg: "",
-  // English: Hide Seafari's own traffic lights on Windows (for desktop themes
+  // English: Hide Sailor's own traffic lights on Windows (for desktop themes
   // such as Wac OS that draw their own titlebar).
-  // Español: Ocultar los semáforos propios de Seafari en Windows (para temas de
+  // Español: Ocultar los semáforos propios de Sailor en Windows (para temas de
   // escritorio como Wac OS que dibujan su propia barra de título).
   hideWindowControls: false
 };
@@ -396,10 +396,10 @@ function renderReadingList() {
 
 // ─── News ──────────────────────────────────────────────────────
 // English: The News section is an infinite feed with cover images. It reads the
-// feeds the user subscribed to in Waterfox's own Feeds reader; Seafari adds none.
+// feeds the user subscribed to in Waterfox's own Feeds reader; Sailor adds none.
 // The browser chrome sends the list; the drawer can hide a feed from this page.
 // Español: La sección Noticias es un feed infinito con portada. Lee los feeds a
-// los que el usuario se suscribió en el lector de Feeds de Waterfox; Seafari no
+// los que el usuario se suscribió en el lector de Feeds de Waterfox; Sailor no
 // añade ninguno. El chrome del navegador envía la lista; el panel puede ocultar
 // un feed de esta página.
 var NEWS_BATCH = 12;
@@ -634,7 +634,7 @@ function renderNews() {
     hint.style.cssText = "padding:6px 2px 18px;font-size:14px;opacity:0.75;";
     hint.textContent = newsAllSources().length
       ? "All your feeds are hidden. Turn one on in the Customize panel."
-      : "No feeds yet. Subscribe in Seafari's Feeds reader and they will show up here.";
+      : "No feeds yet. Subscribe in Sailor's Feeds reader and they will show up here.";
     container.appendChild(hint);
     return;
   }
@@ -662,7 +662,7 @@ function setupNewsSettings() {
   if (!sources.length) {
     var empty = document.createElement("div");
     empty.className = "news-source-name";
-    empty.textContent = "No feeds yet. Subscribe in Seafari's Feeds reader and they will show up here.";
+    empty.textContent = "No feeds yet. Subscribe in Sailor's Feeds reader and they will show up here.";
     list.appendChild(empty);
   }
   sources.forEach(function (src) {
@@ -1091,7 +1091,7 @@ function loadPrivacyStats() {
 
 // English: The frame script sends fresh blocker numbers with this event.
 // Español: El frame script envía los números nuevos del bloqueador con este evento.
-document.addEventListener("SeafariPrivacyReady", function (event) {
+document.addEventListener("SailorPrivacyReady", function (event) {
   if (!event.detail) { return; }
   try {
     var payload = JSON.parse(String(event.detail));
@@ -1114,7 +1114,7 @@ setInterval(loadNewsFeeds, 15000);
 // refresco lento.
 var statsAsks = 0;
 function askBrowserForData() {
-  try { document.dispatchEvent(new CustomEvent("SeafariRequestStats")); } catch (e) {}
+  try { document.dispatchEvent(new CustomEvent("SailorRequestStats")); } catch (e) {}
   statsAsks++;
 }
 askBrowserForData();
@@ -1141,15 +1141,15 @@ document.addEventListener("error", function(e) {
         initialSpan.style.display = "block";
       }
     } else if (target.classList.contains("read-card-icon")) {
-      target.src = "seafari.png";
+      target.src = "sailor.png";
     }
   }
 }, true); // Important: capture phase
 
 // English: The window buttons setting only makes sense on Windows, where
-// Seafari draws its own traffic lights on the toolbar; Linux uses native ones.
+// Sailor draws its own traffic lights on the toolbar; Linux uses native ones.
 // Español: El ajuste de botones de ventana solo tiene sentido en Windows, donde
-// Seafari dibuja sus propios semáforos en la barra; Linux usa los nativos.
+// Sailor dibuja sus propios semáforos en la barra; Linux usa los nativos.
 (function setupWindowControlsOption() {
   var SEAFARI_PLATFORM = "__SEAFARI_PLATFORM__";
   var section = document.getElementById("window-section");

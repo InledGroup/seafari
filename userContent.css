@@ -6,10 +6,10 @@
 @import "MacTahoe/pages/reader.css";
 @import "MacTahoe/pages/privatebrowsing.css";
 
-/* English: Hide all default Seafari foxes and decorative illustrations in error and system pages */
-/* Español: Ocultar todos los zorros por defecto de Seafari e ilustraciones decorativas en páginas de error y sistema */
-/* English: Hide all default Seafari foxes and decorative illustrations in error and system pages */
-/* Español: Ocultar todos los zorros por defecto de Seafari e ilustraciones decorativas en páginas de error y sistema */
+/* English: Hide all default Sailor foxes and decorative illustrations in error and system pages */
+/* Español: Ocultar todos los zorros por defecto de Sailor e ilustraciones decorativas en páginas de error y sistema */
+/* English: Hide all default Sailor foxes and decorative illustrations in error and system pages */
+/* Español: Ocultar todos los zorros por defecto de Sailor e ilustraciones decorativas en páginas de error y sistema */
 @-moz-document url-prefix("about:"), url-prefix("chrome://"), url-prefix("resource://") {
     .illustration, 
     .error-illustration, 
@@ -28,8 +28,8 @@
         display: none !important;
     }
 
-    /* English: Replace Seafari branding logos with Seafari logo globally in internal pages */
-    /* Español: Reemplazar los logos de marca de Seafari por el logo de Seafari globalmente en páginas internas */
+    /* English: Replace Sailor branding logos with Sailor logo globally in internal pages */
+    /* Español: Reemplazar los logos de marca de Sailor por el logo de Sailor globalmente en páginas internas */
     .brand-logo,
     .firefox-logo,
     .logo-container img,
@@ -42,7 +42,7 @@
     #about-logo-container svg,
     .brand-logo-container img,
     .brand-logo-container svg {
-        content: url("seafari.png") !important;
+        content: url("sailor.png") !important;
         width: 90px !important;
         height: 90px !important;
         display: block !important;
@@ -55,7 +55,7 @@
     .firefox-logo,
     #about-logo,
     .about-logo {
-        background-image: url("seafari.png") !important;
+        background-image: url("sailor.png") !important;
         background-size: contain !important;
         background-position: center !important;
         background-repeat: no-repeat !important;
@@ -273,7 +273,7 @@
         display: none !important;
     }
 
-    /* 2. Rebrand Header-title to Seafari icon + "Seafari App Store" */
+    /* 2. Rebrand Header-title to Sailor icon + "Sailor App Store" */
     a.Header-title {
         display: inline-flex !important;
         align-items: center !important;
@@ -300,7 +300,7 @@
     }
 
     a.Header-title::after {
-        content: "Seafari App Store" !important;
+        content: "Sailor App Store" !important;
         display: inline-block !important;
         font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
         font-size: 20px !important;

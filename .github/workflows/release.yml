@@ -1,4 +1,4 @@
-name: Build and Release Seafari
+name: Build and Release Sailor
 
 on:
   push:
@@ -111,14 +111,14 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build_cache_${{ matrix.arch }}
-          key: waterfox-${{ matrix.arch }}-${{ hashFiles('build_seafari.sh') }}
+          key: waterfox-${{ matrix.arch }}-${{ hashFiles('build_sailor.sh') }}
           restore-keys: |
             waterfox-${{ matrix.arch }}-
 
-      - name: Build Seafari
+      - name: Build Sailor
         run: |
-          chmod +x build_seafari.sh
-          ./build_seafari.sh --version "$VERSION" ${{ matrix.arch }}
+          chmod +x build_sailor.sh
+          ./build_sailor.sh --version "$VERSION" ${{ matrix.arch }}
 
       # English: Windows build is only produced once (amd64 runner). It reuses the
       # same patched tree, extracted from Waterfox's 7-Zip SFX installer, and is
@@ -126,23 +126,23 @@ jobs:
       # Español: El build de Windows se produce una sola vez (runner amd64). Reusa
       # el mismo árbol parcheado, extraído del instalador SFX de 7-Zip de Waterfox,
       # y se envuelve en un instalador NSIS por usuario.
-      - name: Build Seafari for Windows
+      - name: Build Sailor for Windows
         if: matrix.arch == 'amd64'
         run: |
-          ./build_seafari.sh --version "$VERSION" --os windows amd64
+          ./build_sailor.sh --version "$VERSION" --os windows amd64
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            seafari_*.deb
-            Seafari-*.AppImage
-            seafari-*.rpm
-            seafari-*.pkg.tar.zst
-            Seafari-*-windows-*-setup.exe
-            Seafari-*-windows-*.zip
+            sailor_*.deb
+            Sailor-*.AppImage
+            sailor-*.rpm
+            sailor-*.pkg.tar.zst
+            Sailor-*-windows-*-setup.exe
+            Sailor-*-windows-*.zip
           tag_name: v${{ env.VERSION }}
-          name: Seafari v${{ env.VERSION }}
+          name: Sailor v${{ env.VERSION }}
           draft: false
           prerelease: false
           make_latest: true
@@ -173,9 +173,9 @@ jobs:
               RPM_ARCH="aarch64"
             fi
 
-            EXPECTED_URLS["deb_${ARCH}"]="seafari_${VERSION}_${DEB_ARCH}.deb"
-            EXPECTED_URLS["rpm_${ARCH}"]="seafari-${VERSION}-1.${RPM_ARCH}.rpm"
-            EXPECTED_URLS["pkg_${ARCH}"]="seafari-${VERSION}-1-${RPM_ARCH}.pkg.tar.zst"
+            EXPECTED_URLS["deb_${ARCH}"]="sailor_${VERSION}_${DEB_ARCH}.deb"
+            EXPECTED_URLS["rpm_${ARCH}"]="sailor-${VERSION}-1.${RPM_ARCH}.rpm"
+            EXPECTED_URLS["pkg_${ARCH}"]="sailor-${VERSION}-1-${RPM_ARCH}.pkg.tar.zst"
           done
 
           BASE_URL="https://github.com/${{ github.repository }}/releases/download/v${VERSION}"

@@ -1,7 +1,7 @@
 @namespace xul url("http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul");
 
 /*
-This feature is included by default for Seafari 70+
+This feature is included by default for Sailor 70+
 */
 
 /**************************************************************************************
@@ -104,7 +104,7 @@ panel#urlbar-results.search-panel-one-offs-header {
 /**************************************************************************************
 ********************************** SEAFARI 60-67 **************************************
 **************************************************************************************/
-/* TODO: Remove when Seafari base =< 67 is deprecated */
+/* TODO: Remove when Sailor base =< 67 is deprecated */
 #PopupAutoCompleteRichResult {
 	margin-left: 0 !important;
 	margin-top: -7px;

@@ -10,13 +10,13 @@
       return;
     }
     scope.__seafariContentBridge = true;
-    try { sendAsyncMessage("Seafari:FrameAlive", { href: "loaded", text: "loaded" }); } catch (e) {}
+    try { sendAsyncMessage("Sailor:FrameAlive", { href: "loaded", text: "loaded" }); } catch (e) {}
 
-    addMessageListener("Seafari:PrivacyStats", function (message) {
+    addMessageListener("Sailor:PrivacyStats", function (message) {
       try {
         var win = content;
         var href = (win && win.location && win.location.href) || "";
-        try { sendAsyncMessage("Seafari:FrameAlive", { href: href, text: "msg" }); } catch (e) {}
+        try { sendAsyncMessage("Sailor:FrameAlive", { href: href, text: "msg" }); } catch (e) {}
         if (href.indexOf("newtab.html") === -1) {
           return;
         }
@@ -44,7 +44,7 @@
         // English: A JSON string crosses the process boundary safely.
         // Español: Una cadena JSON cruza el límite de proceso sin problemas.
         var event = doc.createEvent("CustomEvent");
-        event.initCustomEvent("SeafariPrivacyReady", true, true, JSON.stringify(plain));
+        event.initCustomEvent("SailorPrivacyReady", true, true, JSON.stringify(plain));
         doc.dispatchEvent(event);
 
       } catch (e) {}
@@ -52,9 +52,9 @@
 
     // English: The new profile page announces the search engine its user picked.
     // Español: La página de perfil nuevo anuncia el buscador que eligió el usuario.
-    addEventListener("SeafariSetEngine", function (ev) {
+    addEventListener("SailorSetEngine", function (ev) {
       try {
-        sendAsyncMessage("Seafari:SetEngine", { engine: String(ev.detail || "") });
+        sendAsyncMessage("Sailor:SetEngine", { engine: String(ev.detail || "") });
       } catch (e) {}
     }, true, true);
 
@@ -66,11 +66,11 @@
     // matter. Untrusted events are accepted on purpose: the page fires them.
     // Español: La página también puede pedirlos por sí misma, así el orden de
     // carga no importa. Se aceptan eventos no confiables a propósito: los lanza la página.
-    addEventListener("SeafariRequestStats", function () {
+    addEventListener("SailorRequestStats", function () {
       try {
         var h = (content && content.location && content.location.href) || "";
         if (h.indexOf("newtab.html") !== -1) {
-          sendAsyncMessage("Seafari:RequestStats", {});
+          sendAsyncMessage("Sailor:RequestStats", {});
         }
       } catch (e) {}
     }, true, true);
@@ -79,7 +79,7 @@
       try {
         var href = (content && content.location && content.location.href) || "";
         if (href.indexOf("newtab.html") !== -1) {
-          sendAsyncMessage("Seafari:RequestStats", {});
+          sendAsyncMessage("Sailor:RequestStats", {});
         }
       } catch (e) {}
     }, true);

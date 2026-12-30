@@ -26,7 +26,7 @@
 #customization-footer::before {
 	background: url(icons/icon.svg) no-repeat;
 	background-size: contain;
-	content: "Seafari MacTahoe theme";
+	content: "Sailor MacTahoe theme";
 	padding: 10px 10px 10px 50px;
 }
 

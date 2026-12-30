@@ -8,7 +8,7 @@
 
   info("=== SEAFARI DIAGNOSTIC ===");
 
-  // 1. Check if seafari.cfg loaded at all
+  // 1. Check if sailor.cfg loaded at all
   try {
     var cfgFile = Services.dirsvc.get("ProfD", Components.interfaces.nsIFile);
     cfgFile.append("chrome");
@@ -20,19 +20,19 @@
     }
   } catch(e) { fail("NTP file check error: " + e); }
 
-  // 2. Check if seafari.cfg is the active AutoConfig
+  // 2. Check if sailor.cfg is the active AutoConfig
   try {
     var cfgName = Services.prefs.getCharPref("general.config.filename");
     info("general.config.filename = " + cfgName);
-    if (cfgName === "seafari.cfg") ok("AutoConfig filename is correct");
-    else fail("AutoConfig filename is '" + cfgName + "', expected 'seafari.cfg'");
+    if (cfgName === "sailor.cfg") ok("AutoConfig filename is correct");
+    else fail("AutoConfig filename is '" + cfgName + "', expected 'sailor.cfg'");
   } catch(e) { fail("Cannot read general.config.filename: " + e); }
 
-  // 3. Check if the seafari.cfg file exists in Firefox dir
+  // 3. Check if the sailor.cfg file exists in Firefox dir
   try {
     var greDir = Services.dirsvc.get("GreD", Components.interfaces.nsIFile);
     var cfgPath = greDir.path;
-    // On Linux, seafari.cfg is in the AppImage's firefox/ dir
+    // On Linux, sailor.cfg is in the AppImage's firefox/ dir
     info("GreD = " + cfgPath);
   } catch(e) { info("GreD check error: " + e); }
 
@@ -144,7 +144,7 @@
         var br = gb.tabs[j].linkedBrowser;
         if (br && br.currentURI && br.currentURI.spec.includes("newtab.html")) {
           var testDoc = br.contentDocument;
-          // We can't call injectDataIntoNTP directly (it's in seafari.cfg scope),
+          // We can't call injectDataIntoNTP directly (it's in sailor.cfg scope),
           // but we can test the individual pieces
           try {
             var hs = Components.classes["@mozilla.org/browser/nav-history-service;1"]
@@ -174,9 +174,9 @@
             br.contentWindow.wrappedJSObject.realHistoryData =
               Components.utils.cloneInto(testData, br.contentWindow);
             var evt = testDoc.createEvent("CustomEvent");
-            evt.initCustomEvent("SeafariDataReady", true, true, null);
+            evt.initCustomEvent("SailorDataReady", true, true, null);
             testDoc.dispatchEvent(evt);
-            ok("Manual cloneInto + SeafariDataReady dispatch succeeded");
+            ok("Manual cloneInto + SailorDataReady dispatch succeeded");
             info("Check the NTP tab now — if history shows 'test', the bridge works");
           } catch(e) { fail("Manual cloneInto failed: " + e); }
           break;

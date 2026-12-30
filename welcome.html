@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Welcome to Seafari</title>
+<title>Welcome to Sailor</title>
 <!--
-  English: Shown once per installed Seafari version (opened from seafari.cfg).
-  Español: Se muestra una vez por cada versión instalada de Seafari (se abre desde seafari.cfg).
+  English: Shown once per installed Sailor version (opened from sailor.cfg).
+  Español: Se muestra una vez por cada versión instalada de Sailor (se abre desde sailor.cfg).
 -->
 <style>
   /* English: Apple-like light/dark surfaces, tuned for translucency. */
@@ -401,8 +401,8 @@
 <body>
   <main class="wrap">
     <header class="hero">
-      <img class="app-icon" src="seafari.png" alt="Seafari">
-      <h1>Welcome to Seafari <span class="version" id="version">v5</span></h1>
+      <img class="app-icon" src="sailor.png" alt="Sailor">
+      <h1>Welcome to Sailor <span class="version" id="version">v5</span></h1>
       <p class="lede">
         Safari’s look and feel, on your desktop. This page appears once after install
         or update — here is what changed and where everything lives.
@@ -413,18 +413,18 @@
       <section class="card wide">
         <h2>What’s new</h2>
         <ul class="news">
-          <li><strong>New base on Waterfox</strong>: Seafari now runs on Waterfox, with no Mozilla tracking or telemetry and all the Firefox freedom.</li>
-          <li><strong>Browsing profiles</strong>: Seafari now supports several profiles, each with its own theme and search engine, chosen when you create it.</li>
+          <li><strong>New base on Waterfox</strong>: Sailor now runs on Waterfox, with no Mozilla tracking or telemetry and all the Firefox freedom.</li>
+          <li><strong>Browsing profiles</strong>: Sailor now supports several profiles, each with its own theme and search engine, chosen when you create it.</li>
           <li><strong>Built-in ad blocker</strong>: ads and trackers are blocked out of the box, and the count shows on your new tab.</li>
-          <li><strong>Thousands of Waterfox features</strong>: everything Waterfox offers is available, under Seafari’s look.</li>
-          <li><strong>Tor mode is kept</strong>: the onion button still routes Seafari through the Tor network.</li>
+          <li><strong>Thousands of Waterfox features</strong>: everything Waterfox offers is available, under Sailor’s look.</li>
+          <li><strong>Tor mode is kept</strong>: the onion button still routes Sailor through the Tor network.</li>
           <li><strong>User agent switch is kept</strong>: flip between Safari on macOS and your real system with one click.</li>
         </ul>
       </section>
     </div>
 
     <p class="footer">
-      You will only see this page once per Seafari version.<br>
+      You will only see this page once per Sailor version.<br>
       Tips, issues and ideas:
       <a href="https://github.com/InledGroup/seafari" target="_blank" rel="noreferrer">github.com/InledGroup/seafari</a>
     </p>
@@ -432,7 +432,7 @@
 
   <div class="setup" id="setup" hidden>
     <div class="setup-card" role="dialog" aria-modal="true" aria-labelledby="setup-title">
-      <h2 id="setup-title" data-es="Configura Seafari">Set up Seafari</h2>
+      <h2 id="setup-title" data-es="Configura Sailor">Set up Sailor</h2>
       <p class="setup-lede"><span data-es="Unas pocas elecciones rápidas. Puedes cambiarlas después en Ajustes.">A few quick choices. You can change them later in Settings.</span></p>
 
       <div class="setup-block">
@@ -474,14 +474,14 @@
         </label>
       </div>
 
-      <button class="setup-save" id="setup-save" data-es="Empezar a usar Seafari">Start using Seafari</button>
-      <p class="setup-note" id="setup-note" hidden>Saved. Restart Seafari to apply the language.</p>
+      <button class="setup-save" id="setup-save" data-es="Empezar a usar Sailor">Start using Sailor</button>
+      <p class="setup-note" id="setup-note" hidden>Saved. Restart Sailor to apply the language.</p>
     </div>
   </div>
 
   <script>
-    // English: Show the actual version passed by seafari.cfg (?v=4.0.1).
-    // Español: Mostrar la versión real que pasa seafari.cfg (?v=4.0.1).
+    // English: Show the actual version passed by sailor.cfg (?v=4.0.1).
+    // Español: Mostrar la versión real que pasa sailor.cfg (?v=4.0.1).
     try {
       var v = new URLSearchParams(location.search).get("v");
       if (v) {
@@ -491,9 +491,9 @@
     } catch (e) {}
 
     // English: First-run setup. The language and the search engine are saved
-    // by seafari.cfg through the SeafariSaveSetup event.
+    // by sailor.cfg through the SailorSaveSetup event.
     // Español: Configuración inicial. El idioma y el buscador los guarda
-    // seafari.cfg con el evento SeafariSaveSetup.
+    // sailor.cfg con el evento SailorSaveSetup.
     (function () {
       var params = new URLSearchParams(location.search);
       if (params.get("setup") !== "1" && params.get("done") !== "1") { return; }
@@ -533,7 +533,7 @@
         // alcanza esta página) y también en la URL, para que una de las dos
         // llegue siempre aunque se dejen los valores por defecto.
         try {
-          document.dispatchEvent(new CustomEvent("SeafariSaveSetup", { detail: payload }));
+          document.dispatchEvent(new CustomEvent("SailorSaveSetup", { detail: payload }));
         } catch (e) {}
         var v = params.get("v") || "";
         // English: If the browser never reloads the page, close the dialog
@@ -564,7 +564,7 @@
         el.textContent = el.getAttribute("data-es");
       });
       var note = document.getElementById("setup-note");
-      if (note) { note.textContent = "Guardado. Reinicia Seafari para aplicar el idioma."; }
+      if (note) { note.textContent = "Guardado. Reinicia Sailor para aplicar el idioma."; }
     })();
   </script>
 </body>

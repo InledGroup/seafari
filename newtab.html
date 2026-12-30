@@ -925,7 +925,7 @@
   <div class="container">
     <!-- Center Logo -->
     <div class="header-logo">
-      <img src="seafari.png" alt="Seafari" class="logo-img">
+      <img src="sailor.png" alt="Sailor" class="logo-img">
       <div id="bridge-status" style="margin-top:8px;font-size:11px;opacity:0.5;font-weight:500;letter-spacing:0.3px;">Bridge: waiting...</div>
     </div>
 
@@ -965,7 +965,7 @@
           <path d="M9 11l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
         <div class="privacy-main">
-          <div class="privacy-headline">Seafari prevents trackers from profiling you.</div>
+          <div class="privacy-headline">Sailor prevents trackers from profiling you.</div>
           <div class="privacy-stats">
             <div class="stat-item">
               <span class="stat-val" id="stats-trackers-count">0</span>
@@ -1154,7 +1154,7 @@
     };
 
     // Load from profile JSON file via chrome bridge.
-    // injectDataIntoNTP() in chrome sets window.realUserState before dispatching SeafariDataReady.
+    // injectDataIntoNTP() in chrome sets window.realUserState before dispatching SailorDataReady.
     // localStorage is used as a reliable fallback — Firefox DOES persist localStorage for file:// URIs.
     var LS_KEY = "seafari_state";
 
@@ -1224,7 +1224,7 @@
         var json = JSON.stringify(data);
         window._seafariSave = json;
         var evt = document.createEvent("CustomEvent");
-        evt.initCustomEvent("SeafariSaveData", true, true, json);
+        evt.initCustomEvent("SailorSaveData", true, true, json);
         document.dispatchEvent(evt);
       } catch(e) {}
     }
@@ -1454,7 +1454,7 @@
           <a class="read-card" href="${item.url}">
             <div class="read-card-header">
               <div class="read-icon-wrapper">
-                <img class="read-card-icon" src="${faviconUrl}" onerror="this.src='seafari.png'">
+                <img class="read-card-icon" src="${faviconUrl}" onerror="this.src='sailor.png'">
               </div>
               <div class="read-info">
                 <span class="read-title">${item.title}</span>
@@ -1694,7 +1694,7 @@
     }
 
     // ─── Fetch-based data loading (Fission-safe) ───────────────────────────────
-    // The autoconfig (seafari.cfg) writes seafari-history.json and
+    // The autoconfig (sailor.cfg) writes seafari-history.json and
     // seafari-privacy.json to the same chrome/ directory as this HTML file.
     // We fetch them directly — no cross-process events, no Fission issues.
 
@@ -1713,10 +1713,10 @@
             renderHistory();
             applyTogglesVisibility();
             loaded = true;
-            console.log("[Seafari NTP] Loaded history from file:", hist.length, "items");
+            console.log("[Sailor NTP] Loaded history from file:", hist.length, "items");
           }
         }
-      } catch(e) { console.log("[Seafari NTP] Could not fetch seafari-history.json:", e.message); }
+      } catch(e) { console.log("[Sailor NTP] Could not fetch seafari-history.json:", e.message); }
 
       // Fetch privacy/uBlock stats
       try {
@@ -1725,9 +1725,9 @@
           var priv = await r2.json();
           renderPrivacyReport(priv);
           loaded = true;
-          console.log("[Seafari NTP] Loaded privacy stats from file: blocked=" + priv.totalBlocked);
+          console.log("[Sailor NTP] Loaded privacy stats from file: blocked=" + priv.totalBlocked);
         }
-      } catch(e) { console.log("[Seafari NTP] Could not fetch seafari-privacy.json:", e.message); }
+      } catch(e) { console.log("[Sailor NTP] Could not fetch seafari-privacy.json:", e.message); }
 
       if (bridgeEl) {
         bridgeEl.textContent = loaded ? "Data: loaded ✓" : "Data: waiting...";
@@ -1735,9 +1735,9 @@
       }
     }
 
-    // Also keep SeafariDataReady as a best-effort fallback (works if Fission is disabled)
-    document.addEventListener("SeafariDataReady", () => {
-      console.log("[Seafari NTP] SeafariDataReady received (bridge active)");
+    // Also keep SailorDataReady as a best-effort fallback (works if Fission is disabled)
+    document.addEventListener("SailorDataReady", () => {
+      console.log("[Sailor NTP] SailorDataReady received (bridge active)");
       if (window.realUserState) {
         loadState();
         toggleFavsCb.checked = state.toggles.favorites;
@@ -1758,10 +1758,10 @@
 
     // ─── PulsarOS promo (Windows only) ─────────────────────────────────────
     var SEAFARI_PLATFORM = "__SEAFARI_PLATFORM__";
-    // English: Seafari ships on Windows only as a migration funnel towards PulsarOS.
+    // English: Sailor ships on Windows only as a migration funnel towards PulsarOS.
     // Shown when the browser runs on Windows, or when the new tab page is opened
     // with #pulsar-preview (used by the local preview build).
-    // Español: Seafari en Windows se distribuye como embudo hacia PulsarOS. Se
+    // Español: Sailor en Windows se distribuye como embudo hacia PulsarOS. Se
     // muestra si el navegador corre en Windows o si la NTP se abre con
     // #pulsar-preview (modo de previsualización local).
     (function setupPulsarPromo() {

@@ -293,7 +293,7 @@ notification[value="addon-webextension-newtab"],
     visibility: hidden !important;
 }
 
-#about-logo, .about-logo, #toolbar-delegate-logo, #about-logo-container, .brand-logo-container { background: url("seafari.png") no-repeat center !important; background-size: contain !important; }
+#about-logo, .about-logo, #toolbar-delegate-logo, #about-logo-container, .brand-logo-container { background: url("sailor.png") no-repeat center !important; background-size: contain !important; }
 #about-logo { width: 150px !important; height: 150px !important; display: block !important; }
 
 /* ============================================================
@@ -453,7 +453,7 @@ toolbarspring,
     list-style-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='14' height='14' x='8' y='8' rx='2' ry='2'/%3E%3Cpath d='M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'/%3E%3C/svg%3E") !important;
 }
 
-/* Seafari Dynamic Platform / User-Agent Switch Button */
+/* Sailor Dynamic Platform / User-Agent Switch Button */
 #seafari-ua-switch-button,
 #seafari-ua-switch-button[seafari-ua-mode="macos"],
 #seafari-ua-switch-button .toolbarbutton-icon,
@@ -469,7 +469,7 @@ toolbarspring,
     list-style-image: url("icons/linux.svg") !important;
 }
 
-/* Seafari Tor mode button */
+/* Sailor Tor mode button */
 #seafari-tor-button,
 #seafari-tor-button .toolbarbutton-icon,
 #seafari-tor-button image {
@@ -615,12 +615,12 @@ toolbarspring,
     -moz-context-properties: fill, fill-opacity, stroke, stroke-opacity !important;
 }
 
-/* Replace Seafari tab icon for New Tab */
+/* Replace Sailor tab icon for New Tab */
 .tab-icon-image[src="chrome://branding/content/icon32.png"],
 .tab-icon-image[src="chrome://browser/skin/newtab/favicon.png"],
 .tab-icon-image[src="page-icon:about:newtab"],
 .tab-icon-image[src="page-icon:about:home"] {
-    content: url("seafari.png") !important;
+    content: url("sailor.png") !important;
 }
 
 /* English: Flat blue style with rounded corners for chrome primary/dialog buttons */

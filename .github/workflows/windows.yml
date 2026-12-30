@@ -4,13 +4,13 @@
 # Español: Pipeline dedicado al build de Windows. Genera el instalador NSIS por
 # usuario (y un ZIP portable de reserva) y lo adjunta a la release al empujar un
 # tag v*. El release.yml principal también compila Windows en amd64.
-name: Build Seafari for Windows
+name: Build Sailor for Windows
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Seafari version (e.g. 2.12.0). Leave empty to use the latest git tag."
+        description: "Sailor version (e.g. 2.12.0). Leave empty to use the latest git tag."
         required: false
         type: string
   push:
@@ -44,7 +44,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build_cache_amd64
-          key: waterfox-windows-${{ hashFiles('build_seafari.sh') }}
+          key: waterfox-windows-${{ hashFiles('build_sailor.sh') }}
           restore-keys: |
             waterfox-windows-
 
@@ -58,22 +58,22 @@ jobs:
           if [ -z "$VERSION" ]; then
             VERSION="0.0.0"
           fi
-          echo "Building Seafari $VERSION for Windows"
+          echo "Building Sailor $VERSION for Windows"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Build Windows installer
         env:
           VERSION: ${{ steps.vars.outputs.version }}
         run: |
-          chmod +x build_seafari.sh
-          ./build_seafari.sh --version "$VERSION" --os windows amd64
+          chmod +x build_sailor.sh
+          ./build_sailor.sh --version "$VERSION" --os windows amd64
 
       - name: Verify artifacts
         env:
           VERSION: ${{ steps.vars.outputs.version }}
         run: |
           set -euo pipefail
-          INSTALLER="Seafari-${VERSION}-windows-x64-setup.exe"
+          INSTALLER="Sailor-${VERSION}-windows-x64-setup.exe"
           if [ ! -f "$INSTALLER" ]; then
             echo "Missing $INSTALLER"
             ls -la
@@ -87,26 +87,26 @@ jobs:
           fi
           # English: The finish page must launch the .vbs through wscript.exe.
           # Español: La página final debe lanzar el .vbs mediante wscript.exe.
-          grep -q "MUI_FINISHPAGE_RUN_FUNCTION" build_workspace/seafari.nsi
-          grep -q "Function LaunchSeafari" build_workspace/seafari.nsi
-          grep -q "seafari-about-panel" build_workspace/firefox/seafari.cfg
-          test -f build_workspace/firefox/SeafariWelcome.vbs
-          test -f build_workspace/firefox/seafari.cfg
+          grep -q "MUI_FINISHPAGE_RUN_FUNCTION" build_workspace/sailor.nsi
+          grep -q "Function LaunchSailor" build_workspace/sailor.nsi
+          grep -q "seafari-about-panel" build_workspace/firefox/sailor.cfg
+          test -f build_workspace/firefox/SailorWelcome.vbs
+          test -f build_workspace/firefox/sailor.cfg
           # English: A missing Tor bundle used to ship silently (the download 404ed
           # when Tor Project retired a version); fail the build instead.
           # Español: Un bundle de Tor ausente se publicaba en silencio (la descarga
           # daba 404 al retirar Tor Project una versión); mejor que falle el build.
           test -f build_workspace/firefox/tor/tor.exe
-          grep -q "SEAFARI_VERSION = \"${VERSION}\"" build_workspace/firefox/seafari.cfg
-          grep -q "api.github.com/repos/InledGroup/seafari/releases/latest" build_workspace/firefox/seafari.cfg
+          grep -q "SEAFARI_VERSION = \"${VERSION}\"" build_workspace/firefox/sailor.cfg
+          grep -q "api.github.com/repos/InledGroup/seafari/releases/latest" build_workspace/firefox/sailor.cfg
 
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Seafari-windows-x64-${{ steps.vars.outputs.version }}
+          name: Sailor-windows-x64-${{ steps.vars.outputs.version }}
           path: |
-            Seafari-${{ steps.vars.outputs.version }}-windows-x64-setup.exe
-            Seafari-${{ steps.vars.outputs.version }}-windows-x64.zip
+            Sailor-${{ steps.vars.outputs.version }}-windows-x64-setup.exe
+            Sailor-${{ steps.vars.outputs.version }}-windows-x64.zip
           if-no-files-found: error
           retention-days: 14
 
@@ -115,10 +115,10 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            Seafari-${{ steps.vars.outputs.version }}-windows-x64-setup.exe
-            Seafari-${{ steps.vars.outputs.version }}-windows-x64.zip
+            Sailor-${{ steps.vars.outputs.version }}-windows-x64-setup.exe
+            Sailor-${{ steps.vars.outputs.version }}-windows-x64.zip
           tag_name: ${{ github.ref_name }}
-          name: Seafari ${{ github.ref_name }}
+          name: Sailor ${{ github.ref_name }}
           fail_on_unmatched_files: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

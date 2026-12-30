@@ -2,11 +2,11 @@ window.seafariPrivacyStats = null;
 let tabPreviews = {};
 
 // English: Mirror the new tab "Hide window buttons" setting on this background
-// page so the browser chrome (autoconfig) can read it and hide Seafari's own
+// page so the browser chrome (autoconfig) can read it and hide Sailor's own
 // traffic lights on Windows.
 // Español: Reflejar el ajuste "Ocultar botones de ventana" de la nueva pestaña
 // en esta página de fondo para que el chrome del navegador (autoconfig) lo lea
-// y oculte los semáforos propios de Seafari en Windows.
+// y oculte los semáforos propios de Sailor en Windows.
 window.seafariHideWindowControls = false;
 
 function syncWindowControlsFromState(s) {
