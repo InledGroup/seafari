@@ -3,24 +3,24 @@
    ============================================================ */
 
 :root {
-    --theme-primary-color: #0071e3 !important;
+    --theme-primary-color: #0A5CFF !important;
     --theme-primary-hover-color: #005dc2 !important;
     --theme-primary-active-color: #004da6 !important;
-    --color-accent-primary: #0071e3 !important;
+    --color-accent-primary: #0A5CFF !important;
     --color-accent-primary-hover: #005dc2 !important;
     --color-accent-primary-active: #004da6 !important;
-    --button-background-color-primary: #0071e3 !important;
+    --button-background-color-primary: #0A5CFF !important;
     --button-background-color-primary-hover: #005dc2 !important;
     --button-background-color-primary-active: #004da6 !important;
     --color-violet-10: #004da6 !important;
     --color-violet-20: #005dc2 !important;
-    --color-violet-30: #0071e3 !important;
-    --color-violet-40: #0071e3 !important;
-    --color-violet-50: #0071e3 !important;
-    --color-violet-60: #0071e3 !important;
+    --color-violet-30: #0A5CFF !important;
+    --color-violet-40: #0A5CFF !important;
+    --color-violet-50: #0A5CFF !important;
+    --color-violet-60: #0A5CFF !important;
     --color-violet-70: #004da6 !important;
     --color-violet-80: #005dc2 !important;
-    --color-violet-90: #0071e3 !important;
+    --color-violet-90: #0A5CFF !important;
     --color-violet-desaturated-0: #f2f2f7 !important;
     --color-violet-desaturated-10: #e5e5ea !important;
     --color-violet-desaturated-20: #d1d1d6 !important;
@@ -635,7 +635,7 @@ moz-button {
     --button-border-radius-large: 999px !important;
     --button-border-radius-medium: 999px !important;
     --button-border-radius-small: 999px !important;
-    --button-background-color-primary: #0071e3 !important;
+    --button-background-color-primary: #0A5CFF !important;
     --button-background-color-primary-hover: #005dc2 !important;
     --button-background-color-primary-active: #004da6 !important;
     --button-text-color-primary: white !important;
@@ -650,7 +650,7 @@ button.dialog-button[default="true"],
 .dialog-button-box button[default="true"],
 #updateSettingsContainer button:not(moz-button),
 #aboutwelcome-onboarding button:not(moz-button) {
-    background-color: #0071e3 !important;
+    background-color: #0A5CFF !important;
     background-image: none !important;
     border: none !important;
     color: white !important;
@@ -917,7 +917,7 @@ button.dialog-button[default="true"]:active,
     position: absolute !important;
     top: 1px !important;
     right: 1px !important;
-    background-color: var(--theme-primary-color, #0071e3) !important;
+    background-color: var(--theme-primary-color, #0A5CFF) !important;
     color: white !important;
     font-size: 8px !important;
     font-weight: bold !important;
@@ -998,7 +998,7 @@ button.dialog-button[default="true"]:active,
 
 /* Selected state */
 .urlbarView-row[selected] {
-    background-color: #0071e3 !important;
+    background-color: #0A5CFF !important;
     color: #ffffff !important;
 }
 
@@ -1019,7 +1019,7 @@ button.dialog-button[default="true"]:active,
 }
 
 .urlbarView-row:not([selected]) .urlbarView-url {
-    color: #0071e3 !important;
+    color: #0A5CFF !important;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1101,7 +1101,7 @@ menupopup menuitem:not([disabled="true"]):is(:hover, [_moz-menuactive]),
 menupopup menu:not([disabled="true"]):is(:hover, [_moz-menuactive]),
 #contentAreaContextMenu menuitem:not([disabled="true"]):is(:hover, [_moz-menuactive]),
 #contentAreaContextMenu menu:not([disabled="true"]):is(:hover, [_moz-menuactive]) {
-    background-color: var(--theme-primary-color, #0071e3) !important;
+    background-color: var(--theme-primary-color, #0A5CFF) !important;
     color: #ffffff !important;
 }
 

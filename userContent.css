@@ -68,13 +68,13 @@
     moz-page-nav-button {
         --color-violet-10: #004da6 !important;
         --color-violet-20: #005dc2 !important;
-        --color-violet-30: #0071e3 !important;
-        --color-violet-40: #0071e3 !important;
-        --color-violet-50: #0071e3 !important;
-        --color-violet-60: #0071e3 !important;
+        --color-violet-30: #0A5CFF !important;
+        --color-violet-40: #0A5CFF !important;
+        --color-violet-50: #0A5CFF !important;
+        --color-violet-60: #0A5CFF !important;
         --color-violet-70: #004da6 !important;
         --color-violet-80: #005dc2 !important;
-        --color-violet-90: #0071e3 !important;
+        --color-violet-90: #0A5CFF !important;
         --color-violet-desaturated-0: #f2f2f7 !important;
         --color-violet-desaturated-10: #e5e5ea !important;
         --color-violet-desaturated-20: #d1d1d6 !important;
@@ -89,17 +89,17 @@
         --page-nav-button-background-color-active: rgba(255, 255, 255, 0.15) !important;
         --button-background-color-hover: rgba(255, 255, 255, 0.08) !important;
         --button-background-color-ghost-hover: rgba(255, 255, 255, 0.08) !important;
-        --color-accent-primary: #0071e3 !important;
+        --color-accent-primary: #0A5CFF !important;
         --color-accent-primary-hover: #005dc2 !important;
         --color-accent-primary-active: #004da6 !important;
-        --button-background-color-primary: #0071e3 !important;
+        --button-background-color-primary: #0A5CFF !important;
         --button-background-color-primary-hover: #005dc2 !important;
         --button-background-color-primary-active: #004da6 !important;
-        --in-content-primary-button-background: #0071e3 !important;
+        --in-content-primary-button-background: #0A5CFF !important;
         --in-content-primary-button-background-hover: #005dc2 !important;
         --in-content-primary-button-background-active: #004da6 !important;
-        --newtab-primary-action-background: #0071e3 !important;
-        --theme-primary-color: #0071e3 !important;
+        --newtab-primary-action-background: #0A5CFF !important;
+        --theme-primary-color: #0A5CFF !important;
         --theme-primary-hover-color: #005dc2 !important;
         --theme-primary-active-color: #004da6 !important;
         --button-border-radius: 999px !important;
@@ -149,7 +149,7 @@
         --button-border-radius-large: var(--seafari-pill-radius, 999px) !important;
         --button-border-radius-medium: var(--seafari-pill-radius, 999px) !important;
         --button-border-radius-small: var(--seafari-pill-radius, 999px) !important;
-        --button-background-color-primary: #0071e3 !important;
+        --button-background-color-primary: #0A5CFF !important;
         --button-background-color-primary-hover: #005dc2 !important;
         --button-background-color-primary-active: #004da6 !important;
         --button-text-color-primary: white !important;
@@ -164,7 +164,7 @@
     .dialog-button-box button[default="true"],
     #updateSettingsContainer button:not(moz-button),
     #aboutwelcome-onboarding button:not(moz-button) {
-        background-color: #0071e3 !important;
+        background-color: #0A5CFF !important;
         background-image: none !important;
         border: none !important;
         color: white !important;
@@ -233,7 +233,7 @@
 }
 
 #ContentSelectDropdownPopup *|menuitem[_moz-menuactive="true"] {
-	background-color: var(--theme-primary-color, #0071e3) !important;
+	background-color: var(--theme-primary-color, #0A5CFF) !important;
 }
 
 #ContentSelectDropdownPopup *|menuitem,

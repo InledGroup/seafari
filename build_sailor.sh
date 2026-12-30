@@ -781,6 +781,14 @@ var applySailorSetup = function(raw) {
         log("Search engine lookup failed: " + e);
       }
     }
+    // English: Country (kept for the news feed) and profile colour from the wizard.
+    // Español: País (se guarda para el feed de noticias) y color del perfil del asistente.
+    if (setupData.country) {
+      try { setupPrefs.setCharPref("sailor.country", String(setupData.country)); } catch(e) {}
+    }
+    if (setupData.color && /^[a-z]+$/.test(String(setupData.color))) {
+      try { setupPrefs.setCharPref("browser.theme.waterfox.color", String(setupData.color)); } catch(e) {}
+    }
     setupPrefs.setBoolPref("seafari.setup.done", true);
     setupPrefs.setBoolPref("seafari.setup.completed", true);
     log("Setup saved: lang=" + setupLang + " engine=" + setupEngineName);
@@ -982,6 +990,14 @@ try {
       try { welcomePrefs.setBoolPref("dom.push.connection.enabled", false); } catch(e) {}
     }
     try { welcomePrefs.setBoolPref("seafari.setup.completed", true); } catch(e) {}
+    // English: Someone who already used Seafari (setup done before this run) sees
+    // the rename notice once; a brand new profile sees the wizard instead.
+    // Español: Quien ya usaba Seafari (asistente hecho antes de este arranque) ve
+    // una vez el aviso del cambio de nombre; un perfil nuevo ve el asistente.
+    var sailorMigrated = false;
+    try { sailorMigrated = welcomePrefs.getBoolPref("sailor.migrated"); } catch(e) {}
+    var sailorMigrate = !setupFirstRun && !sailorMigrated;
+    try { welcomePrefs.setBoolPref("sailor.migrated", true); } catch(e) {}
     var welcomeFile = Components.classes["@mozilla.org/file/directory_service;1"]
                                 .getService(Components.interfaces.nsIProperties)
                                 .get("ProfD", Components.interfaces.nsIFile);
@@ -992,7 +1008,8 @@ try {
                                  .getService(Components.interfaces.nsIIOService)
                                  .newFileURI(welcomeFile).spec +
                                  "?v=" + encodeURIComponent(SEAFARI_VERSION) +
-                                 (setupFirstRun ? "&setup=1" : "");
+                                 (setupFirstRun ? "&setup=1" : "") +
+                                 (sailorMigrate ? "&migrate=1" : "");
       var welcomeOpened = false;
       // English: Keep the timers in script scope so they cannot be collected.
       // Español: Mantener los temporizadores en el ámbito del script para que no se recojan.
@@ -3621,7 +3638,7 @@ try {
         var link = xul("label");
         link.className = "text-link";
         link.setAttribute("value", def[0]);
-        link.style.cssText = "color:#0a84ff;cursor:pointer;";
+        link.style.cssText = "color:#0A5CFF;cursor:pointer;";
         link.addEventListener("click", function() {
           try { panel.hidePopup(); } catch(e) {}
           try {
@@ -3664,7 +3681,7 @@ try {
         var upProgress = doc.createElementNS("http://www.w3.org/1999/xhtml", "progress");
         upProgress.setAttribute("max", "100");
         upProgress.setAttribute("value", "0");
-        upProgress.style.cssText = "width:100%;height:6px;margin-top:10px;display:none;accent-color:#0a84ff;";
+        upProgress.style.cssText = "width:100%;height:6px;margin-top:10px;display:none;accent-color:#0A5CFF;";
         root.appendChild(upProgress);
 
         var upReason = xul("label");
@@ -3682,13 +3699,13 @@ try {
         var upOpenLog = xul("label");
         upOpenLog.className = "text-link";
         upOpenLog.setAttribute("value", "Open update log");
-        upOpenLog.style.cssText = "color:#0a84ff;cursor:pointer;font-size:11px;";
+        upOpenLog.style.cssText = "color:#0A5CFF;cursor:pointer;font-size:11px;";
         upOpenLog.addEventListener("click", function() { openSailorUpdateLog(win); }, true);
         upLogLinks.appendChild(upOpenLog);
         var upCopyLog = xul("label");
         upCopyLog.className = "text-link";
         upCopyLog.setAttribute("value", "Copy log");
-        upCopyLog.style.cssText = "color:#0a84ff;cursor:pointer;font-size:11px;";
+        upCopyLog.style.cssText = "color:#0A5CFF;cursor:pointer;font-size:11px;";
         upCopyLog.addEventListener("click", function() {
           copySailorUpdateLog(win);
           upCopyLog.setAttribute("value", "Copied");
@@ -3785,7 +3802,7 @@ try {
       var close = xul("label");
       close.className = "text-link";
       close.setAttribute("value", "Close");
-      close.style.cssText = "color:#0a84ff;cursor:pointer;margin-top:18px;";
+      close.style.cssText = "color:#0A5CFF;cursor:pointer;margin-top:18px;";
       close.addEventListener("click", function() {
         try { panel.hidePopup(); } catch(e) {}
       }, true);
@@ -4136,7 +4153,7 @@ try {
       var bar = doc.createXULElement ? doc.createXULElement("hbox") : doc.createElement("hbox");
       bar.id = "seafari-update-notice";
       bar.setAttribute("align", "center");
-      bar.style.cssText = "display:-moz-box;-moz-box-align:center;padding:6px 12px;background:linear-gradient(90deg,#0a63d6 0%,#0a84ff 100%);color:#fff;";
+      bar.style.cssText = "display:-moz-box;-moz-box-align:center;padding:6px 12px;background:linear-gradient(90deg,#0a63d6 0%,#0A5CFF 100%);color:#fff;";
 
       var label = doc.createXULElement ? doc.createXULElement("label") : doc.createElement("label");
       label.setAttribute("value", "Sailor " + version + " is available. You are on " + SEAFARI_VERSION + ".");
@@ -4726,24 +4743,24 @@ cat <<EOF >> "$THEME_DIR/userContent.css"
     :root {
         --color-violet-10: #004da6 !important;
         --color-violet-20: #005dc2 !important;
-        --color-violet-30: #0071e3 !important;
-        --color-violet-40: #0071e3 !important;
-        --color-violet-50: #0071e3 !important;
-        --color-violet-60: #0071e3 !important;
+        --color-violet-30: #0A5CFF !important;
+        --color-violet-40: #0A5CFF !important;
+        --color-violet-50: #0A5CFF !important;
+        --color-violet-60: #0A5CFF !important;
         --color-violet-70: #004da6 !important;
         --color-violet-80: #005dc2 !important;
-        --color-violet-90: #0071e3 !important;
-        --color-accent-primary: #0071e3 !important;
+        --color-violet-90: #0A5CFF !important;
+        --color-accent-primary: #0A5CFF !important;
         --color-accent-primary-hover: #005dc2 !important;
         --color-accent-primary-active: #004da6 !important;
-        --button-background-color-primary: #0071e3 !important;
+        --button-background-color-primary: #0A5CFF !important;
         --button-background-color-primary-hover: #005dc2 !important;
         --button-background-color-primary-active: #004da6 !important;
-        --in-content-primary-button-background: #0071e3 !important;
+        --in-content-primary-button-background: #0A5CFF !important;
         --in-content-primary-button-background-hover: #005dc2 !important;
         --in-content-primary-button-background-active: #004da6 !important;
-        --newtab-primary-action-background: #0071e3 !important;
-        --theme-primary-color: #0071e3 !important;
+        --newtab-primary-action-background: #0A5CFF !important;
+        --theme-primary-color: #0A5CFF !important;
         --theme-primary-hover-color: #005dc2 !important;
         --theme-primary-active-color: #004da6 !important;
         --button-border-radius: 999px !important;
@@ -4767,7 +4784,7 @@ cat <<EOF >> "$THEME_DIR/userContent.css"
         --button-border-radius-large: var(--seafari-pill-radius, 999px) !important;
         --button-border-radius-medium: var(--seafari-pill-radius, 999px) !important;
         --button-border-radius-small: var(--seafari-pill-radius, 999px) !important;
-        --button-background-color-primary: #0071e3 !important;
+        --button-background-color-primary: #0A5CFF !important;
         --button-background-color-primary-hover: #005dc2 !important;
         --button-background-color-primary-active: #004da6 !important;
         --button-text-color-primary: white !important;
@@ -4792,7 +4809,7 @@ cat <<EOF >> "$THEME_DIR/userContent.css"
     .dialog-button-box button[default="true"],
     #updateSettingsContainer button:not(moz-button),
     #aboutwelcome-onboarding button:not(moz-button) {
-        background-color: #0071e3 !important;
+        background-color: #0A5CFF !important;
         background-image: none !important;
         border: none !important;
         color: white !important;
@@ -5416,7 +5433,7 @@ if idx1 != -1 and idx2 != -1:
         echo "Patching violet tokens in $tok_file..."
         perl -pi -e 's|--color-accent-primary-hover:\s*[^;]+;|--color-accent-primary-hover: #005dc2;|g' "$tok_file"
         perl -pi -e 's|--button-background-color-primary-hover:\s*[^;]+;|--button-background-color-primary-hover: #005dc2;|g' "$tok_file"
-        perl -pi -e 's|--color-violet-60:\s*[^;]+;|--color-violet-60: #0071e3;|g' "$tok_file"
+        perl -pi -e 's|--color-violet-60:\s*[^;]+;|--color-violet-60: #0A5CFF;|g' "$tok_file"
         perl -pi -e 's|--color-violet-20:\s*[^;]+;|--color-violet-20: #005dc2;|g' "$tok_file"
         perl -pi -e 's|--color-violet-desaturated-0:\s*[^;]+;|--color-violet-desaturated-0: #f2f2f7;|g' "$tok_file"
         perl -pi -e 's|--color-violet-desaturated-10:\s*[^;]+;|--color-violet-desaturated-10: #e5e5ea;|g' "$tok_file"
@@ -5514,10 +5531,10 @@ EOF
 
 /* Apple Safari layout variables and overrides */
 :root {
-    --color-violet-90: #0071e3 !important;
+    --color-violet-90: #0A5CFF !important;
     --color-violet-80: #005dc2 !important;
     --color-violet-70: #004da6 !important;
-    --color-violet-60: #0071e3 !important;
+    --color-violet-60: #0A5CFF !important;
     --color-violet-desaturated-0: #f2f2f7 !important;
     --color-violet-desaturated-10: #e5e5ea !important;
     --color-violet-desaturated-20: #d1d1d6 !important;
@@ -5532,14 +5549,14 @@ EOF
     --page-nav-button-background-color-active: rgba(255, 255, 255, 0.15) !important;
     --button-background-color-hover: rgba(255, 255, 255, 0.08) !important;
     --button-background-color-ghost-hover: rgba(255, 255, 255, 0.08) !important;
-    --button-background-color-primary: #0071e3 !important;
+    --button-background-color-primary: #0A5CFF !important;
     --button-background-color-primary-hover: #005dc2 !important;
     --button-background-color-primary-active: #004da6 !important;
-    --in-content-primary-button-background: #0071e3 !important;
+    --in-content-primary-button-background: #0A5CFF !important;
     --in-content-primary-button-background-hover: #005dc2 !important;
     --in-content-primary-button-background-active: #004da6 !important;
-    --newtab-primary-action-background: #0071e3 !important;
-    --theme-primary-color: #0071e3 !important;
+    --newtab-primary-action-background: #0A5CFF !important;
+    --theme-primary-color: #0A5CFF !important;
     --theme-primary-hover-color: #005dc2 !important;
     --theme-primary-active-color: #004da6 !important;
     --button-border-radius: 999px !important;
@@ -5580,7 +5597,7 @@ button.dialog-button[default="true"],
 .dialog-button-box button[default="true"],
 #updateSettingsContainer button:not(moz-button),
 #aboutwelcome-onboarding button:not(moz-button) {
-    background-color: #0071e3 !important;
+    background-color: #0A5CFF !important;
     background-image: none !important;
     border: none !important;
     color: white !important;

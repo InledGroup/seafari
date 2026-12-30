@@ -23,7 +23,7 @@
     --text: #1d1d1f;
     --text-dim: #6e6e73;
     --text-faint: rgba(110, 110, 115, 0.62);
-    --accent: #0071e3;
+    --accent: #0A5CFF;
     --accent-soft: rgba(0, 113, 227, 0.11);
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 30px rgba(0, 0, 0, 0.06);
     --shadow-hero: 0 2px 6px rgba(0, 0, 0, 0.08), 0 22px 44px rgba(0, 0, 0, 0.14);
@@ -43,7 +43,7 @@
       --text: #f5f5f7;
       --text-dim: rgba(235, 235, 245, 0.62);
       --text-faint: rgba(235, 235, 245, 0.38);
-      --accent: #0a84ff;
+      --accent: #0A5CFF;
       --accent-soft: rgba(10, 132, 255, 0.16);
       --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 14px 34px rgba(0, 0, 0, 0.42);
       --shadow-hero: 0 2px 8px rgba(0, 0, 0, 0.5), 0 26px 54px rgba(0, 0, 0, 0.6);
@@ -280,112 +280,50 @@
     .card p, .news li, ol.steps li { color: var(--text); }
   }
 
-  /* ---------- First-run setup ---------- */
+  /* ---------- Sailor: animated logo, first-run wizard, update notice ---------- */
+  .ring { width: 96px; height: 96px; fill: var(--accent); display: block; margin: 0 auto 18px; }
+  .rg { transform-origin: 50px 50px; animation: giro 6s infinite; }
+  @keyframes giro { 0% { transform: rotate(0); animation-timing-function: ease-in-out; }
+                    50% { transform: rotate(150deg); animation-timing-function: ease-in-out; }
+                    100% { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .rg { animation: none; } }
 
-  .setup {
-    position: fixed;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    padding: 24px;
-    background: rgba(0, 0, 0, 0.32);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    z-index: 20;
-  }
+  .notice { text-align: center; margin: 0 auto 28px; max-width: 560px; padding: 20px 24px;
+            border-radius: 28px; background: var(--accent-soft); border: 1.5px solid var(--accent); }
+  .notice strong { display: block; font-size: 19px; margin-bottom: 6px; }
+  .notice p { margin: 0; color: var(--text-dim); font-size: 16px; }
 
-  .setup[hidden] { display: none; }
-
-  .setup-card {
-    width: min(460px, 100%);
-    border-radius: var(--radius);
-    background: var(--surface-strong);
-    border: 1px solid var(--hairline);
-    box-shadow: var(--shadow-hero);
-    padding: 28px 30px 24px;
-  }
-
-  .setup-card h3 {
-    font-size: 13px;
-    font-weight: 600;
-    letter-spacing: 0.01em;
-    text-transform: uppercase;
-    color: var(--text-faint);
-    margin: 0 0 8px;
-  }
-
-  .setup-lede { margin: 0 0 20px; color: var(--text-dim); font-size: 15px; }
-
-  .setup-block { margin-bottom: 20px; }
-
-  .setup-select {
-    width: 100%;
-    font: inherit;
-    font-size: 16px;
-    color: var(--text);
-    background: var(--surface);
-    border: 1px solid var(--hairline-strong);
-    border-radius: 12px;
-    padding: 10px 12px;
-  }
-
-  .setup-engines {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .setup-engines label {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 12px;
-    border-radius: 12px;
-    border: 1px solid var(--hairline-strong);
-    background: var(--surface);
-    font-size: 15px;
-    cursor: pointer;
-  }
-
-  .setup-engines label:has(input:checked) {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--text);
-  }
-
-  .setup-push {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    font-size: 14px;
-    color: var(--text-dim);
-    cursor: pointer;
-  }
-
-  .setup-push input { margin-top: 3px; }
-
-  .setup-save {
-    width: 100%;
-    font: inherit;
-    font-size: 16px;
-    font-weight: 600;
-    color: #fff;
-    background: var(--accent);
-    border: 0;
-    border-radius: 12px;
-    padding: 12px 16px;
-    cursor: pointer;
-  }
-
-  .setup-save:active { opacity: 0.85; }
-
-  .setup-note {
-    margin: 12px 0 0;
-    font-size: 13px;
-    text-align: center;
-    color: var(--text-dim);
-  }
-
+  .wiz { position: fixed; inset: 0; z-index: 20; background: var(--bg); display: flex;
+         flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 32px; }
+  .wiz[hidden] { display: none; }
+  .wiz .step { display: none; width: min(820px, 100%); flex-direction: column; align-items: center; }
+  .wiz .step.on { display: flex; animation: fade .35s ease both; }
+  .wiz h2 { font-size: 40px; letter-spacing: -0.02em; margin: 14px 0 8px; }
+  .wiz .sub { color: var(--text-dim); margin: 0 0 26px; max-width: 520px; font-size: 17px; }
+  .wiz .row { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  .wiz select { font: inherit; font-size: 17px; color: var(--text); background: var(--surface-strong);
+                border: 1.5px solid var(--hairline-strong); border-radius: 999px; padding: 13px 24px; }
+  .wiz .push { display: flex; gap: 10px; align-items: flex-start; margin-top: 26px; max-width: 520px;
+               color: var(--text-dim); font-size: 14px; text-align: left; cursor: pointer; }
+  .wiz .engs { display: grid; grid-template-columns: repeat(5, minmax(0, 150px)); gap: 14px; justify-content: center; }
+  .wiz .eng { display: block; padding: 22px 8px 16px; border-radius: 28px; cursor: pointer; font-weight: 600; font-size: 15px;
+              background: var(--surface-strong); border: 2px solid var(--hairline-strong); }
+  .wiz .eng input, .wiz .sw input { position: absolute; opacity: 0; pointer-events: none; }
+  .wiz .eng img { display: block; width: 48px; height: 48px; margin: 0 auto 12px; }
+  .wiz .eng:has(input:checked) { border-color: var(--accent); }
+  .wiz .sws { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; max-width: 640px; }
+  .wiz .sw { cursor: pointer; font-size: 14px; color: var(--text-dim); }
+  .wiz .sw i { display: block; width: 62px; height: 62px; border-radius: 50%; margin: 0 auto 8px; }
+  .wiz .sw:has(input:checked) i { outline: 4px solid var(--text); outline-offset: 4px; }
+  .wiz .hint { margin: 22px 0 0; max-width: 480px; color: var(--text-faint); font-size: 13px; }
+  .wiz .go { margin-top: 34px; font: inherit; font-size: 17px; font-weight: 600; color: #fff; background: var(--accent);
+             border: 0; border-radius: 999px; padding: 16px 46px; cursor: pointer; }
+  .wiz .back { margin-top: 12px; font: inherit; font-size: 14px; color: var(--text-dim); background: none; border: 0; cursor: pointer; }
+  .wiz .dots { position: absolute; bottom: 34px; display: flex; gap: 12px; }
+  .wiz .dots i { width: 13px; height: 13px; border-radius: 50%; background: var(--hairline-strong); }
+  .wiz .dots i.a { background: var(--accent); }
+  .wiz .note { margin-top: 14px; font-size: 14px; color: var(--text-dim); }
+  @media (max-width: 720px) { .wiz .engs { grid-template-columns: repeat(2, minmax(0, 150px)); } }
 
   @media (max-width: 600px) {
     .wrap { padding: 56px 18px 64px; }
@@ -401,13 +339,18 @@
 <body>
   <main class="wrap">
     <header class="hero">
-      <img class="app-icon" src="sailor.png" alt="Sailor">
+      <svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><g class="rg"><circle cx="88.00" cy="50.00" r="7.5"/><circle cx="82.91" cy="69.00" r="7.5"/><circle cx="69.00" cy="82.91" r="7.5"/><circle cx="50.00" cy="88.00" r="7.5"/><circle cx="31.00" cy="82.91" r="7.5"/><circle cx="17.09" cy="69.00" r="7.5"/><circle cx="12.00" cy="50.00" r="7.5"/><circle cx="17.09" cy="31.00" r="7.5"/><circle cx="31.00" cy="17.09" r="7.5"/><circle cx="50.00" cy="12.00" r="7.5"/><circle cx="69.00" cy="17.09" r="7.5"/><circle cx="82.91" cy="31.00" r="7.5"/></g></svg>
       <h1>Welcome to Sailor <span class="version" id="version">v5</span></h1>
       <p class="lede">
         Safari’s look and feel, on your desktop. This page appears once after install
         or update — here is what changed and where everything lives.
       </p>
     </header>
+
+    <div class="notice" id="notice" hidden>
+      <strong data-es="Seafari ahora es Sailor">Seafari is now Sailor</strong>
+      <p data-es="Solo cambian el nombre y el logo: tus perfiles, favoritos, contraseñas, extensiones y ajustes siguen igual. Cierra Sailor y vuelve a abrirlo para ver el logo nuevo.">Only the name and logo change: your profiles, bookmarks, passwords, extensions and settings stay as they are. Close Sailor and open it again to see the new logo.</p>
+    </div>
 
     <div class="grid">
       <section class="card wide">
@@ -430,53 +373,41 @@
     </p>
   </main>
 
-  <div class="setup" id="setup" hidden>
-    <div class="setup-card" role="dialog" aria-modal="true" aria-labelledby="setup-title">
-      <h2 id="setup-title" data-es="Configura Sailor">Set up Sailor</h2>
-      <p class="setup-lede"><span data-es="Unas pocas elecciones rápidas. Puedes cambiarlas después en Ajustes.">A few quick choices. You can change them later in Settings.</span></p>
-
-      <div class="setup-block">
-        <h3 data-es="Idioma">Language</h3>
-        <select id="setup-lang" class="setup-select">
-          <option value="en-US">English</option>
-          <option value="es-ES">Español</option>
-          <option value="fr-FR">Français</option>
-          <option value="de-DE">Deutsch</option>
-          <option value="it-IT">Italiano</option>
-          <option value="pt-BR">Português (Brasil)</option>
-          <option value="ja-JP">日本語</option>
-          <option value="zh-CN">简体中文</option>
-          <option value="ca">Català</option>
-          <option value="gl">Galego</option>
-          <option value="eu">Euskara</option>
-          <option value="pt-PT">Português (Portugal)</option>
-          <option value="nl">Nederlands</option>
-          <option value="pl">Polski</option>
-          <option value="ru">Русский</option>
+  <div class="wiz" id="wiz" hidden>
+    <div class="step on" data-step="1">
+      <svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><g class="rg"><circle cx="88.00" cy="50.00" r="7.5"/><circle cx="82.91" cy="69.00" r="7.5"/><circle cx="69.00" cy="82.91" r="7.5"/><circle cx="50.00" cy="88.00" r="7.5"/><circle cx="31.00" cy="82.91" r="7.5"/><circle cx="17.09" cy="69.00" r="7.5"/><circle cx="12.00" cy="50.00" r="7.5"/><circle cx="17.09" cy="31.00" r="7.5"/><circle cx="31.00" cy="17.09" r="7.5"/><circle cx="50.00" cy="12.00" r="7.5"/><circle cx="69.00" cy="17.09" r="7.5"/><circle cx="82.91" cy="31.00" r="7.5"/></g></svg>
+      <h2 data-es="Te damos la bienvenida a Sailor">Welcome to Sailor</h2>
+      <p class="sub" data-es="Hemos elegido tu país e idioma según la configuración de tu sistema; no se envía nada a internet. Cámbialos si quieres.">We picked your country and language from your system settings; nothing is sent to the internet. Change them if you like.</p>
+      <div class="row">
+        <select id="w-country" aria-label="Country"><option value="ES" data-lang="es-ES" data-es="España">Spain</option><option value="MX" data-lang="es-ES" data-es="México">Mexico</option><option value="AR" data-lang="es-ES" data-es="Argentina">Argentina</option><option value="CO" data-lang="es-ES" data-es="Colombia">Colombia</option><option value="CL" data-lang="es-ES" data-es="Chile">Chile</option><option value="US" data-lang="en-US" data-es="Estados Unidos">United States</option><option value="GB" data-lang="en-US" data-es="Reino Unido">United Kingdom</option><option value="CA" data-lang="en-US" data-es="Canadá">Canada</option><option value="AU" data-lang="en-US" data-es="Australia">Australia</option><option value="FR" data-lang="fr-FR" data-es="Francia">France</option><option value="DE" data-lang="de-DE" data-es="Alemania">Germany</option><option value="AT" data-lang="de-DE" data-es="Austria">Austria</option><option value="IT" data-lang="it-IT" data-es="Italia">Italy</option><option value="PT" data-lang="pt-PT" data-es="Portugal">Portugal</option><option value="BR" data-lang="pt-BR" data-es="Brasil">Brazil</option><option value="NL" data-lang="nl" data-es="Países Bajos">Netherlands</option><option value="PL" data-lang="pl" data-es="Polonia">Poland</option><option value="RU" data-lang="ru" data-es="Rusia">Russia</option><option value="JP" data-lang="ja-JP" data-es="Japón">Japan</option><option value="CN" data-lang="zh-CN" data-es="China">China</option></select>
+        <select id="w-lang" aria-label="Language">
+          <option value="en-US">English</option><option value="es-ES">Español</option><option value="fr-FR">Français</option>
+          <option value="de-DE">Deutsch</option><option value="it-IT">Italiano</option><option value="pt-BR">Português (Brasil)</option>
+          <option value="ja-JP">日本語</option><option value="zh-CN">简体中文</option><option value="ca">Català</option>
+          <option value="gl">Galego</option><option value="eu">Euskara</option><option value="pt-PT">Português (Portugal)</option>
+          <option value="nl">Nederlands</option><option value="pl">Polski</option><option value="ru">Русский</option>
         </select>
       </div>
-
-      <div class="setup-block">
-        <h3 data-es="Buscador">Search engine</h3>
-        <div class="setup-engines" id="setup-engines">
-          <label><input type="radio" name="engine" value="Google"><span>Google</span></label>
-          <label><input type="radio" name="engine" value="Brave"><span>Brave</span></label>
-          <label><input type="radio" name="engine" value="DuckDuckGo"><span>DuckDuckGo</span></label>
-          <label><input type="radio" name="engine" value="Qwant"><span>Qwant</span></label>
-          <label><input type="radio" name="engine" value="Startpage" checked><span>Startpage</span></label>
-        </div>
-      </div>
-
-      <div class="setup-block">
-        <label class="setup-push">
-          <input type="checkbox" id="setup-push">
-          <span id="setup-push-text" data-es="Permitir notificaciones push de las webs (usa el servicio de Mozilla; apagado = sin conexión con Mozilla)">Allow web push notifications (uses Mozilla's push service; off = no connection to Mozilla)</span>
-        </label>
-      </div>
-
-      <button class="setup-save" id="setup-save" data-es="Empezar a usar Sailor">Start using Sailor</button>
-      <p class="setup-note" id="setup-note" hidden>Saved. Restart Sailor to apply the language.</p>
+      <label class="push"><input type="checkbox" id="w-push"><span data-es="Permitir notificaciones push de las webs (usa el servicio de Mozilla; apagado = sin conexión con Mozilla)">Allow web push notifications (uses Mozilla's push service; off = no connection to Mozilla)</span></label>
+      <button class="go" data-next data-es="Continuar">Continue</button>
     </div>
+    <div class="step" data-step="2">
+      <h2 data-es="Elige tu buscador">Choose your search engine</h2>
+      <p class="sub" data-es="Puedes cambiarlo cuando quieras en Ajustes.">You can change it any time in Settings.</p>
+      <div class="engs"><label class="eng"><input type="radio" name="engine" value="Brave"><img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTYiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCA1NiA2NCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGNsaXAtcnVsZT0iZXZlbm9kZCIgZD0iTTUzLjI5MiAxNS4zMjFsMS41LTMuNjc2cy0xLjkwOS0yLjA0My00LjIyNy00LjM1OGMtMi4zMTctMi4zMTUtNy4yMjUtLjk1My03LjIyNS0uOTUzTDM3Ljc1MSAwSDE4LjEybC01LjU4OSA2LjMzNHMtNC45MDgtMS4zNjItNy4yMjUuOTUzQzIuOTg4IDkuNjAyIDEuMDggMTEuNjQ1IDEuMDggMTEuNjQ1bDEuNSAzLjY3Ni0xLjkxIDUuNDQ3czUuNjE0IDIxLjIzNiA2LjI3MiAyMy44M2MxLjI5NSA1LjEwNiAyLjE4MSA3LjA4IDUuODYyIDkuNjY4IDMuNjggMi41ODcgMTAuMzYgNy4wOCAxMS40NSA3Ljc2MiAxLjA5MS42OCAyLjQ1NSAxLjg0IDMuNjgyIDEuODQgMS4yMjcgMCAyLjU5LTEuMTYgMy42OC0xLjg0IDEuMDkxLS42ODEgNy43Ny01LjE3NSAxMS40NTItNy43NjIgMy42OC0yLjU4NyA0LjU2Ny00LjU2MiA1Ljg2Mi05LjY2OC42NTctMi41OTQgNi4yNy0yMy44MyA2LjI3LTIzLjgzbC0xLjkwOC01LjQ0N3oiIGZpbGw9InVybCgjcGFpbnQwX2xpbmVhcikiLz48cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGNsaXAtcnVsZT0iZXZlbm9kZCIgZD0iTTM0Ljg4OCAxMS41MDhjLjgxOCAwIDYuODg1LTEuMTU3IDYuODg1LTEuMTU3czcuMTg5IDguNjggNy4xODkgMTAuNTM2YzAgMS41MzQtLjYxOSAyLjEzNC0xLjM0NyAyLjg0Mi0uMTUyLjE0OC0uMzEuMy0uNDY3LjQ2OGwtNS4zOSA1LjcxN2E5LjQyIDkuNDIgMCAwMS0uMTc2LjE4Yy0uNTM4LjU0LTEuMzMgMS4zMzYtLjc3MiAyLjY1OGwuMTE1LjI2OWMuNjEzIDEuNDMyIDEuMzcgMy4yLjQwNyA0Ljk5LTEuMDI1IDEuOTA2LTIuNzggMy4xNzgtMy45MDUgMi45NjctMS4xMjQtLjIxLTMuNzY2LTEuNTg5LTQuNzM3LTIuMjE4LS45NzEtLjYzLTQuMDUtMy4xNjYtNC4wNS00LjEzNyAwLS44MDkgMi4yMTQtMi4xNTUgMy4yOS0yLjgxLjIxNC0uMTMuMzgzLS4yMzIuNDgtLjI5OC4xMTEtLjA3NS4yOTctLjE5LjUyNi0uMzMyLjk4MS0uNjEgMi43NTQtMS43MSAyLjc5OS0yLjE5Ny4wNTUtLjYwMi4wMzQtLjc3OC0uNzU4LTIuMjY0LS4xNjgtLjMxNi0uMzY1LS42NTQtLjU2OC0xLjAwNC0uNzU0LTEuMjk1LTEuNTk4LTIuNzQ1LTEuNDEtMy43ODQuMjEtMS4xNzMgMi4wNS0xLjg0NSAzLjYwOC0yLjQxNS4xOTQtLjA3LjM4NS0uMTQuNTY3LS4yMDlsMS42MjMtLjYwOWMxLjU1Ni0uNTgyIDMuMjg0LTEuMjI5IDMuNTctMS4zNi4zOTQtLjE4MS4yOTItLjM1NS0uOTAzLS40NjhhNTQuNjU1IDU0LjY1NSAwIDAxLS41OC0uMDZjLTEuNDgtLjE1Ny00LjIwOS0uNDQ2LTUuNTM1LS4wNzctLjI2MS4wNzMtLjU1My4xNTItLjg2LjIzNS0xLjQ5LjQwMy0zLjMxNy44OTctMy40OTMgMS4xODItLjAzLjA1LS4wNi4wOTMtLjA4OS4xMzMtLjE2OC4yMzgtLjI3Ny4zOTQtLjA5MSAxLjQwNi4wNTUuMzAyLjE2OS44OTUuMzEgMS42MjkuNDEgMi4xNDggMS4wNTMgNS40OTggMS4xMzQgNi4yNS4wMTEuMTA2LjAyNC4yMDcuMDM2LjMwNS4xMDMuODQuMTcxIDEuMzk5LS44MDUgMS42MjJsLS4yNTUuMDU4Yy0xLjEwMi4yNTItMi43MTcuNjIzLTMuMy42MjMtLjU4NCAwLTIuMi0uMzctMy4zMDItLjYyM2wtLjI1NC0uMDU4Yy0uOTc2LS4yMjMtLjkwNy0uNzgyLS44MDQtMS42MjIuMDEyLS4wOTguMDI0LS4yLjAzNS0uMzA1LjA4MS0uNzUzLjcyNS00LjExMiAxLjEzNy02LjI1OS4xNC0uNzMuMjUzLTEuMzIuMzA4LTEuNjIuMTg1LTEuMDEyLjA3Ni0xLjE2OC0uMDkyLTEuNDA2YTMuNzQzIDMuNzQzIDAgMDEtLjA5LS4xMzNjLS4xNzQtLjI4NS0yLS43NzktMy40OTEtMS4xODItLjMwNy0uMDgzLS42LS4xNjItLjg2LS4yMzUtMS4zMjctLjM3LTQuMDU1LS4wOC01LjUzNS4wNzctLjIyNi4wMjQtLjQyMi4wNDUtLjU4LjA2LTEuMTk2LjExMy0xLjI5Ny4yODctLjkwMy40NjguMjg1LjEzMSAyLjAxMy43NzggMy41NjggMS4zNi41OTcuMjIzIDEuMTcuNDM3IDEuNjI0LjYwOS4xODMuMDY5LjM3My4xMzguNTY4LjIxIDEuNTU4LjU3IDMuMzk4IDEuMjQxIDMuNjA4IDIuNDE0LjE4NyAxLjAzOS0uNjU3IDIuNDg5LTEuNDEgMy43ODQtLjIwNC4zNS0uNC42ODgtLjU2OSAxLjAwNC0uNzkxIDEuNDg2LS44MTIgMS42NjItLjc1NyAyLjI2NC4wNDQuNDg4IDEuODE2IDEuNTg3IDIuNzk4IDIuMTk3LjIyOS4xNDIuNDE1LjI1Ny41MjYuMzMyLjA5OC4wNjYuMjY2LjE2OC40OC4yOTggMS4wNzYuNjU0IDMuMjkgMiAzLjI5IDIuODEgMCAuOTctMy4wNzggMy41MDctNC4wNSA0LjEzNy0uOTcuNjMtMy42MTIgMi4wMDgtNC43MzcgMi4yMTgtMS4xMjQuMjEtMi44OC0xLjA2MS0zLjkwNC0yLjk2Ni0uOTYzLTEuNzkxLS4yMDctMy41NTkuNDA2LTQuOTlsLjExNS0uMjdjLjU1OS0xLjMyMi0uMjMzLTIuMTE4LS43NzItMi42NThhOS4zNzcgOS4zNzcgMCAwMS0uMTc1LS4xOGwtNS4zOS01LjcxN2MtLjE1OC0uMTY3LS4zMTYtLjMyLS40NjgtLjQ2OC0uNzI4LS43MDctMS4zNDYtMS4zMDgtMS4zNDYtMi44NDIgMC0xLjg1NSA3LjE4OS0xMC41MzYgNy4xODktMTAuNTM2czYuMDY2IDEuMTU3IDYuODg0IDEuMTU3Yy42NTMgMCAxLjkxMy0uNDMzIDMuMjI3LS44ODUuMzMzLS4xMTQuNjY5LS4yMyAxLS4zNCAxLjYzNS0uNTQ1IDIuNzI2LS41NDkgMi43MjYtLjU0OXMxLjA5LjAwNCAyLjcyNi41NDljLjMzLjExLjY2Ny4yMjYgMSAuMzQgMS4zMTMuNDUyIDIuNTc0Ljg4NSAzLjIyNi44ODV6bS0xLjA0MSAzMC43MDZjMS4yODIuNjYgMi4xOTIgMS4xMjggMi41MzYgMS4zNDMuNDQ1LjI3OC4xNzQuODAzLS4yMzIgMS4wOS0uNDA1LjI4NS01Ljg1MyA0LjQ5OS02LjM4MSA0Ljk2NWwtLjIxNS4xOTFjLS41MDkuNDU5LTEuMTU5IDEuMDQ0LTEuNjIgMS4wNDQtLjQ2IDAtMS4xMS0uNTg2LTEuNjItMS4wNDRsLS4yMTMtLjE5MWMtLjUzLS40NjYtNS45NzctNC42OC02LjM4Mi00Ljk2Ni0uNDA1LS4yODYtLjY3Ny0uODEtLjIzMi0xLjA5LjM0NC0uMjE0IDEuMjU1LS42ODMgMi41MzktMS4zNDRsMS4yMi0uNjI5YzEuOTItLjk5MiA0LjMxNS0xLjgzNyA0LjY4OS0xLjgzNy4zNzMgMCAyLjc2Ny44NDQgNC42ODkgMS44MzcuNDM2LjIyNi44NDUuNDM3IDEuMjIyLjYzeiIgZmlsbD0iI2ZmZiIvPjxwYXRoIGZpbGwtcnVsZT0iZXZlbm9kZCIgY2xpcC1ydWxlPSJldmVub2RkIiBkPSJNNDMuMzQgNi4zMzRMMzcuNzUxIDBIMTguMTJsLTUuNTg5IDYuMzM0cy00LjkwOC0xLjM2Mi03LjIyNS45NTNjMCAwIDYuNTQ0LS41OSA4Ljc5MyAzLjA2NCAwIDAgNi4wNjYgMS4xNTcgNi44ODQgMS4xNTcuODE4IDAgMi41OS0uNjggNC4yMjYtMS4yMjUgMS42MzYtLjU0NSAyLjcyNy0uNTQ5IDIuNzI3LS41NDlzMS4wOS4wMDQgMi43MjYuNTQ5IDMuNDA4IDEuMjI1IDQuMjI2IDEuMjI1Yy44MTggMCA2Ljg4NS0xLjE1NyA2Ljg4NS0xLjE1NyAyLjI0OS0zLjY1NCA4Ljc5Mi0zLjA2NCA4Ljc5Mi0zLjA2NC0yLjMxNy0yLjMxNS03LjIyNS0uOTUzLTcuMjI1LS45NTN6IiBmaWxsPSJ1cmwoI3BhaW50MV9saW5lYXIpIi8+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJwYWludDBfbGluZWFyIiB4MT0iLjY3MSIgeTE9IjY0LjMxOSIgeDI9IjU1LjIiIHkyPSI2NC4zMTkiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBzdG9wLWNvbG9yPSIjRjUwIi8+PHN0b3Agb2Zmc2V0PSIuNDEiIHN0b3AtY29sb3I9IiNGNTAiLz48c3RvcCBvZmZzZXQ9Ii41ODIiIHN0b3AtY29sb3I9IiNGRjIwMDAiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGRjIwMDAiLz48L2xpbmVhckdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0icGFpbnQxX2xpbmVhciIgeDE9IjYuMjc4IiB5MT0iMTEuNDY2IiB4Mj0iNTAuNTY1IiB5Mj0iMTEuNDY2IiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHN0b3Agc3RvcC1jb2xvcj0iI0ZGNDUyQSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0ZGMjAwMCIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjwvc3ZnPg==" alt=""><span>Brave</span></label><label class="eng"><input type="radio" name="engine" value="DuckDuckGo"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjIuODggMTIyLjg4Ij48ZGVmcz48c3R5bGU+LmF7ZmlsbDojZDUzO30uYntmaWxsOiNmZmY7fS5je2ZpbGw6I2RkZDt9LmR7ZmlsbDojZmMwO30uZXtmaWxsOiM2YjU7fS5me2ZpbGw6IzRhNDt9Lmd7ZmlsbDojMTQ4O308L3N0eWxlPjwvZGVmcz48dGl0bGU+ZHVja2R1Y2tnbzwvdGl0bGU+PHBhdGggY2xhc3M9ImEiIGQ9Ik0xMjIuODgsNjEuNDRhNjEuNDQsNjEuNDQsMCwxLDAtNjEuNDQsNjEuNDQsNjEuNDQsNjEuNDQsMCwwLDAsNjEuNDQtNjEuNDRaIi8+PHBhdGggY2xhc3M9ImIiIGQ9Ik0xMTQuMzcsNjEuNDRhNTIuOTIsNTIuOTIsMCwxLDAtMTUuNSwzNy40Myw1Mi43Niw1Mi43NiwwLDAsMCwxNS41LTM3LjQzWm0tMTMuMTItMzkuOEE1Ni4yOSw1Ni4yOSwwLDEsMSw2MS40NCw1LjE1YTU2LjEyLDU2LjEyLDAsMCwxLDM5LjgxLDE2LjQ5WiIvPjxwYXRoIGNsYXNzPSJjIiBkPSJNNDMuMjQsMzAuMTVDMjYuMTcsMzQuMTMsMzIuNDMsNTgsMzIuNDMsNThsMTAuODEsNTIuOSw0LDEuNzEtNC04Mi40OVptLTQtMTAuMjRIMzQuN0w0MSwyMi4xOXMtNi4yNiwwLTYuMjYsNEM0OC4zNiwyNS42LDU0LjYxLDI5LDU0LjYxLDI5bC0xNS4zNi05LjFabTAsMFoiLz48cGF0aCBjbGFzcz0iYiIgZD0iTTc1LjY2LDExNS40OFM2Miw5My44Nyw2Miw3OS42NGMwLTI2LjczLDE3LjYzLTQsMTcuNjMtMjVTNjIsMjguNDQsNjIsMjguNDRjLTguNTMtMTAuOC0yNS04LjUzLTI1LTguNTNsNCwyLjI4cy00LDEuMTMtNS4xMiwyLjI3LDEwLjgxLTEuNywxNS45MywyLjg1QzMwLjcyLDI5LDM0LjEzLDQ2LjA4LDM0LjEzLDQ2LjA4bDExLjk1LDY4LjI3LDI5LjU4LDEuMTNabTAsMFoiLz48cGF0aCBjbGFzcz0iZCIgZD0iTTc1LjY2LDYwLjg3bDIxLjYyLTUuNjlDMTE2LjYyLDU4LDgwLjc4LDY4Ljg0LDc4LjUxLDY4LjI3Yy0xNy4wNy0yLjg1LTEyLDExLjM3LDguNTMsNi44MnM1LjEyLDExLjM4LTEzLjY1LDUuMTJjLTI2Ljc0LTcuMzktMTIuNTItMjAuNDgsMi4yNy0xOS4zNFoiLz48cGF0aCBjbGFzcz0iZSIgZD0iTTcwLDEwNS44MWwxLjE0LTEuN2MxMi41Miw0LjU1LDEzLjA5LDYuMjUsMTIuNTItNS4xMnMwLTExLjM4LTEzLjA5LTEuNzFjMC0yLjg0LTcuMzktMS43MS04LjUzLDAtMTEuOTUtNS4xMi0xMy4wOS02LjgzLTEyLjUyLDEuMTQsMS4xNCwxNi41LjU3LDEzLjY1LDExLjk1LDhsOC41My0uNTdabTAsMFoiLz48cGF0aCBjbGFzcz0iZiIgZD0iTTYwLjg3LDk5LjU2djYuODJjLjU3LDEuMTQsOS42NywxLjE0LDkuNjctMS4xNHMtNC41NSwxLjcxLTcuMzkuNTdTNjIsOTguNDIsNjIsOTguNDJsLTEuMTQsMS4xNFptMCwwWiIvPjxwYXRoIGNsYXNzPSJnIiBkPSJNNDguMzYsNDMuMjRjLTIuODUtMy40Mi0xMC4yNC0uNTctOC41NCw0LC41Ny0yLjI4LDQuNTUtNS42OSw4LjU0LTRabTE4LjIsMGMuNTctMy40Miw2LjI2LTQsOC0uNTdhOCw4LDAsMCwwLTgsLjU3Wm0tMTguNzcsOS4xYTEuMTQsMS4xNCwwLDEsMSwwLC41N3YtLjU3Wm0tNC41NSwyLjI3YTQsNCwwLDEsMCwwLS41N3YuNTdabTI5LjU4LTRhMS4xNCwxLjE0LDAsMSwxLDAsLjU3di0uNTdaTTY5LjQsNTIuOTFhMy40MiwzLjQyLDAsMSwwLDAtLjU3di41N1ptMCwwWiIvPjwvc3ZnPgo=" alt=""><span>DuckDuckGo</span></label><label class="eng"><input type="radio" name="engine" value="Startpage" checked><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI+PGNpcmNsZSBjeD0iOCIgY3k9IjgiIHI9IjcuNiIgZmlsbD0iIzBkNGE4ZiIvPjxwYXRoIGQ9Ik0xMC42IDUuMmEyLjkgMi45IDAgMCAwLTQuMSAwYy0xLjEgMS4xLTEuMSAyLjkgMCA0IDEuMSAxLjEgMi45IDEuMSA0IDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik05LjkgOS45IDEyIDEyIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=" alt=""><span>Startpage</span></label><label class="eng"><input type="radio" name="engine" value="Qwant"><img src="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTIwIDEyMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiBhcmlhLWxhYmVsPSJRd2FudCI+PHJlY3Qgd2lkdGg9IjEyMCIgaGVpZ2h0PSIxMjAiIHJ4PSIxNCIgZmlsbD0iIzIyMjgzMCIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDMwIDE2KSBzY2FsZSgyKSIgZmlsbD0iI0Y5RkFGQiI+PHBhdGggZD0iTTI4LjI3IDBsLTEuMTU1IDQuNDgyLTQuNDMzIDEuMTQzdi40NTdsNC40MzMgMS4xNDQgMS4xNTYgNC40ODFoLjQzMmwxLjE1Ni00LjQ4MSA0LjUzLTEuMTY5VjUuNjVsLTQuNTMtMS4xNjhMMjguNzAzIDBoLS40MzJ6Ii8+PHBhdGggZmlsbC1ydWxlPSJldmVub2RkIiBjbGlwLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0yNS41NDggMjEuMDJjMC04LjI3LTUuNzItMTIuNTI4LTEyLjc3NC0xMi41MjhDNS43MTkgOC40OTIgMCAxMi43NDggMCAyMS4wMmMwIDcuNjggNC44NSAxMS44MzkgMTEuMTI2IDEyLjQ0OSAzLjI0NyA1LjMxMiA3LjkgNi45ODQgMTMuMDI4IDUuNDc1bC4zNzMtLjQ3IDEuMDEyLTUuMDU0LS45MDItLjQ5Yy0yLjg4OSAyLjQ1My03LjUzMiAyLjQ1MS0xMC42MDguNTcyIDYuNDY2LS40NzQgMTEuNTE5LTQuNjU2IDExLjUxOS0xMi40ODJ6bS02LjA2MyAwYzAgNS42OS0yLjE3OCAxMC4zMDItNi43MSAxMC4zMDItNC43NjcgMC02LjcxLTQuNjEzLTYuNzEtMTAuMzAzczIuMDIyLTEwLjMwMiA2LjcxLTEwLjMwMmM0LjgyMyAwIDYuNzEgNC42MTIgNi43MSAxMC4zMDJ6Ii8+PC9nPjwvc3ZnPgo=" alt=""><span>Qwant</span></label><label class="eng"><input type="radio" name="engine" value="Google"><img src="data:image/svg+xml;base64,PHN2ZyB2ZXJzaW9uPSIxLjEiIHZpZXdCb3g9IjAgMCAyNjguMTUyMiAyNzMuODgyNyIgb3ZlcmZsb3c9ImhpZGRlbiIgeG1sOnNwYWNlPSJwcmVzZXJ2ZSIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6c3ZnPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMwZmJjNWMiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMGNiYTY1Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJnIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIuMjMxMjcyNyIgc3RvcC1jb2xvcj0iIzBmYmM1ZiIvPgogICAgICA8c3RvcCBvZmZzZXQ9Ii4zMTE1NDY4IiBzdG9wLWNvbG9yPSIjMGZiYzVmIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjM2NjAxMzEiIHN0b3AtY29sb3I9IiMwZmJjNWUiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuNDU3NTE2MyIgc3RvcC1jb2xvcj0iIzBmYmM1ZCIvPgogICAgICA8c3RvcCBvZmZzZXQ9Ii41NDAzMDUiIHN0b3AtY29sb3I9IiMxMmJjNTgiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuNjk5MzQ2NCIgc3RvcC1jb2xvcj0iIzI4YmYzYyIvPgogICAgICA8c3RvcCBvZmZzZXQ9Ii43NzEyNDE4IiBzdG9wLWNvbG9yPSIjMzhjMDJiIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjg2MDU2NjUiIHN0b3AtY29sb3I9IiM1MmMyMTgiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuOTE1MDMyNyIgc3RvcC1jb2xvcj0iIzY3YzMwZiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM4NmM1MDQiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImgiPgogICAgICA8c3RvcCBvZmZzZXQ9Ii4xNDE2MTIyIiBzdG9wLWNvbG9yPSIjMWFiZDRkIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjI0NzUxNTEiIHN0b3AtY29sb3I9IiM2ZWMzMGQiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuMzExNTQ2OCIgc3RvcC1jb2xvcj0iIzhhYzUwMiIvPgogICAgICA8c3RvcCBvZmZzZXQ9Ii4zNjYwMTMxIiBzdG9wLWNvbG9yPSIjYTJjNjAwIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjQ0NTY3MzUiIHN0b3AtY29sb3I9IiNjOGM5MDMiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuNTQwMzA1IiBzdG9wLWNvbG9yPSIjZWJjYjAzIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjYxNTYzNjMiIHN0b3AtY29sb3I9IiNmN2NkMDciLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuNjk5MzQ1NCIgc3RvcC1jb2xvcj0iI2ZkY2QwNCIvPgogICAgICA8c3RvcCBvZmZzZXQ9Ii43NzEyNDE4IiBzdG9wLWNvbG9yPSIjZmRjZTA1Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjg2MDU2NjEiIHN0b3AtY29sb3I9IiNmZmNlMGEiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImYiPgogICAgICA8c3RvcCBvZmZzZXQ9Ii4zMTU5MDQxIiBzdG9wLWNvbG9yPSIjZmY0YzNjIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjYwMzgxNzkiIHN0b3AtY29sb3I9IiNmZjY5MmMiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuNzI2ODM2NiIgc3RvcC1jb2xvcj0iI2ZmNzgyNSIvPgogICAgICA8c3RvcCBvZmZzZXQ9Ii44ODQ1MzQiIHN0b3AtY29sb3I9IiNmZjhkMWIiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZmY5ZjEzIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJiIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIuMjMxMjcyNyIgc3RvcC1jb2xvcj0iI2ZmNDU0MSIvPgogICAgICA8c3RvcCBvZmZzZXQ9Ii4zMTE1NDY4IiBzdG9wLWNvbG9yPSIjZmY0NTQwIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjQ1NzUxNjMiIHN0b3AtY29sb3I9IiNmZjQ2NDAiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuNTQwMzA1IiBzdG9wLWNvbG9yPSIjZmY0NzNmIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjY5OTM0NjQiIHN0b3AtY29sb3I9IiNmZjUxMzgiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuNzcxMjQxOCIgc3RvcC1jb2xvcj0iI2ZmNWIzMyIvPgogICAgICA8c3RvcCBvZmZzZXQ9Ii44NjA1NjY1IiBzdG9wLWNvbG9yPSIjZmY2YzI5Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2ZmOGMxOCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iZCI+CiAgICAgIDxzdG9wIG9mZnNldD0iLjQwODQ1NzgiIHN0b3AtY29sb3I9IiNmYjRlNWEiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZmY0NTQwIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJjIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIuMTMxNTQ2MSIgc3RvcC1jb2xvcj0iIzBjYmE2NSIvPgogICAgICA8c3RvcCBvZmZzZXQ9Ii4yMDk3ODQzIiBzdG9wLWNvbG9yPSIjMGJiODZkIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjI5NzI5NjkiIHN0b3AtY29sb3I9IiMwOWI0NzkiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuMzk2MjU3NSIgc3RvcC1jb2xvcj0iIzA4YWQ5MyIvPgogICAgICA8c3RvcCBvZmZzZXQ9Ii40NzcxMjQyIiBzdG9wLWNvbG9yPSIjMGFhNmE5Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjU2ODQyNDUiIHN0b3AtY29sb3I9IiMwZDljYzYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuNjY3Mzg1IiBzdG9wLWNvbG9yPSIjMTg5M2RkIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjc2ODcyNzMiIHN0b3AtY29sb3I9IiMyNThiZjEiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuODU4NTA2MyIgc3RvcC1jb2xvcj0iIzMwODZmZiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iZSI+CiAgICAgIDxzdG9wIG9mZnNldD0iLjM2NjAxMzEiIHN0b3AtY29sb3I9IiNmZjRlM2EiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuNDU3NTE2MyIgc3RvcC1jb2xvcj0iI2ZmOGExYiIvPgogICAgICA8c3RvcCBvZmZzZXQ9Ii41NDAzMDUiIHN0b3AtY29sb3I9IiNmZmEzMTIiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuNjE1NjM2MyIgc3RvcC1jb2xvcj0iI2ZmYjYwYyIvPgogICAgICA8c3RvcCBvZmZzZXQ9Ii43NzEyNDE4IiBzdG9wLWNvbG9yPSIjZmZjZDBhIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjg2MDU2NjUiIHN0b3AtY29sb3I9IiNmZWNmMGEiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuOTE1MDMyNyIgc3RvcC1jb2xvcj0iI2ZlY2YwOCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmZGNkMDEiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgeGxpbms6aHJlZj0iI2EiIGlkPSJzIiB4MT0iMjE5LjY5OTciIHkxPSIzMjkuNTM1MSIgeDI9IjI1NC40NjczIiB5Mj0iMzI5LjUzNTEiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIi8+CiAgICA8cmFkaWFsR3JhZGllbnQgeGxpbms6aHJlZj0iI2IiIGlkPSJtIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgZ3JhZGllbnRUcmFuc2Zvcm09Im1hdHJpeCgtMS45MzY4ODUsMS4wNDMwMDEsMS40NTU3MzEsMi41NTU0MjIsMjkwLjUyNTQsLTQwMC42MzM4KSIgY3g9IjEwOS42MjY3IiBjeT0iMTM1Ljg2MTkiIGZ4PSIxMDkuNjI2NyIgZnk9IjEzNS44NjE5IiByPSI3MS40NjAwMSIvPgogICAgPHJhZGlhbEdyYWRpZW50IHhsaW5rOmhyZWY9IiNjIiBpZD0ibiIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIGdyYWRpZW50VHJhbnNmb3JtPSJtYXRyaXgoLTMuNTEyNTk1LC00LjQ1ODA5LC0xLjY5MjU0NywxLjI2MDYxNiw4NzAuODAwNiwxOTEuNTU0KSIgY3g9IjQ1LjI1ODY2IiBjeT0iMjc5LjI3MzgiIGZ4PSI0NS4yNTg2NiIgZnk9IjI3OS4yNzM4IiByPSI3MS40NjAwMSIvPgogICAgPHJhZGlhbEdyYWRpZW50IHhsaW5rOmhyZWY9IiNkIiBpZD0ibCIgY3g9IjMwNC4wMTY2IiBjeT0iMTE4LjAwODkiIGZ4PSIzMDQuMDE2NiIgZnk9IjExOC4wMDg5IiByPSI0Ny44NTQ0NSIgZ3JhZGllbnRUcmFuc2Zvcm09Im1hdHJpeCgyLjA2NDM1MywtNC45MjY4MzJlLTYsLTIuOTAxNTMxZS02LDIuNTkyMDQxLC0yOTcuNjc4OCwtMTUxLjc0NjkpIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIvPgogICAgPHJhZGlhbEdyYWRpZW50IHhsaW5rOmhyZWY9IiNlIiBpZD0ibyIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIGdyYWRpZW50VHJhbnNmb3JtPSJtYXRyaXgoLTAuMjQ4NTc4MywyLjA4MzEzOCwyLjk2MjQ4NiwwLjMzNDE2NjgsLTI1NS4xNDYzLC0zMzEuMTYzNikiIGN4PSIxODEuMDAxIiBjeT0iMTc3LjIwMTMiIGZ4PSIxODEuMDAxIiBmeT0iMTc3LjIwMTMiIHI9IjcxLjQ2MDAxIi8+CiAgICA8cmFkaWFsR3JhZGllbnQgeGxpbms6aHJlZj0iI2YiIGlkPSJwIiBjeD0iMjA3LjY3MzMiIGN5PSIxMDguMDk3MiIgZng9IjIwNy42NzMzIiBmeT0iMTA4LjA5NzIiIHI9IjQxLjEwMjUiIGdyYWRpZW50VHJhbnNmb3JtPSJtYXRyaXgoLTEuMjQ5MjA2LDEuMzQzMjYzLC0zLjg5NjgzNywtMy40MjU2OTMsODgwLjUwMTEsMTk0LjkwNTEpIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIvPgogICAgPHJhZGlhbEdyYWRpZW50IHhsaW5rOmhyZWY9IiNnIiBpZD0iciIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIGdyYWRpZW50VHJhbnNmb3JtPSJtYXRyaXgoLTEuOTM2ODg1LC0xLjA0MzAwMSwxLjQ1NTczMSwtMi41NTU0MjIsMjkwLjUyNTQsODM4LjY4MzQpIiBjeD0iMTA5LjYyNjciIGN5PSIxMzUuODYxOSIgZng9IjEwOS42MjY3IiBmeT0iMTM1Ljg2MTkiIHI9IjcxLjQ2MDAxIi8+CiAgICA8cmFkaWFsR3JhZGllbnQgeGxpbms6aHJlZj0iI2giIGlkPSJqIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgZ3JhZGllbnRUcmFuc2Zvcm09Im1hdHJpeCgtMC4wODE0MDIsLTEuOTM3MjIsMi45MjY3MzcsLTAuMTE2MjUwOCwtMjE1LjEzNDUsNjMyLjg2MDYpIiBjeD0iMTU0Ljg2OTciIGN5PSIxNDUuOTY5MSIgZng9IjE1NC44Njk3IiBmeT0iMTQ1Ljk2OTEiIHI9IjcxLjQ2MDAxIi8+CiAgICA8ZmlsdGVyIGlkPSJxIiB4PSItLjA0ODQyODczIiB5PSItLjA1ODIyNDEiIHdpZHRoPSIxLjA5Njg1NyIgaGVpZ2h0PSIxLjExNjQ0OCIgY29sb3ItaW50ZXJwb2xhdGlvbi1maWx0ZXJzPSJzUkdCIj4KICAgICAgPGZlR2F1c3NpYW5CbHVyIHN0ZERldmlhdGlvbj0iMS43MDA5MTQiLz4KICAgIDwvZmlsdGVyPgogICAgPGZpbHRlciBpZD0iayIgeD0iLS4wMTY3MDA4NCIgeT0iLS4wMTAwOTg1NiIgd2lkdGg9IjEuMDMzNDAyIiBoZWlnaHQ9IjEuMDIwMTk3IiBjb2xvci1pbnRlcnBvbGF0aW9uLWZpbHRlcnM9InNSR0IiPgogICAgICA8ZmVHYXVzc2lhbkJsdXIgc3RkRGV2aWF0aW9uPSIuMjQxOTM2NyIvPgogICAgPC9maWx0ZXI+CiAgICA8Y2xpcFBhdGggY2xpcFBhdGhVbml0cz0idXNlclNwYWNlT25Vc2UiIGlkPSJpIj4KICAgICAgPHBhdGggZD0iTTM3MS4zNzg0IDE5My4yNDA2SDIzNy4wODI1djUzLjQzNzVoNzcuMTY3Yy0xLjI0MDUgNy41NjI3LTQuMDI1OSAxNS4wMDI0LTguMTA0OSAyMS43ODYyLTQuNjczNCA3Ljc3MjMtMTAuNDUxMSAxMy42ODk1LTE2LjM3MyAxOC4xOTU3LTE3LjczODkgMTMuNDk4My0zOC40MiAxNi4yNTg0LTUyLjc4MjggMTYuMjU4NC0zNi4yODI0IDAtNjcuMjgzMy0yMy4yODY1LTc5LjI4NDQtNTQuOTI4Ny0uNDg0My0xLjE0ODItLjgwNTktMi4zMzQ0LTEuMTk3NS0zLjUwNjgtMi42NTItOC4wNTMzLTQuMTAxLTE2LjU4MjUtNC4xMDEtMjUuNDQ3NCAwLTkuMjI2IDEuNTY5MS0xOC4wNTc1IDQuNDMwMS0yNi4zOTg1IDExLjI4NTEtMzIuODk2NyA0Mi45ODQ5LTU3LjQ2NzQgODAuMTc4OS01Ny40Njc0IDcuNDgxMSAwIDE0LjY4NTQuODg0MyAyMS41MTczIDIuNjQ4MSAxNS42MTM1IDQuMDMwOSAyNi42NTc4IDExLjk2OTggMzMuNDI1MiAxOC4yNDk0bDQwLjgzNC0zOS43MTExYy0yNC44MzktMjIuNjE2LTU3LjIxOTQtMzYuMzIwMS05NS44NDQ0LTM2LjMyMDEtMzAuODc4Mi0uMDAwNjYtNTkuMzg2MyA5LjU1MzA4LTgyLjc0NzcgMjUuNjk5Mi0xOC45NDU0IDEzLjA5NDEtMzQuNDgzMyAzMC42MjU0LTQ0Ljk2OTUgNTAuOTg2MS05Ljc1MzY2IDE4Ljg3ODUtMTUuMDk0NDEgMzkuNzk5NC0xNS4wOTQ0MSA2Mi4yOTM0IDAgMjIuNDk1IDUuMzQ4OTEgNDMuNjMzNCAxNS4xMDI2MSA2Mi4zMzc0di4xMjZjMTAuMzAyMyAxOS44NTY3IDI1LjM2NzggMzYuOTUzNyA0My42NzgzIDQ5Ljk4NzggMTUuOTk2MiAxMS4zODY2IDQ0LjY3ODkgMjYuNTUxNiA4NC4wMzA3IDI2LjU1MTYgMjIuNjMwMSAwIDQyLjY4NjctNC4wNTE3IDYwLjM3NDgtMTEuNjQ0NyAxMi43Ni01LjQ3NzUgMjQuMDY1NS0xMi42MjE3IDM0LjMwMTItMjEuODAzNiAxMy41MjQ3LTEyLjEzMjMgMjQuMTE2OC0yNy4xMzg4IDMxLjM0NjUtNDQuNDA0MSA3LjIyOTctMTcuMjY1NCAxMS4wOTctMzYuNzg5NSAxMS4wOTctNTcuOTU3IDAtOS44NTgtLjk5NzEtMTkuODY5NC0yLjY4ODEtMjguOTY4NFoiIGZpbGw9IiMwMDAiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgogIDxnIHRyYW5zZm9ybT0ibWF0cml4KDAuOTU3OTIyLDAsMCwwLjk4NTI1NSwtOTAuMTc0MzYsLTc4Ljg1NTc3KSI+CiAgICA8ZyBjbGlwLXBhdGg9InVybCgjaSkiPgogICAgICA8cGF0aCBkPSJNOTIuMDc1NjMgMjE5Ljk1ODVjLjE0ODQ0IDIyLjE0IDYuNTAxNCA0NC45ODMgMTYuMTE3NjcgNjMuNDIzNHYuMTI2OWM2Ljk0ODIgMTMuMzkxOSAxNi40NDQ0IDIzLjk3MDQgMjcuMjYwNCAzNC40NTE4bDY1LjMyNi0yMy42N2MtMTIuMzU5My02LjIzNDQtMTQuMjQ1Mi0xMC4wNTQ2LTIzLjEwNDgtMTcuMDI1My05LjA1MzctOS4wNjU4LTE1LjgwMTUtMTkuNDczNS0yMC4wMDM4LTMxLjY3N2gtLjE2OTNsLjE2OTMtLjEyNjljLTIuNzY0Ni04LjA1ODctMy4wMzczLTE2LjYxMjktMy4xMzkzLTI1LjUwMjlaIiBmaWxsPSJ1cmwoI2opIiBmaWx0ZXI9InVybCgjaykiLz4KICAgICAgPHBhdGggZD0iTTIzNy4wODM1IDc5LjAyNDkxYy02LjQ1NjggMjIuNTI1NjktMy45ODggNDQuNDIxMzkgMCA1Ny4xNjEyOSA3LjQ1NjEuMDA1NSAxNC42Mzg4Ljg4ODEgMjEuNDQ5NCAyLjY0NjQgMTUuNjEzNSA0LjAzMDkgMjYuNjU2NiAxMS45NyAzMy40MjQgMTguMjQ5Nmw0MS44Nzk0LTQwLjcyNTZjLTI0LjgwOTQtMjIuNTg5MDQtNTQuNjY2My0zNy4yOTYxLTk2Ljc1MjgtMzcuMzMxNjlaIiBmaWxsPSJ1cmwoI2wpIiBmaWx0ZXI9InVybCgjaykiLz4KICAgICAgPHBhdGggZD0iTTIzNi45NDM0IDc4Ljg0Njc4Yy0zMS42NzA5LS4wMDA2OC02MC45MTA3IDkuNzk4MzMtODQuODcxOCAyNi4zNTkwMi04Ljg5NjggNi4xNDktMTcuMDYxMiAxMy4yNTIxLTI0LjMzMTEgMjEuMTUwOS0xLjkwNDUgMTcuNzQyOSAxNC4yNTY5IDM5LjU1MDcgNDYuMjYxNSAzOS4zNzAyIDE1LjUyODQtMTcuOTM3MyAzOC40OTQ2LTI5LjU0MjcgNjQuMDU2MS0yOS41NDI3LjAyMzMgMCAuMDQ2LjAwMTkuMDY5My4wMDJsLTEuMDQzOS01Ny4zMzUzNmMtLjA0NzItLjAwMDAzLS4wOTI5LS4wMDQwNi0uMTQwMS0uMDA0MDZaIiBmaWxsPSJ1cmwoI20pIiBmaWx0ZXI9InVybCgjaykiLz4KICAgICAgPHBhdGggZD0ibTM0MS40NzUxIDIyNi4zNzg4LTI4LjI2ODUgMTkuMjg0OGMtMS4yNDA1IDcuNTYyNy00LjAyNzggMTUuMDAyMy04LjEwNjggMjEuNzg2MS00LjY3MzQgNy43NzIzLTEwLjQ1MDYgMTMuNjg5OC0xNi4zNzI1IDE4LjE5Ni0xNy43MDIyIDEzLjQ3MDQtMzguMzI4NiAxNi4yNDM5LTUyLjY4NzcgMTYuMjU1My0xNC44NDE1IDI1LjEwMTgtMTcuNDQzNSAzNy42NzQ5IDEuMDQzOSA1Ny45MzQyIDIyLjg3NjItLjAxNjcgNDMuMTU3LTQuMTE3NCA2MS4wNDU4LTExLjc5NjUgMTIuOTMxMi01LjU1MSAyNC4zODc5LTEyLjc5MTMgMzQuNzYwOS0yMi4wOTY0IDEzLjcwNjEtMTIuMjk1IDI0LjQ0MjEtMjcuNTAzNCAzMS43Njg4LTQ1LjAwMDMgNy4zMjY3LTE3LjQ5NyAxMS4yNDQ2LTM3LjI4MjIgMTEuMjQ0Ni01OC43MzM2WiIgZmlsbD0idXJsKCNuKSIgZmlsdGVyPSJ1cmwoI2spIi8+CiAgICAgIDxwYXRoIGQ9Ik0yMzQuOTk1NiAxOTEuMjEwNHY1Ny40OTgxaDEzNi4wMDYyYzEuMTk2Mi03Ljg3NDUgNS4xNTIzLTE4LjA2NDQgNS4xNTIzLTI2LjUwMDEgMC05Ljg1OC0uOTk2My0yMS44OTktMi42ODczLTMwLjk5OFoiIGZpbGw9IiMzMDg2ZmYiIGZpbHRlcj0idXJsKCNrKSIvPgogICAgICA8cGF0aCBkPSJNMTI4LjM4OTQgMTI0LjMyNjhjLTguMzkzIDkuMTE5MS0xNS41NjMyIDE5LjMyNi0yMS4yNDgzIDMwLjM2NDYtOS43NTM1MSAxOC44Nzg1LTE1LjA5NDAyIDQxLjgyOTUtMTUuMDk0MDIgNjQuMzIzNSAwIC4zMTcuMDI2NDIuNjI3MS4wMjg1NS45NDM2IDQuMzE5NTMgOC4yMjQ0IDU5LjY2NjQ3IDYuNjQ5NSA2Mi40NTYxNyAwLS4wMDM1LS4zMTAzLS4wMzg3LS42MTI4LS4wMzg3LS45MjM4IDAtOS4yMjYgMS41Njk2LTE2LjAyNjIgNC40MzA2LTI0LjM2NzIgMy41Mjk0LTEwLjI4ODUgOS4wNTU3LTE5Ljc2MjggMTYuMTIyMy0yNy45MjU3IDEuNjAxOS0yLjAzMDkgNS44NzQ4LTYuMzk2OSA3LjEyMTQtOS4wMTU3LjQ3NDktLjk5NzUtLjg2MjEtMS41NTc0LS45MzY5LTEuOTA4NS0uMDgzNi0uMzkyNy0xLjg3NjItLjA3NjktMi4yNzc4LS4zNjk0LTEuMjc1MS0uOTI4OC0zLjgwMDEtMS40MTM4LTUuMzMzNC0xLjg0NDktMy4yNzcyLS45MjE1LTguNzA4NS0yLjk1MzYtMTEuNzI1Mi01LjA2MDEtOS41MzU3LTYuNjU4Ni0yNC40MTctMTQuNjEyMi0zMy41MDQ3LTI0LjIxNjRaIiBmaWxsPSJ1cmwoI28pIiBmaWx0ZXI9InVybCgjaykiLz4KICAgICAgPHBhdGggZD0iTTE2Mi4wOTg5IDE1NS44NTY5YzIyLjExMjMgMTMuMzAxMyAyOC40NzE0LTYuNzEzOSA0My4xNzMtMTIuOTc3MUwxNzkuNjk4IDkwLjIxNTY4Yy05LjQwNzUgMy45MjY0Mi0xOC4yOTU3IDguODA0NjUtMjYuNTQyNiAxNC41MDQ0Mi0xMi4zMTYgOC41MTIyLTIzLjE5MiAxOC44OTk1LTMyLjE3NjMgMzAuNzIwNFoiIGZpbGw9InVybCgjcCkiIGZpbHRlcj0idXJsKCNxKSIvPgogICAgICA8cGF0aCBkPSJNMTcxLjA5ODcgMjkwLjIyMmMtMjkuNjgyOSAxMC42NDEzLTM0LjMyOTkgMTEuMDIzLTM3LjA2MjIgMjkuMjkwMyA1LjIyMTMgNS4wNTk3IDEwLjgzMTIgOS43NCAxNi43OTI2IDEzLjk4MzUgMTUuOTk2MiAxMS4zODY3IDQ2Ljc2NiAyNi41NTE3IDg2LjExNzggMjYuNTUxNy4wNDYyIDAgLjA5MDQtLjAwNC4xMzY2LS4wMDR2LTU5LjE1NzRjLS4wMjk4LjAwMDEtLjA2NC4wMDItLjA5MzguMDAyLTE0LjczNTkgMC0yNi41MTEzLTMuODQzNS0zOC41ODQ4LTEwLjUyNzMtMi45NzY4LTEuNjQ3OS04LjM3NzUgMi43NzcyLTExLjEyMjkuNzk5LTMuNzg2NS0yLjcyODQtMTIuODk5MSAyLjM1MDgtMTYuMTgzMy0uOTM3OFoiIGZpbGw9InVybCgjcikiIGZpbHRlcj0idXJsKCNrKSIvPgogICAgICA8cGF0aCBkPSJNMjE5LjY5OTcgMjk5LjAyMjd2NTkuOTk1OWM1LjUwNi42NDAyIDExLjIzNjEgMS4wMjg5IDE3LjI0NzIgMS4wMjg5IDYuMDI1OSAwIDExLjg1NTYtLjMwNzMgMTcuNTIwNC0uODcyM3YtNTkuNzQ4MWMtNi4zNDgyIDEuMDc3Ny0xMi4zMjcyIDEuNDYxLTE3LjQ3NzYgMS40NjEtNS45MzE4IDAtMTEuNzAwNS0uNjg1OC0xNy4yOS0xLjg2NTRaIiBvcGFjaXR5PSIuNSIgZmlsbD0idXJsKCNzKSIgZmlsdGVyPSJ1cmwoI2spIi8+CiAgICA8L2c+CiAgPC9nPgo8L3N2Zz4K" alt=""><span>Google</span></label></div>
+      <button class="go" data-next data-es="Continuar">Continue</button>
+      <button class="back" data-back data-es="Atrás">Back</button>
+    </div>
+    <div class="step" data-step="3">
+      <h2 data-es="Color de tu perfil">Your profile colour</h2>
+      <p class="sub" data-es="Tiñe la barra y las pestañas.">Tints the toolbar and tabs.</p>
+      <div class="sws"><label class="sw"><input type="radio" name="color" value="default" checked><i style="background:#09429f"></i><span data-es="Sistema">System</span></label><label class="sw"><input type="radio" name="color" value="lagoon"><i style="background:#238ad6"></i><span data-es="Laguna">Lagoon</span></label><label class="sw"><input type="radio" name="color" value="tide"><i style="background:#1b9db2"></i><span data-es="Marea">Tide</span></label><label class="sw"><input type="radio" name="color" value="pine"><i style="background:#2a9d5b"></i><span data-es="Pino">Pine</span></label><label class="sw"><input type="radio" name="color" value="sun"><i style="background:#d68b00"></i><span data-es="Sol">Sun</span></label><label class="sw"><input type="radio" name="color" value="flame"><i style="background:#d94862"></i><span data-es="Llama">Flame</span></label><label class="sw"><input type="radio" name="color" value="lavender"><i style="background:#8f4bd8"></i><span data-es="Lavanda">Lavender</span></label><label class="sw"><input type="radio" name="color" value="smoke"><i style="background:#b89b82"></i><span data-es="Humo">Smoke</span></label></div>
+      <p class="hint" data-es="Déjalo en Sistema si quieres que el color se adapte a cada página.">Leave it on System if you want the colour to adapt to each page.</p>
+      <button class="go" id="w-save" data-es="Empezar a navegar">Start browsing</button>
+      <button class="back" data-back data-es="Atrás">Back</button>
+      <p class="note" id="w-note" hidden data-es="Guardado. Reinicia Sailor para aplicar el idioma.">Saved. Restart Sailor to apply the language.</p>
+    </div>
+    <div class="dots"><i class="a"></i><i></i><i></i></div>
   </div>
 
   <script>
@@ -490,82 +421,94 @@
       }
     } catch (e) {}
 
-    // English: First-run setup. The language and the search engine are saved
-    // by sailor.cfg through the SailorSaveSetup event.
-    // Español: Configuración inicial. El idioma y el buscador los guarda
-    // sailor.cfg con el evento SailorSaveSetup.
+    // English: First-run wizard (setup=1), update notice (migrate=1) and Spanish text.
+    // The choices go to sailor.cfg as an event and in the URL (apply=).
+    // Español: Asistente del primer arranque (setup=1), aviso de cambio de nombre
+    // (migrate=1) y texto en español. Las decisiones llegan a sailor.cfg como
+    // evento y en la URL (apply=).
     (function () {
       var params = new URLSearchParams(location.search);
+      var es = /^es/i.test(navigator.language || "");
+      if (es) {
+        Array.prototype.forEach.call(document.querySelectorAll("[data-es]"), function (el) {
+          el.textContent = el.getAttribute("data-es");
+        });
+      }
+      if (params.get("migrate") === "1") {
+        var notice = document.getElementById("notice");
+        if (notice) { notice.hidden = false; }
+      }
       if (params.get("setup") !== "1" && params.get("done") !== "1") { return; }
+      var wiz = document.getElementById("wiz");
+      var wrap = document.querySelector(".wrap");
+      if (!wiz) { return; }
+      if (params.get("done") === "1") { return; }
+      wiz.hidden = false;
+      if (wrap) { wrap.hidden = true; }
 
-      var setup = document.getElementById("setup");
-      var language = document.getElementById("setup-lang");
-      var saveButton = document.getElementById("setup-save");
-      var note = document.getElementById("setup-note");
-      if (!setup || !language || !saveButton) { return; }
-
-      var browserLang = (navigator.language || "en-US");
-      var match = Array.prototype.find.call(language.options, function (option) {
-        return option.value === browserLang;
-      });
-      if (!match) {
-        var short = browserLang.split("-")[0];
-        match = Array.prototype.find.call(language.options, function (option) {
-          return option.value.split("-")[0] === short;
-        });
+      var country = document.getElementById("w-country");
+      var lang = document.getElementById("w-lang");
+      var ZONES = {
+        "Europe/Madrid": "ES", "Atlantic/Canary": "ES", "America/Mexico_City": "MX", "America/Bogota": "CO",
+        "America/Santiago": "CL", "America/Argentina/Buenos_Aires": "AR", "America/New_York": "US", "America/Chicago": "US",
+        "America/Denver": "US", "America/Los_Angeles": "US", "America/Phoenix": "US", "America/Anchorage": "US",
+        "Europe/London": "GB", "Europe/Paris": "FR", "Europe/Berlin": "DE", "Europe/Vienna": "AT", "Europe/Rome": "IT",
+        "Europe/Lisbon": "PT", "America/Sao_Paulo": "BR", "Asia/Tokyo": "JP", "Asia/Shanghai": "CN",
+        "Europe/Amsterdam": "NL", "Europe/Warsaw": "PL", "Europe/Moscow": "RU", "America/Toronto": "CA", "Australia/Sydney": "AU"
+      };
+      var guess = "";
+      try { guess = ZONES[Intl.DateTimeFormat().resolvedOptions().timeZone] || ""; } catch (e) {}
+      var tag = navigator.language || "en-US";
+      if (!guess && /-/.test(tag)) { guess = tag.split("-")[1].toUpperCase(); }
+      if (!Array.prototype.some.call(country.options, function (o) { return o.value === guess; })) { guess = "US"; }
+      country.value = guess;
+      function pickLang(want) {
+        var m = Array.prototype.find.call(lang.options, function (o) { return o.value === want; }) ||
+                Array.prototype.find.call(lang.options, function (o) { return o.value.split("-")[0] === want.split("-")[0]; });
+        if (m) { lang.value = m.value; }
       }
-      if (match) { language.value = match.value; }
+      // English: the system language wins over the country's default language.
+      // Español: el idioma del sistema gana al idioma por defecto del país.
+      pickLang(tag);
+      country.addEventListener("change", function () {
+        pickLang(country.options[country.selectedIndex].getAttribute("data-lang"));
+      });
 
-      setup.hidden = false;
+      var steps = wiz.querySelectorAll(".step"), dots = wiz.querySelectorAll(".dots i"), at = 0;
+      function show(n) {
+        at = n;
+        Array.prototype.forEach.call(steps, function (st, i) { st.classList.toggle("on", i === n); });
+        Array.prototype.forEach.call(dots, function (d, i) { d.classList.toggle("a", i === n); });
+      }
+      Array.prototype.forEach.call(wiz.querySelectorAll("[data-next]"), function (b) {
+        b.addEventListener("click", function () { show(Math.min(at + 1, steps.length - 1)); });
+      });
+      Array.prototype.forEach.call(wiz.querySelectorAll("[data-back]"), function (b) {
+        b.addEventListener("click", function () { show(Math.max(at - 1, 0)); });
+      });
 
-      saveButton.addEventListener("click", function () {
-        var picked = document.querySelector('input[name="engine"]:checked');
+      var save = document.getElementById("w-save");
+      save.addEventListener("click", function () {
+        var eng = document.querySelector('input[name="engine"]:checked');
+        var col = document.querySelector('input[name="color"]:checked');
         var payload = JSON.stringify({
-          lang: language.value || "",
-          engine: picked ? picked.value : "Startpage",
-          push: !!(document.getElementById("setup-push") || {}).checked
+          lang: lang.value || "",
+          country: country.value || "",
+          engine: eng ? eng.value : "Startpage",
+          color: col ? col.value : "default",
+          push: !!document.getElementById("w-push").checked
         });
-        saveButton.disabled = true;
-        // English: Send the choices both as an event (read by the browser
-        // when it can reach this page) and in the URL, so one of the two always
-        // gets through even if the defaults are kept.
-        // Español: Enviar las decisiones como evento (lo lee el navegador si
-        // alcanza esta página) y también en la URL, para que una de las dos
-        // llegue siempre aunque se dejen los valores por defecto.
-        try {
-          document.dispatchEvent(new CustomEvent("SailorSaveSetup", { detail: payload }));
-        } catch (e) {}
+        save.disabled = true;
+        try { document.dispatchEvent(new CustomEvent("SailorSaveSetup", { detail: payload })); } catch (e) {}
         var v = params.get("v") || "";
-        // English: If the browser never reloads the page, close the dialog
-        // anyway after a moment instead of leaving the user stuck.
-        // Español: Si el navegador no recarga la página, cerrar el diálogo
-        // igualmente en vez de dejar al usuario atascado.
         window.setTimeout(function () {
+          var note = document.getElementById("w-note");
           if (note) { note.hidden = false; }
-          window.setTimeout(function () { setup.hidden = true; }, 1200);
+          window.setTimeout(function () { wiz.hidden = true; if (wrap) { wrap.hidden = false; } }, 1200);
         }, 2500);
-        location.href = "welcome.html?v=" + encodeURIComponent(v) +
-                        "&done=1&apply=" + encodeURIComponent(payload);
+        location.href = "welcome.html?v=" + encodeURIComponent(v) + "&done=1&apply=" + encodeURIComponent(payload);
       });
-
-      // English: After the browser applies the choices, confirm the save.
-      // Español: Después de que el navegador aplique las decisiones, confirmar.
-      if (params.get("done") === "1" && note) {
-        note.hidden = false;
-        window.setTimeout(function () { setup.hidden = true; }, 1600);
-      }
     })();
-
-    // English: Show the setup text in Spanish when the system language is Spanish.
-    // Español: Mostrar el texto del asistente en español si el sistema está en español.
-    (function () {
-      if (!/^es/i.test(navigator.language || "")) { return; }
-      Array.prototype.forEach.call(document.querySelectorAll("#setup [data-es]"), function (el) {
-        el.textContent = el.getAttribute("data-es");
-      });
-      var note = document.getElementById("setup-note");
-      if (note) { note.textContent = "Guardado. Reinicia Sailor para aplicar el idioma."; }
-    })();
-  </script>
+</script>
 </body>
 </html>
