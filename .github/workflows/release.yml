@@ -131,11 +131,25 @@ jobs:
         run: |
           ./build_sailor.sh --version "$VERSION" --os windows amd64
 
+      # English: Seafari installs look for the old installer name when they update, so the
+      # same Windows installer is also published under it (it installs Sailor in place).
+      # Español: Los Seafari ya instalados buscan el nombre antiguo del instalador al
+      # actualizar, así que el mismo instalador de Windows se publica también con él
+      # (instala Sailor en el mismo sitio).
+      - name: Keep the old Windows installer name
+        if: matrix.arch == 'amd64'
+        run: |
+          for f in Sailor-*-windows-*-setup.exe; do
+            [ -f "$f" ] && cp "$f" "Seafari-${f#Sailor-}"
+          done
+
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
           files: |
             sailor_*.deb
+            seafari_*_all.deb
+            Seafari-*-windows-*-setup.exe
             Sailor-*.AppImage
             sailor-*.rpm
             sailor-*.pkg.tar.zst

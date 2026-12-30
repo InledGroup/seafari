@@ -6838,9 +6838,8 @@ StartupWMClass=sailor
 EOF
 cat <<EOF > "$DEB_ROOT/DEBIAN/control"
 Package: sailor
-Replaces: seafari
-Conflicts: seafari
-Provides: seafari
+Replaces: seafari (<< $VERSION)
+Breaks: seafari (<< $VERSION)
 Version: $VERSION
 Architecture: $DEB_ARCH
 Maintainer: Sailor Team
@@ -6934,6 +6933,30 @@ EOF
 chmod +x "$POSTINSTALL"
 cp "$POSTINSTALL" "$DEB_ROOT/DEBIAN/postinst"
 dpkg-deb --build --root-owner-group "$DEB_ROOT" "sailor_${VERSION}_${DEB_ARCH}.deb"
+
+# English: Transitional package: updating the old "seafari" package pulls in "sailor"
+# (which replaces the old one). Built once, on the amd64 run, because it is arch-independent.
+# Español: Paquete de transición: actualizar el paquete antiguo "seafari" instala "sailor"
+# (que reemplaza al antiguo). Se construye una sola vez, en la ejecución amd64, por ser
+# independiente de la arquitectura.
+if [ "$ARCH_TYPE" = "amd64" ] && [ "$TARGET_OS" = "linux" ]; then
+    TRANS_DIR="$WORKSPACE/seafari-transitional"
+    rm -rf "$TRANS_DIR"
+    mkdir -p "$TRANS_DIR/DEBIAN"
+    cat <<EOF_TRANS > "$TRANS_DIR/DEBIAN/control"
+Package: seafari
+Version: $VERSION
+Architecture: all
+Maintainer: Sailor Team
+Depends: sailor (>= $VERSION)
+Section: oldlibs
+Priority: optional
+Description: Transitional package: Seafari is now called Sailor
+ Seafari has been renamed Sailor. This empty package only pulls in the
+ sailor package and can be removed once the update has finished.
+EOF_TRANS
+    dpkg-deb --build --root-owner-group "$TRANS_DIR" "seafari_${VERSION}_all.deb"
+fi
 
 if [ "$SKIP_RPM" == "true" ]; then
     echo "Skipping RPM and Arch Linux (pacman) packaging (--skip-rpm)..."

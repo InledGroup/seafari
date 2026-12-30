@@ -1,6 +1,6 @@
 <div align="left">
   <img src="sailor.png" alt="Sailor Logo" width="110" align="left" style="margin-right: 20px;">
-  <h1>Sailor</h1>
+  <h1>Sailor <sub><small>(formerly Seafari)</small></sub></h1>
 </div>
 
 Sailor is a browser made on top of Waterfox. It follows the Waterfox releases and is fully open-source.  
@@ -11,14 +11,12 @@ Sailor replicates the UI and look of Safari and can be recognized as Safari. Can
 **Sailor is the default browser of our distro PulsarOS and PearOS!**
 
 
-(here some old demos, i have to update them)
-<p align="center">
-  <img src="demo-seafari-v2.6.gif" alt="Sailor demo" width="85%">
-</p>
+> **Seafari is now Sailor.** Same browser, new name and a new logo. Your profiles, bookmarks, passwords and settings are kept:
+> updating the old `seafari` package installs `sailor`, and the first start shows a short notice. Close the browser and open it again to see the new logo.
 
 <p align="center">
-  <img src="demo.png" alt="Sailor demo" width="55%">
-</p>  
+  <img src="screenshot.png" alt="Sailor, new tab page" width="85%">
+</p>
 
 ## v5: Waterfox as base, a lot of new functionality and fixes 
 - Now Sailor uses Waterfox as base: no Mozilla ads/tracking/weird things
