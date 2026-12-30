@@ -5886,7 +5886,7 @@ if [ "$TARGET_OS" != "windows" ]; then
         mv "$FIREFOX_DIR/waterfox" "$FIREFOX_DIR/sailor"
     fi
     if [ -f "$FIREFOX_DIR/sailor-bin" ]; then
-        patch_binary_strings "$FIREFOX_DIR/sailor-bin" "Waterfox=Seafari" "BrowserWorks=Inled Group" "waterfox=seafari"
+        patch_binary_strings "$FIREFOX_DIR/sailor-bin" "Waterfox=Sailor" "BrowserWorks=Inled Group" "waterfox=seafari"
         rm -f "$FIREFOX_DIR/sailor-bin.sig" "$FIREFOX_DIR/waterfox-bin.sig"
         rm -f "$FIREFOX_DIR/waterfox.sig" "$FIREFOX_DIR/sailor.sig"
         echo "  $( "$FIREFOX_DIR/sailor-bin" --version 2>/dev/null | head -n1 )"
