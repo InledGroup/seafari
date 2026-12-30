@@ -4503,17 +4503,41 @@ try {
       // --- Dynamic Adaptive Toolbar Luminance Detector ---
       function updateToolbarLuminance() {
         try {
-          var bg = win.getComputedStyle(toolbox).backgroundColor || "";
-          var isDark = true;
-          var m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-          if (m) {
-            var r = parseInt(m[1], 10);
-            var g = parseInt(m[2], 10);
-            var b = parseInt(m[3], 10);
-            var lum = 0.299 * r + 0.587 * g + 0.114 * b;
-            isDark = lum < 145;
+          // English: Read the colour that is really painted: the first of nav-bar, tabs
+          // toolbar and toolbox that is not (nearly) transparent, then the theme variables
+          // the adaptive extension sets on the root. A transparent toolbox used to read as
+          // black, which left dark text on a dark bar.
+          // Español: Leer el color realmente pintado: el primero entre nav-bar, barra de
+          // pestañas y toolbox que no sea (casi) transparente, y luego las variables del
+          // tema que pone la extensión adaptativa en la raíz. Un toolbox transparente se
+          // leía como negro y dejaba texto oscuro sobre barra oscura.
+          var rgb = null;
+          var parse = function(str) {
+            var m = String(str || "").match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+%?))?/);
+            if (!m) return null;
+            var al = 1;
+            if (m[4] !== undefined) { al = m[4].slice(-1) === "%" ? parseFloat(m[4]) / 100 : parseFloat(m[4]); }
+            return { r: parseFloat(m[1]), g: parseFloat(m[2]), b: parseFloat(m[3]), a: al };
+          };
+          var ids = ["nav-bar", "TabsToolbar"];
+          var els = [];
+          for (var i = 0; i < ids.length; i++) { var e = doc.getElementById(ids[i]); if (e) els.push(e); }
+          els.push(toolbox);
+          for (var k = 0; k < els.length && !rgb; k++) {
+            var c = parse(win.getComputedStyle(els[k]).backgroundColor);
+            if (c && c.a > 0.4) rgb = c;
           }
-          var themeVal = isDark ? "dark" : "light";
+          if (!rgb) {
+            var cs = win.getComputedStyle(doc.documentElement);
+            var vars = ["--lwt-accent-color", "--toolbar-bgcolor"];
+            for (var v = 0; v < vars.length && !rgb; v++) {
+              var c2 = parse(cs.getPropertyValue(vars[v]));
+              if (c2 && c2.a > 0.4) rgb = c2;
+            }
+          }
+          if (!rgb) return;
+          var lum = 0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b;
+          var themeVal = lum < 145 ? "dark" : "light";
           if (doc.documentElement.getAttribute("seafari-toolbar-theme") !== themeVal) {
             doc.documentElement.setAttribute("seafari-toolbar-theme", themeVal);
           }
@@ -4557,14 +4581,25 @@ try {
             updateToolbarLuminance();
           }
         }
+        // English: Keep checking for the whole life of the window (one cheap style read
+        // every 700 ms) and on every theme update, so a colour that arrives late is caught.
+        // Español: Seguir comprobando durante toda la vida de la ventana (una lectura de
+        // estilo barata cada 700 ms) y en cada actualización de tema, para cazar un color tardío.
         function startLumPoll() {
           if (lumPollId) return;
-          lumPollId = win.setInterval(pollLuminance, 500);
-          win.setTimeout(function() {
-            if (lumPollId) { win.clearInterval(lumPollId); lumPollId = null; }
-          }, 6000);
+          lumPollId = win.setInterval(pollLuminance, 700);
         }
         startLumPoll();
+        win.addEventListener("unload", function() {
+          if (lumPollId) { win.clearInterval(lumPollId); lumPollId = null; }
+          try { Services.obs.removeObserver(themeObs, "lightweight-theme-styling-update"); } catch(e) {}
+        }, { once: true });
+        var themeObs = { observe: function() {
+          later(updateToolbarLuminance, 30);
+          later(updateToolbarLuminance, 300);
+          later(updateToolbarLuminance, 1000);
+        } };
+        try { Services.obs.addObserver(themeObs, "lightweight-theme-styling-update"); } catch(e) {}
         win.addEventListener("TabSelect", function() { startLumPoll(); }, true);
       } catch(e) {}
 
@@ -5228,6 +5263,13 @@ EOF_STARTPAGE_SVG
             exit 1
         fi
     fi
+
+    # English: Mozilla's own blues (focus ring, primary buttons, links, hover and active
+    # states) become the Sailor blue in every stylesheet of this archive.
+    # Español: Los azules propios de Mozilla (anillo de foco, botones primarios, enlaces,
+    # hover y activo) pasan al azul de Sailor en todas las hojas de estilo de este archivo.
+    find "$temp_dir" -name "*.css" -type f -print0 | xargs -0 -r sed -i -E \
+        's/#(0061e0|0060df|0090ed)/#0A5CFF/Ig; s/#(0250bb|0074e8)/#0848CC/Ig; s/#054096/#0638A6/Ig; s/#(0a84ff|45a1ff|00ddff)/#4D8DFF/Ig'
 
     # English: Paint Waterfox's default (blue) theme palette with the Sailor accent so the
     # toolbar, tab line, focus rings and in-page accents use #0A5CFF everywhere.

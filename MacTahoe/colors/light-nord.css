@@ -71,11 +71,11 @@
 	--gnome-inactive-button-background: #f6f5f4;
 	--gnome-inactive-button-border-color: #cdd1da;
 	--gnome-inactive-button-box-shadow: 0 1px rgba(255, 255, 255, 0) inset, 0 1px rgba(255, 255, 255, 0);
-	--gnome-button-suggested-action-background: linear-gradient(to top, #2379e2 2px, #3584e4);
+	--gnome-button-suggested-action-background: linear-gradient(to top, #0848CC 2px, #0A5CFF);
 	--gnome-button-suggested-action-border-color: #1b6acb;
 	--gnome-button-suggested-action-border-bottom-color: #15539e;
 	--gnome-button-suggested-action-box-shadow: inset 0 1px rgba(255, 255, 255, 0.1), 0 1px 2px rgba(0, 0, 0, 0.07);
-	--gnome-button-suggested-action-hover-background: linear-gradient(to top, #3584e4, #3987e5 1px);
+	--gnome-button-suggested-action-hover-background: linear-gradient(to top, #0A5CFF, #1A6BFF 1px);
 	--gnome-button-suggested-action-active-background: linear-gradient(to top, #1961b9, #1961b9 1px);
 	--gnome-button-suggested-action-active-border-color: #1b6acb;
 	--gnome-button-suggested-action-active-box-shadow: inset 0 1px rgba(255, 255, 255, 0);
@@ -102,8 +102,8 @@
 	--gnome-inactive-urlbar-border-color: #cdd1da;
 	--gnome-inactive-urlbar-box-shadow: 0 3px 5px rgba(0, 0, 0, 0.05);
 	--gnome-inactive-urlbar-color: #252932;
-	--gnome-focused-urlbar-border-color: #5683DA;
-	--gnome-focused-urlbar-highlight-color: #6592E9;
+	--gnome-focused-urlbar-border-color: #0A5CFF;
+	--gnome-focused-urlbar-highlight-color: #0A5CFF;
 	--gnome-private-urlbar-background: #e6c2ff;
 
 	/* Tabs */

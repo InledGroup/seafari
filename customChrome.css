@@ -476,23 +476,26 @@ toolbarspring,
     list-style-image: url("icons/tor.svg") !important;
 }
 
-/* English: Light onion when Tor is off, green once traffic goes through Tor. */
-/* Español: Cebolla clara con Tor apagado, verde cuando el tráfico va por Tor. */
+/* English: The onion takes the toolbar text colour (dark on light bars, light on dark bars)
+   through context-fill; it turns green once traffic goes through Tor. */
+/* Español: La cebolla toma el color del texto de la barra (oscuro en barras claras, claro en
+   oscuras) mediante context-fill; se pone verde cuando el tráfico va por Tor. */
 #nav-bar #seafari-tor-button image {
-    opacity: 0.75 !important;
-    filter: brightness(0) invert(1) !important;
-    transition: filter 150ms ease-out, opacity 150ms ease-out !important;
+    -moz-context-properties: fill, fill-opacity !important;
+    fill: currentColor !important;
+    fill-opacity: 0.8 !important;
+    filter: none !important;
+    opacity: 1 !important;
 }
 
 #nav-bar #seafari-tor-button[seafari-tor-state="connecting"] image {
-    opacity: 0.5 !important;
-    filter: brightness(0) invert(1) !important;
+    fill-opacity: 0.45 !important;
 }
 
 #nav-bar #seafari-tor-button[seafari-tor-state="on"] image,
 #nav-bar #seafari-tor-button[checked="true"] image {
-    opacity: 1 !important;
-    filter: invert(64%) sepia(57%) saturate(481%) hue-rotate(83deg) brightness(95%) contrast(87%) !important;
+    fill: #34c759 !important;
+    fill-opacity: 1 !important;
 }
 
 /* An old "checked=false" attribute must not paint the active background. */
@@ -1274,10 +1277,10 @@ notification-message .messageText {
     --toolbar-field-focus-border-color: #0A5CFF !important;
     --in-content-focus-outline-color: #0A5CFF !important;
 }
-#urlbar[focused="true"] > #urlbar-background,
-#searchbar:focus-within,
-.searchbar-textbox[focused] {
-    border-color: #0A5CFF !important;
+/* English: One highlight only: the theme draws the focus outline from the variables above. */
+#urlbar[focused="true"] > #urlbar-background {
+    border-color: transparent !important;
+    box-shadow: none !important;
     outline: 2px solid #0A5CFF !important;
-    outline-offset: -1px !important;
+    outline-offset: -2px !important;
 }

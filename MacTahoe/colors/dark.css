@@ -112,8 +112,8 @@
 	--gnome-inactive-urlbar-border-color: #282828;
 	--gnome-inactive-urlbar-box-shadow: none;
 	--gnome-inactive-urlbar-color: #d6d6d6;
-	--gnome-focused-urlbar-border-color: #338CBE;
-	--gnome-focused-urlbar-highlight-color: #006EA0;
+	--gnome-focused-urlbar-border-color: #0A5CFF;
+	--gnome-focused-urlbar-highlight-color: #0A5CFF;
 	--gnome-private-urlbar-background: #25003e;
 
 	/* Tabs */

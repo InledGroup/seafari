@@ -363,6 +363,7 @@
       <section class="card wide">
         <h2>What’s new</h2>
         <ul class="news">
+          <li data-es-html="<strong>Seafari ahora es Sailor</strong>: nuevo nombre y nuevo logo. Tus perfiles, favoritos, contraseñas, extensiones y ajustes siguen igual; cierra el navegador y vuelve a abrirlo para ver el logo nuevo."><strong>Seafari is now Sailor</strong>: new name and new logo. Your profiles, bookmarks, passwords, extensions and settings stay the same; close the browser and open it again to see the new logo.</li>
           <li><strong>New base on Waterfox</strong>: Sailor now runs on Waterfox, with no Mozilla tracking or telemetry and all the Firefox freedom.</li>
           <li><strong>Browsing profiles</strong>: Sailor now supports several profiles, each with its own theme and search engine, chosen when you create it.</li>
           <li><strong>Built-in ad blocker</strong>: ads and trackers are blocked out of the box, and the count shows on your new tab.</li>
@@ -438,6 +439,9 @@
       if (es) {
         Array.prototype.forEach.call(document.querySelectorAll("[data-es]"), function (el) {
           el.textContent = el.getAttribute("data-es");
+        });
+        Array.prototype.forEach.call(document.querySelectorAll("[data-es-html]"), function (el) {
+          el.innerHTML = el.getAttribute("data-es-html");
         });
       }
       if (params.get("migrate") === "1" && params.get("compact") === "1") {
