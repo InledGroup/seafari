@@ -5229,6 +5229,29 @@ EOF_STARTPAGE_SVG
         fi
     fi
 
+    # English: Paint Waterfox's default (blue) theme palette with the Sailor accent so the
+    # toolbar, tab line, focus rings and in-page accents use #0A5CFF everywhere.
+    # Español: Pintar la paleta azul por defecto del tema de Waterfox con el acento de
+    # Sailor para que barra, línea de pestaña, anillos de foco y acentos usen #0A5CFF.
+    theme_colors=$(find "$temp_dir" -name "WaterfoxThemeColors.sys.mjs" | head -n1)
+    if [ -n "$theme_colors" ]; then
+        python3 - "$theme_colors" <<'PYEOF_THEME'
+import sys
+path = sys.argv[1]
+src = open(path, encoding="utf-8").read()
+start = src.index("\n  default: {")
+end = src.index("\n  smoke: {")
+block = src[start:end]
+for old, new in (("#09429f", "#0A5CFF"), ("#083578", "#0848CC"), ("#07295c", "#0638A6"),
+                 ("#b1d3f5", "#4D8DFF"), ("#c5def6", "#7AA9FF")):
+    block = block.replace(old, new)
+if block == src[start:end]:
+    sys.exit("ERROR: default palette not found in WaterfoxThemeColors.sys.mjs")
+open(path, "w", encoding="utf-8").write(src[:start] + block + src[end:])
+print("Sailor accent applied to the default theme palette")
+PYEOF_THEME
+    fi
+
     # English: Copy the frame script that feeds the new tab blocker numbers.
     # Español: Copiar el frame script que da a la nueva pestaña los números del
     # bloqueador.

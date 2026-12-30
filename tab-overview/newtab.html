@@ -78,7 +78,8 @@
     }
 
     body.bg-sailor {
-      background-image: linear-gradient(150deg, #0A5CFF 0%, #2F8DFF 55%, #4DB8FF 100%);
+      background-image: linear-gradient(150deg, #0540E8 0%, #0A5CFF 48%, #2E8BFF 100%);
+      --bg-overlay: transparent;
     }
     body.bg-sunset {
       background-image: radial-gradient(circle at 80% 20%, #ff8c00 0%, #e52d27 40%, #700d60 80%, #11001c 100%);
@@ -111,12 +112,24 @@
     .container {
       width: 100%;
       max-width: 1060px;
-      padding: 60px 40px 120px 40px;
+      padding: 28px 40px 120px 40px;
       z-index: 2;
       display: flex;
       flex-direction: column;
-      gap: 50px;
+      gap: 34px;
     }
+
+    /* English: Favourites and the Sailor logo share the first row.
+       Español: Los favoritos y el logo de Sailor comparten la primera fila. */
+    .top-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 32px;
+    }
+    .top-row #section-favorites { flex: 1; min-width: 0; }
+    .top-row .header-logo { margin: 0; flex: 0 0 auto; align-items: flex-end; }
+    .top-row .logo-img { width: 64px; height: 64px; }
 
     /* Head / Logo Section */
     .header-logo {
@@ -283,11 +296,11 @@
       border-radius: 20px;
       backdrop-filter: blur(25px);
       -webkit-backdrop-filter: blur(25px);
-      padding: 24px 30px;
+      padding: 20px 26px;
       display: grid;
       grid-template-columns: auto 1fr;
       align-items: center;
-      gap: 30px;
+      gap: 22px;
       box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
       transition: all 0.3s ease;
     }
@@ -302,9 +315,9 @@
     }
 
     .privacy-icon {
-      width: 48px;
-      height: 48px;
-      color: #34c759;
+      width: 30px;
+      height: 30px;
+      color: var(--text-secondary);
       fill: none;
     }
 
@@ -690,7 +703,7 @@
       background-image: linear-gradient(135deg, #7c98b3 0%, #a4b4c4 100%);
     }
     .bg-thumb-sailor {
-      background-image: linear-gradient(150deg, #0A5CFF 0%, #4DB8FF 100%);
+      background-image: linear-gradient(150deg, #0540E8 0%, #2E8BFF 100%);
     }
     .bg-thumb-sunset {
       background-image: linear-gradient(135deg, #ff8c00 0%, #700d60 100%);
@@ -1045,11 +1058,6 @@
   <div class="overlay"></div>
 
   <div class="container">
-    <!-- Center Logo -->
-    <div class="header-logo">
-      <img src="sailor.png" alt="Sailor" class="logo-img">
-      <div id="bridge-status" style="margin-top:8px;font-size:11px;opacity:0.5;font-weight:500;letter-spacing:0.3px;">Bridge: waiting...</div>
-    </div>
 
     <!-- PulsarOS promo (Windows only) -->
     <div id="section-pulsar" class="pulsar-promo hidden">
@@ -1062,6 +1070,7 @@
       <button class="pulsar-close" id="pulsar-close" title="No volver a mostrar">&times;</button>
     </div>
 
+    <div class="top-row">
     <!-- Favorites Section -->
     <div id="section-favorites">
       <h2 class="section-title"><span class="title-text">Favorites</span></h2>
@@ -1069,6 +1078,14 @@
         <!-- Rendered dynamically -->
       </div>
     </div>
+
+    <!-- Sailor logo (right) -->
+    <div class="header-logo">
+      <img src="sailor.png" alt="Sailor" class="logo-img">
+      <div id="bridge-status" style="margin-top:8px;font-size:11px;opacity:0.5;font-weight:500;letter-spacing:0.3px;">Bridge: waiting...</div>
+    </div>
+    </div>
+
 
     <!-- Frequently Visited (History) Section -->
     <div id="section-history">
@@ -1082,10 +1099,7 @@
     <div id="section-privacy">
       <h2 class="section-title"><span class="title-text">Privacy Report</span></h2>
       <div class="privacy-card">
-        <svg class="privacy-icon" viewBox="0 0 24 24">
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M9 11l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
+        <svg class="privacy-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 19 6v5.6c0 4.2-2.9 7.4-7 9.2-4.1-1.8-7-5-7-9.2V6l7-2.8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="none"/></svg>
         <div class="privacy-main">
           <div class="privacy-headline">Sailor prevents trackers from profiling you.</div>
           <div class="privacy-stats">
