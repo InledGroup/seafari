@@ -6792,24 +6792,46 @@ POSTINSTALL="$WORKSPACE/sailor.postinst"
 cat <<'EOF' > "$POSTINSTALL"
 #!/bin/sh
 # English: Right after installing, show one small window to every logged-in graphical
-# user saying Seafari is now Sailor. It is detached so the package manager never waits.
+# user saying Seafari is now Sailor, in that user's language (own locale file first, then
+# the system one; English if unknown). It is detached so the package manager never waits.
 # Español: Justo tras instalar, mostrar una ventana pequeña a cada usuario con sesión
-# gráfica diciendo que Seafari ahora es Sailor. Va desligada para que el gestor de
-# paquetes no espere.
-sailor_notice() {
-    case "$(grep -h '^LANG=' /etc/locale.conf /etc/default/locale 2>/dev/null | head -n1)" in
-        *es_*|*es.*|*LANG=es*)
-            N_TITLE="Seafari ahora es Sailor"
-            N_TEXT="Seafari se llama ahora Sailor.\n\nSolo cambian el nombre y el logo: tus perfiles, favoritos, contraseñas y ajustes siguen igual.\n\nCierra el navegador y vuelve a abrirlo para ver el logo nuevo." ;;
-        *)
-            N_TITLE="Seafari is now Sailor"
-            N_TEXT="Seafari is now called Sailor.\n\nOnly the name and logo change: your profiles, bookmarks, passwords and settings stay as they are.\n\nClose the browser and open it again to see the new logo." ;;
+# gráfica diciendo que Seafari ahora es Sailor, en el idioma de ese usuario (primero su
+# fichero de idioma, luego el del sistema; inglés si no se conoce). Va desligada para que
+# el gestor de paquetes no espere.
+sailor_text() {
+    N_LANG=""
+    for F in "$1/.config/locale.conf" /etc/locale.conf /etc/default/locale; do
+        [ -r "$F" ] || continue
+        N_LANG="$(sed -n 's/^LANG=//p' "$F" | head -n1 | tr -d '"')"
+        [ -n "$N_LANG" ] && break
+    done
+    [ -n "$N_LANG" ] || N_LANG="${LANG:-en}"
+    case "$N_LANG" in
+        pt_BR*) N_TITLE="Seafari agora é Sailor"; N_TEXT="O Seafari agora se chama Sailor.\n\nSó o nome e o logo mudam: seus perfis, favoritos, senhas e configurações continuam iguais.\n\nFeche o navegador e abra-o novamente para ver o novo logo." ;;
+        pt*) N_TITLE="Seafari agora é Sailor"; N_TEXT="O Seafari agora chama-se Sailor.\n\nApenas o nome e o logótipo mudam: os seus perfis, favoritos, palavras-passe e definições mantêm-se.\n\nFeche o navegador e abra-o novamente para ver o novo logótipo." ;;
+        es*) N_TITLE="Seafari ahora es Sailor"; N_TEXT="Seafari se llama ahora Sailor.\n\nSolo cambian el nombre y el logo: tus perfiles, favoritos, contraseñas y ajustes siguen igual.\n\nCierra el navegador y vuelve a abrirlo para ver el logo nuevo." ;;
+        fr*) N_TITLE="Seafari devient Sailor"; N_TEXT="Seafari s'appelle désormais Sailor.\n\nSeuls le nom et le logo changent : vos profils, favoris, mots de passe et réglages restent identiques.\n\nFermez le navigateur et rouvrez-le pour voir le nouveau logo." ;;
+        de*) N_TITLE="Seafari heißt jetzt Sailor"; N_TEXT="Seafari heißt jetzt Sailor.\n\nNur Name und Logo ändern sich: Ihre Profile, Lesezeichen, Passwörter und Einstellungen bleiben unverändert.\n\nSchließen Sie den Browser und öffnen Sie ihn erneut, um das neue Logo zu sehen." ;;
+        it*) N_TITLE="Seafari ora è Sailor"; N_TEXT="Seafari ora si chiama Sailor.\n\nCambiano solo il nome e il logo: profili, segnalibri, password e impostazioni restano invariati.\n\nChiudi il browser e riaprilo per vedere il nuovo logo." ;;
+        ja*) N_TITLE="Seafari は Sailor になりました"; N_TEXT="Seafari は Sailor に名前が変わりました。\n\n変わるのは名前とロゴだけです。プロファイル、ブックマーク、パスワード、設定はそのまま引き継がれます。\n\n新しいロゴを表示するには、ブラウザーをいったん閉じてからもう一度開いてください。" ;;
+        zh*) N_TITLE="Seafari 现为 Sailor"; N_TEXT="Seafari 现已更名为 Sailor。\n\n只有名称和徽标发生变化：您的配置文件、书签、密码和设置均保持不变。\n\n请关闭浏览器并重新打开，即可看到新徽标。" ;;
+        ca*) N_TITLE="Seafari ara és Sailor"; N_TEXT="Seafari ara es diu Sailor.\n\nNomés canvien el nom i el logotip: els teus perfils, adreces d'interès, contrasenyes i paràmetres continuen igual.\n\nTanca el navegador i torna'l a obrir per veure el logotip nou." ;;
+        gl*) N_TITLE="Seafari agora é Sailor"; N_TEXT="Seafari agora chámase Sailor.\n\nSó cambian o nome e o logotipo: os teus perfís, marcadores, contrasinais e axustes seguen igual.\n\nPecha o navegador e ábreo de novo para ver o novo logotipo." ;;
+        eu*) N_TITLE="Seafari orain Sailor da"; N_TEXT="Seafari orain Sailor deitzen da.\n\nIzena eta logotipoa bakarrik aldatzen dira: zure profilak, laster-markak, pasahitzak eta ezarpenak berdin jarraitzen dute.\n\nItxi nabigatzailea eta ireki berriro logotipo berria ikusteko." ;;
+        nl*) N_TITLE="Seafari is nu Sailor"; N_TEXT="Seafari heet nu Sailor.\n\nAlleen de naam en het logo veranderen: je profielen, bladwijzers, wachtwoorden en instellingen blijven zoals ze zijn.\n\nSluit de browser en open hem opnieuw om het nieuwe logo te zien." ;;
+        pl*) N_TITLE="Seafari to teraz Sailor"; N_TEXT="Seafari nazywa się teraz Sailor.\n\nZmienia się tylko nazwa i logo: profile, zakładki, hasła i ustawienia pozostają bez zmian.\n\nZamknij przeglądarkę i otwórz ją ponownie, aby zobaczyć nowe logo." ;;
+        ru*) N_TITLE="Seafari теперь Sailor"; N_TEXT="Seafari теперь называется Sailor.\n\nМеняются только название и логотип: ваши профили, закладки, пароли и настройки остаются прежними.\n\nЗакройте браузер и откройте его снова, чтобы увидеть новый логотип." ;;
+        *) N_TITLE="Seafari is now Sailor"; N_TEXT="Seafari is now called Sailor.\n\nOnly the name and logo change: your profiles, bookmarks, passwords and settings stay as they are.\n\nClose the browser and open it again to see the new logo." ;;
     esac
+}
+sailor_notice() {
     for RT in /run/user/*; do
         [ -S "$RT/bus" ] || continue
         N_UID="${RT##*/}"
         [ "$N_UID" -ge 1000 ] 2>/dev/null || continue
         N_USER="$(id -nu "$N_UID" 2>/dev/null)" || continue
+        N_HOME="$(getent passwd "$N_USER" | cut -d: -f6)"
+        sailor_text "$N_HOME"
         N_ENV="DBUS_SESSION_BUS_ADDRESS=unix:path=$RT/bus XDG_RUNTIME_DIR=$RT DISPLAY=${DISPLAY:-:0}"
         for W in "$RT"/wayland-*; do
             case "$W" in *.lock) continue ;; esac
@@ -6880,24 +6902,46 @@ license = MPL-2.0
 EOF
     cat > "$PKG_ROOT/.INSTALL" <<'EOF'
 # English: Right after installing, show one small window to every logged-in graphical
-# user saying Seafari is now Sailor. It is detached so the package manager never waits.
+# user saying Seafari is now Sailor, in that user's language (own locale file first, then
+# the system one; English if unknown). It is detached so the package manager never waits.
 # Español: Justo tras instalar, mostrar una ventana pequeña a cada usuario con sesión
-# gráfica diciendo que Seafari ahora es Sailor. Va desligada para que el gestor de
-# paquetes no espere.
-sailor_notice() {
-    case "$(grep -h '^LANG=' /etc/locale.conf /etc/default/locale 2>/dev/null | head -n1)" in
-        *es_*|*es.*|*LANG=es*)
-            N_TITLE="Seafari ahora es Sailor"
-            N_TEXT="Seafari se llama ahora Sailor.\n\nSolo cambian el nombre y el logo: tus perfiles, favoritos, contraseñas y ajustes siguen igual.\n\nCierra el navegador y vuelve a abrirlo para ver el logo nuevo." ;;
-        *)
-            N_TITLE="Seafari is now Sailor"
-            N_TEXT="Seafari is now called Sailor.\n\nOnly the name and logo change: your profiles, bookmarks, passwords and settings stay as they are.\n\nClose the browser and open it again to see the new logo." ;;
+# gráfica diciendo que Seafari ahora es Sailor, en el idioma de ese usuario (primero su
+# fichero de idioma, luego el del sistema; inglés si no se conoce). Va desligada para que
+# el gestor de paquetes no espere.
+sailor_text() {
+    N_LANG=""
+    for F in "$1/.config/locale.conf" /etc/locale.conf /etc/default/locale; do
+        [ -r "$F" ] || continue
+        N_LANG="$(sed -n 's/^LANG=//p' "$F" | head -n1 | tr -d '"')"
+        [ -n "$N_LANG" ] && break
+    done
+    [ -n "$N_LANG" ] || N_LANG="${LANG:-en}"
+    case "$N_LANG" in
+        pt_BR*) N_TITLE="Seafari agora é Sailor"; N_TEXT="O Seafari agora se chama Sailor.\n\nSó o nome e o logo mudam: seus perfis, favoritos, senhas e configurações continuam iguais.\n\nFeche o navegador e abra-o novamente para ver o novo logo." ;;
+        pt*) N_TITLE="Seafari agora é Sailor"; N_TEXT="O Seafari agora chama-se Sailor.\n\nApenas o nome e o logótipo mudam: os seus perfis, favoritos, palavras-passe e definições mantêm-se.\n\nFeche o navegador e abra-o novamente para ver o novo logótipo." ;;
+        es*) N_TITLE="Seafari ahora es Sailor"; N_TEXT="Seafari se llama ahora Sailor.\n\nSolo cambian el nombre y el logo: tus perfiles, favoritos, contraseñas y ajustes siguen igual.\n\nCierra el navegador y vuelve a abrirlo para ver el logo nuevo." ;;
+        fr*) N_TITLE="Seafari devient Sailor"; N_TEXT="Seafari s'appelle désormais Sailor.\n\nSeuls le nom et le logo changent : vos profils, favoris, mots de passe et réglages restent identiques.\n\nFermez le navigateur et rouvrez-le pour voir le nouveau logo." ;;
+        de*) N_TITLE="Seafari heißt jetzt Sailor"; N_TEXT="Seafari heißt jetzt Sailor.\n\nNur Name und Logo ändern sich: Ihre Profile, Lesezeichen, Passwörter und Einstellungen bleiben unverändert.\n\nSchließen Sie den Browser und öffnen Sie ihn erneut, um das neue Logo zu sehen." ;;
+        it*) N_TITLE="Seafari ora è Sailor"; N_TEXT="Seafari ora si chiama Sailor.\n\nCambiano solo il nome e il logo: profili, segnalibri, password e impostazioni restano invariati.\n\nChiudi il browser e riaprilo per vedere il nuovo logo." ;;
+        ja*) N_TITLE="Seafari は Sailor になりました"; N_TEXT="Seafari は Sailor に名前が変わりました。\n\n変わるのは名前とロゴだけです。プロファイル、ブックマーク、パスワード、設定はそのまま引き継がれます。\n\n新しいロゴを表示するには、ブラウザーをいったん閉じてからもう一度開いてください。" ;;
+        zh*) N_TITLE="Seafari 现为 Sailor"; N_TEXT="Seafari 现已更名为 Sailor。\n\n只有名称和徽标发生变化：您的配置文件、书签、密码和设置均保持不变。\n\n请关闭浏览器并重新打开，即可看到新徽标。" ;;
+        ca*) N_TITLE="Seafari ara és Sailor"; N_TEXT="Seafari ara es diu Sailor.\n\nNomés canvien el nom i el logotip: els teus perfils, adreces d'interès, contrasenyes i paràmetres continuen igual.\n\nTanca el navegador i torna'l a obrir per veure el logotip nou." ;;
+        gl*) N_TITLE="Seafari agora é Sailor"; N_TEXT="Seafari agora chámase Sailor.\n\nSó cambian o nome e o logotipo: os teus perfís, marcadores, contrasinais e axustes seguen igual.\n\nPecha o navegador e ábreo de novo para ver o novo logotipo." ;;
+        eu*) N_TITLE="Seafari orain Sailor da"; N_TEXT="Seafari orain Sailor deitzen da.\n\nIzena eta logotipoa bakarrik aldatzen dira: zure profilak, laster-markak, pasahitzak eta ezarpenak berdin jarraitzen dute.\n\nItxi nabigatzailea eta ireki berriro logotipo berria ikusteko." ;;
+        nl*) N_TITLE="Seafari is nu Sailor"; N_TEXT="Seafari heet nu Sailor.\n\nAlleen de naam en het logo veranderen: je profielen, bladwijzers, wachtwoorden en instellingen blijven zoals ze zijn.\n\nSluit de browser en open hem opnieuw om het nieuwe logo te zien." ;;
+        pl*) N_TITLE="Seafari to teraz Sailor"; N_TEXT="Seafari nazywa się teraz Sailor.\n\nZmienia się tylko nazwa i logo: profile, zakładki, hasła i ustawienia pozostają bez zmian.\n\nZamknij przeglądarkę i otwórz ją ponownie, aby zobaczyć nowe logo." ;;
+        ru*) N_TITLE="Seafari теперь Sailor"; N_TEXT="Seafari теперь называется Sailor.\n\nМеняются только название и логотип: ваши профили, закладки, пароли и настройки остаются прежними.\n\nЗакройте браузер и откройте его снова, чтобы увидеть новый логотип." ;;
+        *) N_TITLE="Seafari is now Sailor"; N_TEXT="Seafari is now called Sailor.\n\nOnly the name and logo change: your profiles, bookmarks, passwords and settings stay as they are.\n\nClose the browser and open it again to see the new logo." ;;
     esac
+}
+sailor_notice() {
     for RT in /run/user/*; do
         [ -S "$RT/bus" ] || continue
         N_UID="${RT##*/}"
         [ "$N_UID" -ge 1000 ] 2>/dev/null || continue
         N_USER="$(id -nu "$N_UID" 2>/dev/null)" || continue
+        N_HOME="$(getent passwd "$N_USER" | cut -d: -f6)"
+        sailor_text "$N_HOME"
         N_ENV="DBUS_SESSION_BUS_ADDRESS=unix:path=$RT/bus XDG_RUNTIME_DIR=$RT DISPLAY=${DISPLAY:-:0}"
         for W in "$RT"/wayland-*; do
             case "$W" in *.lock) continue ;; esac
