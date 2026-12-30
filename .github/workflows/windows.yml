@@ -100,6 +100,17 @@ jobs:
           grep -q "SEAFARI_VERSION = \"${VERSION}\"" build_workspace/firefox/sailor.cfg
           grep -q "api.github.com/repos/InledGroup/seafari/releases/latest" build_workspace/firefox/sailor.cfg
 
+      # English: Seafari installs look for the old installer name when they update, so the
+      # same installer is also kept under it (it installs Sailor in place).
+      # Español: Los Seafari ya instalados buscan el nombre antiguo del instalador al
+      # actualizar, así que el mismo instalador se conserva también con ese nombre
+      # (instala Sailor en el mismo sitio).
+      - name: Keep the old installer name
+        env:
+          VERSION: ${{ steps.vars.outputs.version }}
+        run: |
+          cp "Sailor-${VERSION}-windows-x64-setup.exe" "Seafari-${VERSION}-windows-x64-setup.exe"
+
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
@@ -116,6 +127,7 @@ jobs:
         with:
           files: |
             Sailor-${{ steps.vars.outputs.version }}-windows-x64-setup.exe
+            Seafari-${{ steps.vars.outputs.version }}-windows-x64-setup.exe
             Sailor-${{ steps.vars.outputs.version }}-windows-x64.zip
           tag_name: ${{ github.ref_name }}
           name: Sailor ${{ github.ref_name }}

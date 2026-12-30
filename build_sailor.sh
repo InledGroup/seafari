@@ -6474,12 +6474,17 @@ Var INSTALLED_VERSION
 Function .onInit
   ReadRegStr \$INSTALLED_VERSION HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Seafari" "DisplayVersion"
   ReadRegStr \$0 HKCU "Software\\Seafari" "InstallDir"
+  ; English: An install made while the browser was still called Seafari has
+  ; seafari.exe instead of sailor.exe: it is still an in-place update.
+  ; Español: Una instalación hecha cuando el navegador aún se llamaba Seafari
+  ; tiene seafari.exe en vez de sailor.exe: sigue siendo una actualización en el sitio.
+  StrCpy \$IS_UPDATE "0"
   \${If} \$0 != ""
-  \${AndIf} \${FileExists} "\$0\\sailor.exe"
-    StrCpy \$IS_UPDATE "1"
-    StrCpy \$INSTDIR \$0
-  \${Else}
-    StrCpy \$IS_UPDATE "0"
+    \${If} \${FileExists} "\$0\\sailor.exe"
+    \${OrIf} \${FileExists} "\$0\\seafari.exe"
+      StrCpy \$IS_UPDATE "1"
+      StrCpy \$INSTDIR \$0
+    \${EndIf}
   \${EndIf}
 FunctionEnd
 
@@ -6563,6 +6568,8 @@ Section "Install"
   ; instalador lo lanza el navegador y se mataría a sí mismo.
   nsExec::ExecToLog '"\$SYSDIR\taskkill.exe" /IM sailor.exe /F'
   Pop \$0
+  nsExec::ExecToLog '"\$SYSDIR\taskkill.exe" /IM seafari.exe /F'
+  Pop \$0
   Sleep 1500
 
   SetOutPath "\$INSTDIR"
@@ -6579,6 +6586,32 @@ Section "Install"
   Delete "\$INSTDIR\\firefox.ico"
   Delete "\$INSTDIR\\firefox.VisualElementsManifest.xml"
   Delete "\$INSTDIR\\default-browser-agent.exe"
+  ; English: Seafari to Sailor rename: remove the old executable, icon, helper
+  ; scripts, shortcuts and default-browser registration. The profile
+  ; (%APPDATA%\\Seafari) and the Software\\Seafari\\InstallDir key are kept on purpose.
+  ; Español: Cambio de nombre Seafari a Sailor: se borran el ejecutable, el icono,
+  ; los scripts auxiliares, los accesos y el registro de navegador por defecto
+  ; antiguos. El perfil (%APPDATA%\\Seafari) y la clave Software\\Seafari\\InstallDir
+  ; se conservan a propósito.
+  Delete "\$INSTDIR\\seafari.exe"
+  Delete "\$INSTDIR\\seafari.ico"
+  Delete "\$INSTDIR\\Seafari.vbs"
+  Delete "\$INSTDIR\\SeafariWelcome.vbs"
+  Delete "\$INSTDIR\\SeafariReset.vbs"
+  Delete "\$INSTDIR\\SeafariFixShortcuts.vbs"
+  Delete "\$DESKTOP\\Seafari.lnk"
+  Delete "\$APPDATA\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\Seafari.lnk"
+  RMDir /r "\$SMPROGRAMS\\Seafari"
+  DeleteRegValue HKCU "Software\\RegisteredApplications" "Seafari"
+  DeleteRegValue HKCU "Software\\Classes\\.html\\OpenWithProgids" "SeafariHTML"
+  DeleteRegValue HKCU "Software\\Classes\\.htm\\OpenWithProgids" "SeafariHTML"
+  DeleteRegValue HKCU "Software\\Classes\\.xhtml\\OpenWithProgids" "SeafariHTML"
+  DeleteRegValue HKCU "Software\\Classes\\.shtml\\OpenWithProgids" "SeafariHTML"
+  DeleteRegKey HKCU "Software\\Classes\\SeafariHTML"
+  DeleteRegKey HKCU "Software\\Classes\\SeafariURL"
+  DeleteRegKey HKCU "Software\\Classes\\Applications\\seafari.exe"
+  DeleteRegKey HKCU "Software\\Clients\\StartMenuInternet\\Seafari"
+  DeleteRegKey HKCU "Software\\Seafari\\Capabilities"
   ; English: Older builds bundled uBlock Origin as a distribution add-on. The
   ; installer copies over the old folder, so that file survived and uBlock kept
   ; coming back. Waterfox has its own blocker; remove it.
