@@ -288,6 +288,13 @@
                     100% { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .rg { animation: none; } }
 
+  .mini { position: fixed; inset: 0; z-index: 30; background: var(--bg); display: flex; flex-direction: column;
+          align-items: center; justify-content: center; text-align: center; padding: 28px; }
+  .mini[hidden] { display: none; }
+  .mini h2 { font-size: 30px; letter-spacing: -0.02em; margin: 6px 0 10px; }
+  .mini p { color: var(--text-dim); font-size: 16px; margin: 0 0 24px; max-width: 400px; }
+  .mini button { font: inherit; font-size: 16px; font-weight: 600; color: #fff; background: var(--accent);
+                 border: 0; border-radius: 999px; padding: 13px 38px; cursor: pointer; }
   .notice { text-align: center; margin: 0 auto 28px; max-width: 560px; padding: 20px 24px;
             border-radius: 28px; background: var(--accent-soft); border: 1.5px solid var(--accent); }
   .notice strong { display: block; font-size: 19px; margin-bottom: 6px; }
@@ -373,6 +380,13 @@
     </p>
   </main>
 
+  <div class="mini" id="mini" hidden>
+    <svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><g class="rg"><circle cx="88.00" cy="50.00" r="7.5"/><circle cx="82.91" cy="69.00" r="7.5"/><circle cx="69.00" cy="82.91" r="7.5"/><circle cx="50.00" cy="88.00" r="7.5"/><circle cx="31.00" cy="82.91" r="7.5"/><circle cx="17.09" cy="69.00" r="7.5"/><circle cx="12.00" cy="50.00" r="7.5"/><circle cx="17.09" cy="31.00" r="7.5"/><circle cx="31.00" cy="17.09" r="7.5"/><circle cx="50.00" cy="12.00" r="7.5"/><circle cx="69.00" cy="17.09" r="7.5"/><circle cx="82.91" cy="31.00" r="7.5"/></g></svg>
+    <h2 data-es="Seafari ahora es Sailor">Seafari is now Sailor</h2>
+    <p data-es="Solo cambian el nombre y el logo: tus perfiles, favoritos, contraseñas y ajustes siguen igual. Cierra Sailor y vuelve a abrirlo para ver el logo nuevo.">Only the name and logo change: your profiles, bookmarks, passwords and settings stay as they are. Close Sailor and open it again to see the new logo.</p>
+    <button id="mini-ok" data-es="Entendido">Got it</button>
+  </div>
+
   <div class="wiz" id="wiz" hidden>
     <div class="step on" data-step="1">
       <svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><g class="rg"><circle cx="88.00" cy="50.00" r="7.5"/><circle cx="82.91" cy="69.00" r="7.5"/><circle cx="69.00" cy="82.91" r="7.5"/><circle cx="50.00" cy="88.00" r="7.5"/><circle cx="31.00" cy="82.91" r="7.5"/><circle cx="17.09" cy="69.00" r="7.5"/><circle cx="12.00" cy="50.00" r="7.5"/><circle cx="17.09" cy="31.00" r="7.5"/><circle cx="31.00" cy="17.09" r="7.5"/><circle cx="50.00" cy="12.00" r="7.5"/><circle cx="69.00" cy="17.09" r="7.5"/><circle cx="82.91" cy="31.00" r="7.5"/></g></svg>
@@ -433,6 +447,15 @@
         Array.prototype.forEach.call(document.querySelectorAll("[data-es]"), function (el) {
           el.textContent = el.getAttribute("data-es");
         });
+      }
+      if (params.get("migrate") === "1" && params.get("compact") === "1") {
+        var mini = document.getElementById("mini");
+        var wrapEl = document.querySelector(".wrap");
+        if (mini) { mini.hidden = false; }
+        if (wrapEl) { wrapEl.hidden = true; }
+        var ok = document.getElementById("mini-ok");
+        if (ok) { ok.addEventListener("click", function () { window.close(); }); }
+        return;
       }
       if (params.get("migrate") === "1") {
         var notice = document.getElementById("notice");

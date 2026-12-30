@@ -1031,6 +1031,29 @@ try {
                           .getMostRecentWindow("navigator:browser");
         } catch(e) {}
         if (!win || !win.gBrowser) return;
+        // English: Someone coming from Seafari gets a small, simple window with the
+        // rename notice instead of a tab; if it cannot open, the tab is used.
+        // Español: Quien viene de Seafari recibe una ventana pequeña y simple con
+        // el aviso del cambio de nombre en vez de una pestaña; si no abre, se usa la pestaña.
+        if (welcomeURI.indexOf("&migrate=1") !== -1) {
+          try {
+            var miniWin = win.open(welcomeURI + "&compact=1", "sailor-aviso",
+                                   "popup=yes,width=520,height=470,left=" +
+                                   Math.max(0, Math.round((win.screen.width - 520) / 2)) + ",top=" +
+                                   Math.max(0, Math.round((win.screen.height - 470) / 3)));
+            if (miniWin) {
+              welcomeOpened = true;
+              welcomePrefs.setCharPref("seafari.welcome.version", SEAFARI_VERSION);
+              log("Rename notice window opened for " + SEAFARI_VERSION);
+              try {
+                Components.classes["@mozilla.org/observer-service;1"]
+                          .getService(Components.interfaces.nsIObserverService)
+                          .removeObserver(welcomeObserver, "sessionstore-windows-restored");
+              } catch(e) {}
+              return;
+            }
+          } catch(e) { log("Rename notice window failed: " + e); }
+        }
         try {
           var tab = win.gBrowser.addTrustedTab(welcomeURI, {
             triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
@@ -5886,7 +5909,11 @@ if [ "$TARGET_OS" != "windows" ]; then
         mv "$FIREFOX_DIR/waterfox" "$FIREFOX_DIR/sailor"
     fi
     if [ -f "$FIREFOX_DIR/sailor-bin" ]; then
-        patch_binary_strings "$FIREFOX_DIR/sailor-bin" "Waterfox=Sailor" "BrowserWorks=Inled Group" "waterfox=seafari"
+        # English: Keep "Waterfox=Seafari": on Linux the lower-cased product name is the profile
+        # root (~/.seafari). Changing it to Sailor makes ~/.sailor and hides existing profiles.
+        # Español: Mantener "Waterfox=Seafari": en Linux el nombre en minúsculas es la raíz del
+        # perfil (~/.seafari). Cambiarlo a Sailor crea ~/.sailor y oculta los perfiles existentes.
+        patch_binary_strings "$FIREFOX_DIR/sailor-bin" "Waterfox=Seafari" "BrowserWorks=Inled Group" "waterfox=seafari"
         rm -f "$FIREFOX_DIR/sailor-bin.sig" "$FIREFOX_DIR/waterfox-bin.sig"
         rm -f "$FIREFOX_DIR/waterfox.sig" "$FIREFOX_DIR/sailor.sig"
         echo "  $( "$FIREFOX_DIR/sailor-bin" --version 2>/dev/null | head -n1 )"

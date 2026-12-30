@@ -1266,3 +1266,18 @@ notification-message .messageText {
 :root:root #nav-bar #seafari-profile-button {
     padding: 0 4px !important;
 }
+
+
+/* Sailor: corporate focus and highlight colour (address bar, search fields). */
+:root {
+    --focus-outline-color: #0A5CFF !important;
+    --toolbar-field-focus-border-color: #0A5CFF !important;
+    --in-content-focus-outline-color: #0A5CFF !important;
+}
+#urlbar[focused="true"] > #urlbar-background,
+#searchbar:focus-within,
+.searchbar-textbox[focused] {
+    border-color: #0A5CFF !important;
+    outline: 2px solid #0A5CFF !important;
+    outline-offset: -1px !important;
+}

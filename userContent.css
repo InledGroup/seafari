@@ -315,3 +315,9 @@
         display: none !important;
     }
 }
+
+
+/* Sailor: corporate focus colour in browser pages. */
+@-moz-document url-prefix("about:"), url-prefix("chrome:"), url-prefix("moz-extension:") {
+    :root { --in-content-focus-outline-color: #0A5CFF !important; --focus-outline-color: #0A5CFF !important; }
+}
