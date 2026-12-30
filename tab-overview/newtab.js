@@ -23,7 +23,7 @@ const state = {
     reading: true,
     news: true
   },
-  background: "aurora", 
+  background: "sailor", 
   customBgData: "",
   videoBg: "",
   // English: Hide Sailor's own traffic lights on Windows (for desktop themes

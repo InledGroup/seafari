@@ -15,7 +15,7 @@
       --text-shadow: 0 1px 5px rgba(0, 0, 0, 0.5);
       --button-bg: rgba(255, 255, 255, 0.2);
       --button-bg-hover: rgba(255, 255, 255, 0.3);
-      --accent-color: #0071e3;
+      --accent-color: #0A5CFF;
       --accent-hover: #005dc2;
       --input-bg: rgba(255, 255, 255, 0.15);
       --input-border: rgba(255, 255, 255, 0.2);
@@ -77,6 +77,9 @@
       z-index: 0;
     }
 
+    body.bg-sailor {
+      background-image: linear-gradient(150deg, #0A5CFF 0%, #2F8DFF 55%, #4DB8FF 100%);
+    }
     body.bg-sunset {
       background-image: radial-gradient(circle at 80% 20%, #ff8c00 0%, #e52d27 40%, #700d60 80%, #11001c 100%);
     }
@@ -686,6 +689,9 @@
     .bg-thumb-mountains {
       background-image: linear-gradient(135deg, #7c98b3 0%, #a4b4c4 100%);
     }
+    .bg-thumb-sailor {
+      background-image: linear-gradient(150deg, #0A5CFF 0%, #4DB8FF 100%);
+    }
     .bg-thumb-sunset {
       background-image: linear-gradient(135deg, #ff8c00 0%, #700d60 100%);
     }
@@ -1034,7 +1040,7 @@
     }
   </style>
 </head>
-<body class="bg-aurora">
+<body class="bg-sailor">
   <video class="bg-video" id="bg-video" autoplay muted loop playsinline style="display:none;"></video>
   <div class="overlay"></div>
 
@@ -1213,9 +1219,10 @@
         <option value="bing">Bing (recent daily photos)</option>
       </select>
       <div class="bg-grid">
+        <div class="bg-thumb bg-thumb-sailor active" data-bg="sailor" title="Sailor"></div>
         <div class="bg-thumb bg-thumb-mountains" data-bg="mountains" title="Mountain Gray"></div>
         <div class="bg-thumb bg-thumb-sunset" data-bg="sunset" title="Sunset Aura"></div>
-        <div class="bg-thumb bg-thumb-aurora active" data-bg="aurora" title="Aurora Blue"></div>
+        <div class="bg-thumb bg-thumb-aurora" data-bg="aurora" title="Aurora Blue"></div>
         <div class="bg-thumb bg-thumb-ocean" data-bg="ocean" title="Deep Ocean"></div>
         <div class="bg-thumb bg-thumb-dark" data-bg="dark" title="Space Dark"></div>
         <div class="bg-thumb bg-thumb-light" data-bg="light" title="Studio Light"></div>

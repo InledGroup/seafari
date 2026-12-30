@@ -260,7 +260,7 @@ cat <<EOF > "$DIST_DIR/policies.json"
     "DisableAppUpdate": true,
     "DisableDefaultBrowserAgent": true,
     "SearchEngines": {
-      "Default": "Startpage"
+      "Default": "Brave"
     },
     "Preferences": {
       "waterfox.blocker.allowSearchPartnerAds": { "Value": false, "Status": "locked" },
@@ -1159,8 +1159,8 @@ try {
   pref("browser.search.suggest.enabled", true);
   pref("browser.urlbar.suggest.searches", true);
   pref("browser.urlbar.showSearchSuggestionsFirst", true);
-  pref("browser.search.defaultEngine.US", "Startpage");
-  pref("browser.search.order.1", "Startpage");
+  pref("browser.search.defaultEngine.US", "Brave");
+  pref("browser.search.order.1", "Brave");
   pref("browser.fixup.alternate.enabled", false);
   pref("browser.urlbar.dnsResolveSingleWordsAfterSearch", 0);
   pref("widget.gtk.global-menu.enabled", true);
@@ -4992,8 +4992,8 @@ for dirpath, _, filenames in os.walk(root):
         # chrome del navegador lo aplica con un evento del frame script.
         if "seafari-engine-section" not in fixed:
             engine_code = """
-  seafariEngines = ["Google", "Brave", "DuckDuckGo", "Qwant", "Startpage"];
-  seafariEngine = "Google";
+  seafariEngines = ["Brave", "Startpage", "DuckDuckGo", "Qwant", "Google"];
+  seafariEngine = "Brave";
 
   seafariSendEngine() {
     try {
@@ -5221,9 +5221,9 @@ EOF_STARTPAGE_SVG
     local search_service
     search_service=$(find "$temp_dir" -name "SearchService.sys.mjs" | head -n1)
     if [ -n "$search_service" ]; then
-        echo "Forcing Startpage as the default engine in $search_service..."
-        perl -0777 -pi -e 's/export function getWaterfoxDefaultSearchEngineId\(region\) \{.*?\n\}/export function getWaterfoxDefaultSearchEngineId(region) {\n  return "startpage";\n}/s' "$search_service"
-        if ! grep -q 'return "startpage";' "$search_service"; then
+        echo "Forcing Brave as the default engine in $search_service..."
+        perl -0777 -pi -e 's/export function getWaterfoxDefaultSearchEngineId\(region\) \{.*?\n\}/export function getWaterfoxDefaultSearchEngineId(region) {\n  return "brave";\n}/s' "$search_service"
+        if ! grep -q 'return "brave";' "$search_service"; then
             echo "ERROR: could not patch getWaterfoxDefaultSearchEngineId; Waterfox layout changed"
             exit 1
         fi
@@ -6081,8 +6081,8 @@ user_pref("keyword.enabled", true);
 user_pref("browser.search.suggest.enabled", true);
 user_pref("browser.urlbar.suggest.searches", true);
 user_pref("browser.urlbar.showSearchSuggestionsFirst", true);
-user_pref("browser.search.defaultEngine.US", "Startpage");
-user_pref("browser.search.order.1", "Startpage");
+user_pref("browser.search.defaultEngine.US", "Brave");
+user_pref("browser.search.order.1", "Brave");
 user_pref("browser.fixup.alternate.enabled", false);
 user_pref("browser.urlbar.dnsResolveSingleWordsAfterSearch", 0);
 user_pref("browser.startup.page", 1);
@@ -6791,6 +6791,39 @@ EOF
 POSTINSTALL="$WORKSPACE/sailor.postinst"
 cat <<'EOF' > "$POSTINSTALL"
 #!/bin/sh
+# English: Right after installing, show one small window to every logged-in graphical
+# user saying Seafari is now Sailor. It is detached so the package manager never waits.
+# Español: Justo tras instalar, mostrar una ventana pequeña a cada usuario con sesión
+# gráfica diciendo que Seafari ahora es Sailor. Va desligada para que el gestor de
+# paquetes no espere.
+sailor_notice() {
+    case "$(grep -h '^LANG=' /etc/locale.conf /etc/default/locale 2>/dev/null | head -n1)" in
+        *es_*|*es.*|*LANG=es*)
+            N_TITLE="Seafari ahora es Sailor"
+            N_TEXT="Seafari se llama ahora Sailor.\n\nSolo cambian el nombre y el logo: tus perfiles, favoritos, contraseñas y ajustes siguen igual.\n\nCierra el navegador y vuelve a abrirlo para ver el logo nuevo." ;;
+        *)
+            N_TITLE="Seafari is now Sailor"
+            N_TEXT="Seafari is now called Sailor.\n\nOnly the name and logo change: your profiles, bookmarks, passwords and settings stay as they are.\n\nClose the browser and open it again to see the new logo." ;;
+    esac
+    for RT in /run/user/*; do
+        [ -S "$RT/bus" ] || continue
+        N_UID="${RT##*/}"
+        [ "$N_UID" -ge 1000 ] 2>/dev/null || continue
+        N_USER="$(id -nu "$N_UID" 2>/dev/null)" || continue
+        N_ENV="DBUS_SESSION_BUS_ADDRESS=unix:path=$RT/bus XDG_RUNTIME_DIR=$RT DISPLAY=${DISPLAY:-:0}"
+        for W in "$RT"/wayland-*; do
+            case "$W" in *.lock) continue ;; esac
+            [ -S "$W" ] && N_ENV="$N_ENV WAYLAND_DISPLAY=${W##*/}" && break
+        done
+        if command -v zenity >/dev/null 2>&1; then
+            ( setsid runuser -u "$N_USER" -- env $N_ENV zenity --info --width=440 --title="Sailor" \
+                --icon=/usr/share/icons/hicolor/128x128/apps/sailor.png \
+                --text="<b>$N_TITLE</b>\n\n$N_TEXT" --ok-label="OK" >/dev/null 2>&1 & ) || true
+        elif command -v notify-send >/dev/null 2>&1; then
+            ( setsid runuser -u "$N_USER" -- env $N_ENV notify-send -a Sailor "$N_TITLE" "$N_TEXT" >/dev/null 2>&1 & ) || true
+        fi
+    done
+}
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then
     gtk-update-icon-cache -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
 fi
@@ -6808,6 +6841,7 @@ fi
 if command -v xdg-mime >/dev/null 2>&1; then
     xdg-mime default sailor.desktop text/html text/xml application/xhtml+xml x-scheme-handler/http x-scheme-handler/https >/dev/null 2>&1 || true
 fi
+sailor_notice
 exit 0
 EOF
 chmod +x "$POSTINSTALL"
@@ -6845,6 +6879,39 @@ arch = ${RPM_ARCH}
 license = MPL-2.0
 EOF
     cat > "$PKG_ROOT/.INSTALL" <<'EOF'
+# English: Right after installing, show one small window to every logged-in graphical
+# user saying Seafari is now Sailor. It is detached so the package manager never waits.
+# Español: Justo tras instalar, mostrar una ventana pequeña a cada usuario con sesión
+# gráfica diciendo que Seafari ahora es Sailor. Va desligada para que el gestor de
+# paquetes no espere.
+sailor_notice() {
+    case "$(grep -h '^LANG=' /etc/locale.conf /etc/default/locale 2>/dev/null | head -n1)" in
+        *es_*|*es.*|*LANG=es*)
+            N_TITLE="Seafari ahora es Sailor"
+            N_TEXT="Seafari se llama ahora Sailor.\n\nSolo cambian el nombre y el logo: tus perfiles, favoritos, contraseñas y ajustes siguen igual.\n\nCierra el navegador y vuelve a abrirlo para ver el logo nuevo." ;;
+        *)
+            N_TITLE="Seafari is now Sailor"
+            N_TEXT="Seafari is now called Sailor.\n\nOnly the name and logo change: your profiles, bookmarks, passwords and settings stay as they are.\n\nClose the browser and open it again to see the new logo." ;;
+    esac
+    for RT in /run/user/*; do
+        [ -S "$RT/bus" ] || continue
+        N_UID="${RT##*/}"
+        [ "$N_UID" -ge 1000 ] 2>/dev/null || continue
+        N_USER="$(id -nu "$N_UID" 2>/dev/null)" || continue
+        N_ENV="DBUS_SESSION_BUS_ADDRESS=unix:path=$RT/bus XDG_RUNTIME_DIR=$RT DISPLAY=${DISPLAY:-:0}"
+        for W in "$RT"/wayland-*; do
+            case "$W" in *.lock) continue ;; esac
+            [ -S "$W" ] && N_ENV="$N_ENV WAYLAND_DISPLAY=${W##*/}" && break
+        done
+        if command -v zenity >/dev/null 2>&1; then
+            ( setsid runuser -u "$N_USER" -- env $N_ENV zenity --info --width=440 --title="Sailor" \
+                --icon=/usr/share/icons/hicolor/128x128/apps/sailor.png \
+                --text="<b>$N_TITLE</b>\n\n$N_TEXT" --ok-label="OK" >/dev/null 2>&1 & ) || true
+        elif command -v notify-send >/dev/null 2>&1; then
+            ( setsid runuser -u "$N_USER" -- env $N_ENV notify-send -a Sailor "$N_TITLE" "$N_TEXT" >/dev/null 2>&1 & ) || true
+        fi
+    done
+}
 post_install() {
     if command -v gtk-update-icon-cache >/dev/null 2>&1; then
         gtk-update-icon-cache -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
@@ -6861,6 +6928,7 @@ post_install() {
     if command -v xdg-mime >/dev/null 2>&1; then
         xdg-mime default sailor.desktop text/html text/xml application/xhtml+xml x-scheme-handler/http x-scheme-handler/https >/dev/null 2>&1 || true
     fi
+    sailor_notice
 }
 post_upgrade() {
     post_install
