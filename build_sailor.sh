@@ -6499,6 +6499,7 @@ ${INSTALLER_ART_DEFINES}
 ; navegador abierto se cierra antes de sobrescribir ningún archivo.
 Var IS_UPDATE
 Var INSTALLED_VERSION
+Var OLD_SEAFARI
 
 Function .onInit
   ReadRegStr \$INSTALLED_VERSION HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Seafari" "DisplayVersion"
@@ -6508,7 +6509,11 @@ Function .onInit
   ; Español: Una instalación hecha cuando el navegador aún se llamaba Seafari
   ; tiene seafari.exe en vez de sailor.exe: sigue siendo una actualización en el sitio.
   StrCpy \$IS_UPDATE "0"
+  StrCpy \$OLD_SEAFARI "0"
   \${If} \$0 != ""
+    \${If} \${FileExists} "\$0\\seafari.exe"
+      StrCpy \$OLD_SEAFARI "1"
+    \${EndIf}
     \${If} \${FileExists} "\$0\\sailor.exe"
     \${OrIf} \${FileExists} "\$0\\seafari.exe"
       StrCpy \$IS_UPDATE "1"
@@ -6780,6 +6785,20 @@ ${RCEDIT_NSIS}
   ; Español: La lista "Abrir con" muestra la entrada propia del exe: se llama Sailor.
   WriteRegStr HKCU "Software\\Classes\\Applications\\sailor.exe" "FriendlyAppName" "Sailor"
   WriteRegStr HKCU "Software\\Classes\\Applications\\sailor.exe\\shell\\open\\command" "" '"\$INSTDIR\\sailor.exe" --name sailor -url "%1"'
+
+  ; English: Coming from Seafari: the old taskbar icon cannot be reused. Tell the
+  ; user once, in their Windows language (Spanish or English).
+  ; Español: Viene de Seafari: el icono antiguo de la barra de tareas no se puede
+  ; reutilizar. Se avisa una vez, en el idioma de Windows (español o inglés).
+  \${If} \$OLD_SEAFARI == "1"
+    System::Call 'kernel32::GetUserDefaultUILanguage() i .r1'
+    IntOp \$1 \$1 & 0xFF
+    \${If} \$1 == 10
+      MessageBox MB_OK|MB_ICONINFORMATION "Seafari ahora se llama Sailor.$\r$\n$\r$\nSi tenías Seafari anclado en la barra de tareas, ese icono ya no sirve: haz clic derecho sobre él y elige Desanclar. Después abre Sailor desde el menú Inicio y ancla el icono nuevo (clic derecho en su icono de la barra > Anclar a la barra de tareas).$\r$\n$\r$\nTus perfiles, extensiones y ajustes se mantienen." /SD IDOK
+    \${Else}
+      MessageBox MB_OK|MB_ICONINFORMATION "Seafari is now called Sailor.$\r$\n$\r$\nIf you had Seafari pinned to the taskbar, that icon no longer works: right-click it and choose Unpin. Then open Sailor from the Start menu and pin the new icon (right-click its taskbar icon > Pin to taskbar).$\r$\n$\r$\nYour profiles, extensions and settings are kept." /SD IDOK
+    \${EndIf}
+  \${EndIf}
 SectionEnd
 
 Section "Uninstall"
