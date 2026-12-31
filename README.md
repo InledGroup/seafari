@@ -18,16 +18,11 @@ Sailor replicates the UI and look of Safari and can be recognized as Safari. Can
   <img src="screenshot.png" alt="Sailor, new tab page" width="85%">
 </p>
 
-## v5: Waterfox as base, a lot of new functionality and fixes 
-- Now Sailor uses Waterfox as base: no Mozilla ads/tracking/weird things
-- New! Profiles.
-- Dynamic wallpaper (changes every refresh)
-- RSS feed on NTP and browser
-- A lot of new possibilities
-- UI improvements
-- Important fixes for the Windows beta.
-- Startpage as default search engine and you can choose a lot more! (Google included, but not as default :)
-
+## v7: New name, same features, and some fixes
+- Now is called Sailor (because, ehem, Seafari was very similar to Safari and i want to prevent any apple dmca)  
+- New accent color and logo  
+- New setup
+- Keeps all your data, dw!
 
 
 ## Change between being Safari or Firefox :)
@@ -81,6 +76,15 @@ The installer registers Sailor as a browser candidate (`SailorHTML`/`SailorURL` 
 - No Waterfox welcome screens, theme controls or artworks; the Nova style gets the Sailor theme on top  
 - Multiple profiles: the theme, the settings and the new tab page apply to every profile, and profiles live in `~/.seafari` / `%APPDATA%\Seafari`  
 - Tor support is kept  
+- Now Sailor uses Waterfox as base: no Mozilla ads/tracking/weird things
+- New! Profiles.
+- Dynamic wallpaper (changes every refresh)
+- RSS feed on NTP and browser
+- A lot of new possibilities
+- UI improvements
+- Important fixes for the Windows beta.
+- Startpage as default search engine and you can choose a lot more! (Google included, but not as default :)  
+
 
 ### v3  
 - Dual user agent support: can be Safari 18 of macosX or Firefox 158 of Linux. Websites see this as real, implemented at the core  
