@@ -42,3 +42,14 @@ AGENTS.md
 CLAUDE.md
 PROPUESTA_WATERFOX.md
 .claude/
+# Pruebas y diagnosticos locales (no forman parte del producto)
+logo-prototipos/
+diagnostico-*.ps1
+diagnostico-*.bat
+experimento-*.ps1
+extrae-*.ps1
+prueba-*.ps1
+diag-*.txt
+icono-*.png
+icono-info.txt
+sailor-instalado.exe
