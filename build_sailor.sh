@@ -6378,6 +6378,35 @@ Sub FixFolder(folder)
 End Sub
 WINFIXLNK
 
+    # English: Seafari's taskbar pin survives deleting its shortcut (Windows keeps
+    # pins in the registry) and shows a blank icon once seafari.exe is gone. Ask
+    # Windows to unpin it first; best effort, it only ever touches Seafari shortcuts.
+    # Español: El anclaje de Seafari sobrevive a borrar su acceso (Windows guarda los
+    # anclajes en el registro) y sale con el icono en blanco al desaparecer
+    # seafari.exe. Se le pide a Windows que lo desancle antes; es un intento, y solo
+    # toca accesos de Seafari.
+    cat <<'WINUNPIN' > "$FIREFOX_DIR/SailorUnpinOld.vbs"
+' Unpin the old Seafari taskbar shortcut (Windows), best effort
+Dim sh, fso, app, folder, item, v, name, dirPath
+Set sh = CreateObject("WScript.Shell")
+Set fso = CreateObject("Scripting.FileSystemObject")
+Set app = CreateObject("Shell.Application")
+On Error Resume Next
+dirPath = sh.ExpandEnvironmentStrings("%APPDATA%") & "\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar"
+If fso.FolderExists(dirPath) Then
+  Set folder = app.Namespace(dirPath)
+  For Each item In folder.Items
+    If LCase(Left(item.Name, 7)) = "seafari" Then
+      item.InvokeVerb "taskbarunpin"
+      For Each v In item.Verbs
+        name = LCase(Replace(v.Name, "&", ""))
+        If InStr(name, "unpin") > 0 Or InStr(name, "desanclar") > 0 Or InStr(name, "quitar de la barra") > 0 Then v.DoIt
+      Next
+    End If
+  Next
+End If
+WINUNPIN
+
     cat <<'WINTXT' > "$FIREFOX_DIR/LEEME.txt"
 Sailor para Windows
 =====================
@@ -6599,6 +6628,8 @@ Section "Install"
   Delete "\$INSTDIR\\SeafariWelcome.vbs"
   Delete "\$INSTDIR\\SeafariReset.vbs"
   Delete "\$INSTDIR\\SeafariFixShortcuts.vbs"
+  ExecWait '"\$SYSDIR\\wscript.exe" //nologo //T:15 "\$INSTDIR\\SailorUnpinOld.vbs"'
+  Delete "\$INSTDIR\\SailorUnpinOld.vbs"
   Delete "\$DESKTOP\\Seafari.lnk"
   Delete "\$APPDATA\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\Seafari.lnk"
   RMDir /r "\$SMPROGRAMS\\Seafari"
