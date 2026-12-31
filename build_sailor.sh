@@ -477,6 +477,14 @@ try {
     mfos.write(SEAFARI_VERSION, SEAFARI_VERSION.length);
     mfos.close();
     log("Theme copied into profile for " + SEAFARI_VERSION);
+    // English: Waterfox keeps the same BuildID across the Seafari to Sailor rename,
+    // so Firefox would keep using the startup cache of the previous version (old
+    // window title, old strings). A new Sailor version asks for it to be rebuilt.
+    // Español: Waterfox mantiene el mismo BuildID en el cambio de Seafari a Sailor,
+    // así que Firefox seguiría usando la caché de arranque de la versión anterior
+    // (título de ventana y textos antiguos). Una versión nueva de Sailor pide
+    // que se reconstruya.
+    try { Services.appinfo.invalidateCachesOnRestart(); log("Startup caches will be rebuilt"); } catch(e2) {}
   }
 } catch(e) {
   log("Theme sync failed: " + e);
@@ -6407,6 +6415,35 @@ If fso.FolderExists(dirPath) Then
 End If
 WINUNPIN
 
+    # English: Firefox keeps a startup cache that is only rebuilt when the BuildID
+    # changes, and the Seafari to Sailor rename did not change it. Delete the caches
+    # at install time (they are rebuilt on the next start).
+    # Español: Firefox guarda una caché de arranque que solo se reconstruye si cambia
+    # el BuildID, y el cambio de Seafari a Sailor no lo cambió. Se borran las cachés
+    # al instalar (se reconstruyen en el siguiente arranque).
+    cat <<'WINPURGE' > "$FIREFOX_DIR/SailorPurgeCache.vbs"
+' Delete Sailor's startup caches (Windows); they are rebuilt on the next start
+Dim fso, sh
+Set fso = CreateObject("Scripting.FileSystemObject")
+Set sh = CreateObject("WScript.Shell")
+On Error Resume Next
+Purge sh.ExpandEnvironmentStrings("%LOCALAPPDATA%") & "\Seafari", 0
+Purge sh.ExpandEnvironmentStrings("%APPDATA%") & "\Seafari", 0
+Sub Purge(path, depth)
+  Dim f, n
+  If depth > 3 Then Exit Sub
+  If Not fso.FolderExists(path) Then Exit Sub
+  For Each f In fso.GetFolder(path).SubFolders
+    n = LCase(f.Name)
+    If n = "startupcache" Then
+      f.Delete True
+    ElseIf n <> "cache2" And n <> "storage" And n <> "shader-cache" And n <> "thumbnails" And n <> "extensions" Then
+      Purge f.Path, depth + 1
+    End If
+  Next
+End Sub
+WINPURGE
+
     cat <<'WINTXT' > "$FIREFOX_DIR/LEEME.txt"
 Sailor para Windows
 =====================
@@ -6635,6 +6672,8 @@ Section "Install"
   Delete "\$INSTDIR\\SeafariFixShortcuts.vbs"
   ExecWait '"\$SYSDIR\\wscript.exe" //nologo //T:15 "\$INSTDIR\\SailorUnpinOld.vbs"'
   Delete "\$INSTDIR\\SailorUnpinOld.vbs"
+  ExecWait '"\$SYSDIR\\wscript.exe" //nologo //T:30 "\$INSTDIR\\SailorPurgeCache.vbs"'
+  Delete "\$INSTDIR\\SailorPurgeCache.vbs"
   Delete "\$DESKTOP\\Seafari.lnk"
   Delete "\$APPDATA\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\Seafari.lnk"
   RMDir /r "\$SMPROGRAMS\\Seafari"
@@ -6683,7 +6722,15 @@ ${RCEDIT_NSIS}
   ; el único anclaje era el manual, que lanza sailor.exe sin --profile y acaba
   ; pareciendo un Firefox sin configurar.
   CreateDirectory "\$APPDATA\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar"
-  CreateShortcut "\$APPDATA\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\Sailor.lnk" "\$INSTDIR\\sailor.exe" '--name sailor' "${WIN_ICON_PATH}" 0
+  ; English: Only create the pin when it is missing. Rewriting a pin that Explorer
+  ; already holds leaves a blank (white page) icon on the taskbar until Explorer
+  ; restarts; an existing pin is repaired in place by SailorFixShortcuts.vbs.
+  ; Español: Solo se crea el anclaje si falta. Reescribir uno que el Explorador ya
+  ; tiene deja un icono en blanco (hoja) en la barra hasta reiniciar el Explorador;
+  ; un anclaje existente lo repara en el sitio SailorFixShortcuts.vbs.
+  \${IfNot} \${FileExists} "\$APPDATA\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\Sailor.lnk"
+    CreateShortcut "\$APPDATA\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\Sailor.lnk" "\$INSTDIR\\sailor.exe" '--name sailor' "${WIN_ICON_PATH}" 0
+  \${EndIf}
   ; English: Fix older shortcuts and pins that still force --profile.
   ; Español: Reparar accesos y anclajes antiguos que aún fuerzan --profile.
   ; English: Not waited for, and capped at 20 s, so it can never stall the installer.
@@ -6786,6 +6833,13 @@ ${RCEDIT_NSIS}
   WriteRegStr HKCU "Software\\Classes\\Applications\\sailor.exe" "FriendlyAppName" "Sailor"
   WriteRegStr HKCU "Software\\Classes\\Applications\\sailor.exe\\shell\\open\\command" "" '"\$INSTDIR\\sailor.exe" --name sailor -url "%1"'
 
+  ; English: Tell Explorer that icons changed (sailor.ico and sailor.exe were just
+  ; replaced), so the taskbar and Start menu do not keep a blank or stale icon.
+  ; Español: Avisar al Explorador de que los iconos cambiaron (sailor.ico y sailor.exe
+  ; acaban de reemplazarse), para que la barra y el menú Inicio no se queden con un
+  ; icono en blanco o antiguo.
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+
   ; English: Coming from Seafari: the old taskbar icon cannot be reused. Tell the
   ; user once, in their Windows language (Spanish or English).
   ; Español: Viene de Seafari: el icono antiguo de la barra de tareas no se puede
@@ -6794,9 +6848,9 @@ ${RCEDIT_NSIS}
     System::Call 'kernel32::GetUserDefaultUILanguage() i .r1'
     IntOp \$1 \$1 & 0xFF
     \${If} \$1 == 10
-      MessageBox MB_OK|MB_ICONINFORMATION "Seafari ahora se llama Sailor.$\r$\n$\r$\nSi tenías Seafari anclado en la barra de tareas, ese icono ya no sirve: haz clic derecho sobre él y elige Desanclar. Después abre Sailor desde el menú Inicio y ancla el icono nuevo (clic derecho en su icono de la barra > Anclar a la barra de tareas).$\r$\n$\r$\nTus perfiles, extensiones y ajustes se mantienen." /SD IDOK
+      MessageBox MB_OK|MB_ICONINFORMATION "Seafari ahora se llama Sailor.$\r$\n$\r$\nSi tenías Seafari anclado en la barra de tareas, ese icono ya no sirve: haz clic derecho sobre él y elige Desanclar. Después abre Sailor desde el menú Inicio y ancla el icono nuevo (clic derecho en su icono de la barra > Anclar a la barra de tareas).$\r$\n$\r$\nSi algun icono sale en blanco, cierra sesion en Windows y vuelve a entrar.$\r$\n$\r$\nTus perfiles, extensiones y ajustes se mantienen." /SD IDOK
     \${Else}
-      MessageBox MB_OK|MB_ICONINFORMATION "Seafari is now called Sailor.$\r$\n$\r$\nIf you had Seafari pinned to the taskbar, that icon no longer works: right-click it and choose Unpin. Then open Sailor from the Start menu and pin the new icon (right-click its taskbar icon > Pin to taskbar).$\r$\n$\r$\nYour profiles, extensions and settings are kept." /SD IDOK
+      MessageBox MB_OK|MB_ICONINFORMATION "Seafari is now called Sailor.$\r$\n$\r$\nIf you had Seafari pinned to the taskbar, that icon no longer works: right-click it and choose Unpin. Then open Sailor from the Start menu and pin the new icon (right-click its taskbar icon > Pin to taskbar).$\r$\n$\r$\nIf an icon looks blank, sign out of Windows and back in.$\r$\n$\r$\nYour profiles, extensions and settings are kept." /SD IDOK
     \${EndIf}
   \${EndIf}
 SectionEnd
