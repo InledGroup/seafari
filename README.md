@@ -19,7 +19,7 @@ Sailor replicates the UI and look of Safari and can be recognized as Safari. Can
 </p>
 
 ## v7: New name, same features, and some fixes
-- Now is called Sailor (because, ehem, Seafari was very similar to Safari and i want to prevent any apple dmca)  
+- Now is called Sailor (because, ehem, Seafari was spelt very similar to Safari (TM) so I decided to change it)  
 - New accent color and logo  
 - New setup
 - Keeps all your data, dw!
